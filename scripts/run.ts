@@ -1,0 +1,45 @@
+export {};
+// Keep the same entry points on Windows, macOS, Linux and NixOS.
+const mode = Bun.argv[2];
+const nixOS =
+  (await Bun.file("/etc/NIXOS").exists()) ||
+  (
+    await Bun.file("/etc/os-release")
+      .text()
+      .catch(() => "")
+  ).includes("ID=nixos");
+const uv = Bun.which("uv") ? ["uv"] : nixOS ? ["nix", "shell", "nixpkgs#uv", "-c", "uv"] : [];
+if (!uv.length) {
+  console.error("Install uv from https://docs.astral.sh/uv/ and try again.");
+  process.exit(1);
+}
+const python = [...uv, "run", "--frozen", ...(nixOS ? ["--no-managed-python"] : [])];
+const run = (cmd: string[]) =>
+  Bun.spawn(cmd, { stdin: "inherit", stdout: "inherit", stderr: "inherit" });
+
+if (mode === "test") {
+  process.exit(await run([...python, "pytest", "-q"]).exited);
+}
+if (!["api", "dev", "start"].includes(mode)) throw new Error("Unknown command");
+
+const server = run([
+  ...python,
+  "uvicorn",
+  "api.main:app",
+  "--host",
+  "127.0.0.1",
+  "--port",
+  "8010",
+  ...(mode === "start" ? [] : ["--reload", "--reload-dir", "api"]),
+]);
+const children = [server];
+if (mode === "dev") children.push(run([process.execPath, "run", "web"]));
+function stop() {
+  for (const child of children) if (child.exitCode === null) child.kill();
+}
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);
+const result = await Promise.race(children.map((child) => child.exited));
+stop();
+await Promise.all(children.map((child) => child.exited));
+process.exit(result);
