@@ -1,6 +1,6 @@
 # Fuji Rescue Lab workshop validation
 
-[Walkthrough](README.md) · [Local setup](../../README.md) · [Issue 13](https://github.com/timfewi/avax-workhub-bf/issues/13)
+[Walkthrough](README.md) · [Local setup](../../README.md) · [Issue 13](https://github.com/timfewi/fujirescue-app-bf/issues/13)
 
 ## Internal evidence, 18 December 2026
 
@@ -61,4 +61,4 @@ Record independent, assisted, declined or incomplete for each task. Students con
 | 4 | — | — | — | — | — |
 | 5 | — | — | — | — | — |
 
-**Release blockers** include any false confirmation or unintended send. Stop the affected exercise immediately. For each reproducible defect, record the build, browser, network, minimal public fixture, steps, expected and actual behavior, severity and a regression test in the [issue tracker](https://github.com/timfewi/avax-workhub-bf/issues). Recheck the fix before restarting the exercise.
+**Release blockers** include any false confirmation or unintended send. Stop the affected exercise immediately. For each reproducible defect, record the build, browser, network, minimal public fixture, steps, expected and actual behavior, severity and a regression test in the [issue tracker](https://github.com/timfewi/fujirescue-app-bf/issues). Recheck the fix before restarting the exercise.

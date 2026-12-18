@@ -63,7 +63,9 @@ Expand **See a sample swap without a wallet** or **See a sample stake without a 
 
 ## Choose a task
 
-Start with a question or choose a topic from the sidebar. **All topics** routes your message. Ask a new question to change topics. When entering an exact guestbook message, use **×** first because the Lab preserves that text literally. Send with Enter, add a line with Shift + Enter and focus the composer with `/`. **New chat** starts over. Chats, including messages, public addresses and receipts, are saved in this browser using IndexedDB. Reloading the tab restores the active conversation. Open **Recent chats** in the sidebar to return to a conversation or delete it. Clearing site data removes local history. On a shared computer, other people using the same browser profile can see these chats.
+Start with a question or choose a topic from the sidebar. **All topics** routes your message. Ask a new question to change topics. When entering an exact guestbook message, use **×** first because the Lab preserves that text literally. Send with Enter, add a line with Shift + Enter and focus the composer with `/`. **New chat** starts over. Chats, including messages, public addresses and receipts, are saved in this browser using IndexedDB. Reloading the tab restores the active conversation. Open **Recent chats** in the sidebar to reopen, rename or delete a conversation. Clearing site data removes local history. On a shared computer, other people using the same browser profile can see these chats.
+
+The **Address book** saves confirmed Fuji recipients and optional names in this browser for each sending account. It can import recipients from earlier confirmed chats. Deleting a chat leaves its contacts in the address book. Remove contacts there or clear site data to erase both chats and contacts.
 
 Try **“Did it actually work?”** after checking a transaction. The Lab rechecks the same hash and expectations in that chat. **“Verify my guestbook entry”** keeps the hash and asks for the exact message. After a balance lookup, try **“Activity for that wallet”** to send the same public address to the Avalanche Data API. Demo receipts stay in demo mode.
 
@@ -140,4 +142,14 @@ uv run --frozen python -m scripts.verify_guestbook
 
 The first command reproduces the pinned artifact, runs Python and Bun tests, checks TypeScript and builds the app. Model responses and wallets are mocked. The [Anvil integration](docs/guestbook.md#run-the-local-integration) sends only to its own disposable loopback chain. See the [pilot log](docs/08-wallet-assistant/pilot.md) for what has been exercised with real participants.
 
+## Authors
+
+Fuji Rescue Lab was created by Tomislav Dolic and Tim Witter.
+
 The guestbook tutorial and reference contract were written by Ahmed Ali. The Lab is an independent project.
+
+## License
+
+Fuji Rescue Lab's original code is available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Commercial use requires separate permission from the rights holders unless the license expressly permits your use. The license also permits use by the organizations listed under [Noncommercial Organizations](LICENSE.md#noncommercial-organizations).
+
+The Avalanche Team1 guestbook contract and its compiled artifact remain under the [MIT License](contracts/LICENSE). Other third-party materials retain their own licenses.

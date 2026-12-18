@@ -8,7 +8,7 @@ The [Check workflow](../.github/workflows/check.yml) runs on pushes and pull req
 
 Only a push to `main` can publish. Releases run one at a time. The job checks the current branch tip before publishing so a slower, superseded run cannot overwrite a newer release. The deployment uses the same generated `wrangler.prebuilt.json` and files tested locally. It skips custom build hooks. A final public smoke test checks the UI, health endpoint, anonymous model settings and the streamed demo. A failed post-deployment check reports a failure after publication. Inspect the active version before deciding whether to roll back.
 
-To enable automatic publishing, configure the [Actions settings](https://github.com/timfewi/avax-workhub-bf/settings/secrets/actions) for this repository.
+To enable automatic publishing, configure the [Actions settings](https://github.com/timfewi/fujirescue-app-bf/settings/secrets/actions) for this repository.
 
 | Name | Location | Value |
 | --- | --- | --- |

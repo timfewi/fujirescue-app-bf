@@ -1,6 +1,6 @@
 # Fuji Rescue product backlog
 
-[Roadmap](README.md) · [GitHub Issues](https://github.com/timfewi/avax-workhub-bf/issues)
+[Roadmap](README.md) · [GitHub Issues](https://github.com/timfewi/fujirescue-app-bf/issues)
 
 Each section is one assignable issue. Use the `FR-XX` identifier when coordinating across branches. **Start in parallel:** FR-01, FR-02, FR-03 and FR-07. Dependencies mean required for integration; agree on example inputs and outputs early. All work targets the Lab product on Fuji, outside the competition submission.
 
