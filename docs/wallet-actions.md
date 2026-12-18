@@ -44,7 +44,9 @@ Connect MetaMask on Fuji. The amount is **native AVAX attached as EVM transactio
 
 ### Liquid staking
 
-**Simulate transaction** calls `depositAVAX()` on [GoGoPool’s Fuji vault](https://github.com/multisig-labs/gogopool/blob/main/deployed/43113-addresses.json) (`0x3F964A0630b429FFB1797f2CE9fd8e5a45C5AD18`). The preview shows estimated stAVAX shares. The contract does not enforce a minimum share amount. This is a C-Chain liquid staking deposit. P-Chain delegation and withdrawals are outside the chat flow; the protocol may queue withdrawals.
+**Simulate transaction** calls `depositAVAX()` on [GoGoPool’s Fuji vault](https://github.com/multisig-labs/gogopool/blob/main/deployed/43113-addresses.json) (`0x3F964A0630b429FFB1797f2CE9fd8e5a45C5AD18`). If the wallet’s RPC cannot simulate the deposit or estimate gas, the Lab retries that read on Avalanche’s public Fuji RPC with the same sender, amount and contract call. MetaMask still handles approval and submission.
+
+The preview shows estimated stAVAX shares. The contract does not enforce a minimum share amount. This is a C-Chain liquid staking deposit. P-Chain delegation and withdrawals are outside the chat flow; the protocol may queue withdrawals.
 
 For either action, choose **Review in MetaMask** to recheck the simulation. After approval, **Check receipt** verifies execution and sender. It does not verify the final token amount. Check your wallet for the token balance.
 

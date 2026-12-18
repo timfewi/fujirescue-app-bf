@@ -392,7 +392,11 @@ export function WalletAction({ initial, submission, record, tokens, wallet, send
               </>
             )}
           </fieldset>
-          <p>Use a separate test account. The wallet’s RPC receives simulation inputs.</p>
+          <p>
+            Use a separate test account. The wallet’s RPC receives simulation inputs.
+            {draft.kind === "stake" &&
+              " If unavailable, the Lab retries the staking check on Avalanche’s public Fuji RPC."}
+          </p>
           {!session ? (
             <button className="primary" disabled={disabled} onClick={wallet.connect}>
               Connect MetaMask
