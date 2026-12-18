@@ -80,4 +80,4 @@ jobs:
           node_modules/.bin/wrangler deploy --config wrangler.prebuilt.json
       - name: Verify the public release
         if: steps.release.outputs.publish == 'true'
-        run: bun scripts/smoke-worker.ts https://fuji-rescue-lab.timwitter0.workers.dev
+        run: bun scripts/smoke-worker.ts https://fujirescue.app

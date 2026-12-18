@@ -1,6 +1,6 @@
 # Cloudflare deployment
 
-The [public Lab](https://fuji-rescue-lab.timwitter0.workers.dev/) serves the Vite build and the FastAPI routes on one origin. Wallet approvals stay in MetaMask. The Worker uses Fetch for outbound HTTPS and a SQLite-backed Durable Object for shared workshop state and the jury quota. Local development still uses Uvicorn and in-memory rooms.
+The [public Lab](https://fujirescue.app/) serves the Vite build and the FastAPI routes on one origin. Wallet approvals stay in MetaMask. The Worker uses Fetch for outbound HTTPS and a SQLite-backed Durable Object for shared workshop state and the jury quota. Local development still uses Uvicorn and in-memory rooms.
 
 ## Automatic deployment
 
@@ -14,6 +14,8 @@ Before the first merge, configure the [Actions settings](https://github.com/timf
 | --- | --- | --- |
 | `CLOUDFLARE_ACCOUNT_ID` | Actions variable | The account that owns `fuji-rescue-lab` |
 | `CLOUDFLARE_API_TOKEN` | Actions secret | A [Worker deployment token](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) restricted to that account |
+
+The Worker serves `fujirescue.app` as its custom domain and keeps its workers.dev URL available. Include the `fujirescue.app` zone when scoping the deployment token. The API checks both hostnames. Sessions are host-specific, so open the private invitation on the hostname you intend to use.
 
 Keep `JURY_SECRET` and `XAI_API_KEY` in the Worker secret store. The deploy step is the only step that receives the Cloudflare token. A missing deployment credential stops publication. After adding a missing credential you can rerun the failed job for the current main commit.
 
@@ -60,7 +62,7 @@ secret = secrets.token_hex(32)
 subprocess.run(["wrangler", "secret", "put", "JURY_SECRET"], input=secret, text=True, check=True)
 path = Path(".tools/jury-url.txt")
 path.parent.mkdir(exist_ok=True)
-path.write_text("https://fuji-rescue-lab.timwitter0.workers.dev/#jury=" + sign(secret, "invite") + "\n")
+path.write_text("https://fujirescue.app/#jury=" + sign(secret, "invite") + "\n")
 PY
 ```
 

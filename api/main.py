@@ -31,7 +31,7 @@ app.include_router(workshop_router)
 if WORKER:
     app.add_api_route("/api/jury", redeem, methods=["POST"])
 hosts = ["localhost", "127.0.0.1"]
-hosts.append("*.workers.dev" if WORKER else "test")
+hosts.extend(["*.workers.dev", "fujirescue.app"] if WORKER else ["test"])
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 
 

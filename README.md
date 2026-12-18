@@ -27,7 +27,7 @@ Learn crypto basics, check balances, find transaction receipts and track transfe
 
 **Design:** [Figma brief and Avalanche-inspired reference screen](docs/08-wallet-assistant/figma-design.md)
 
-[Open the hosted Lab](https://fuji-rescue-lab.timwitter0.workers.dev/) · [Deploy with Wrangler and manage jury access](docs/cloudflare.md)
+[Open the hosted Lab](https://fujirescue.app/) · [Deploy with Wrangler and manage jury access](docs/cloudflare.md)
 
 ## Run locally
 

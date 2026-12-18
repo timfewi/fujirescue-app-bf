@@ -8,6 +8,7 @@
   "compatibility_date": "2026-12-10",
   "compatibility_flags": ["python_workers"],
   "workers_dev": true,
+  "routes": [{ "pattern": "fujirescue.app", "custom_domain": true }],
   "preview_urls": false,
   "assets": { "directory": "./web/dist" },
   "rules": [{ "type": "Data", "globs": ["contracts/Guestbook.json"], "fallthrough": true }],
