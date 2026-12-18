@@ -19,9 +19,12 @@ A hash lookup skips the entry search. The Lab checks that the receipt refers to 
 | Result | Evidence |
 | --- | --- |
 | Transaction confirmed | Execution succeeded. No guestbook address was supplied for verification. |
-| Entry verified | Execution succeeded at the expected guestbook. Exactly one matching `Signed` event agrees with the receipt and block, including the sender, transaction hash, block number, block hash and timestamp. If entry text was supplied, it matches the event. |
+| Entry verified | Execution succeeded at the expected guestbook. Exactly one matching `Signed` event agrees with the receipt and block, including the sender, transaction hash, block number, block hash and timestamp. The exact expected UTF-8 bytes match the event. |
+| Message needed | The receipt has a consistent event, but no expected message was supplied. Enter the text from the assignment. |
 | Pending | The network knows the transaction but has not assigned it to a block. |
 | Conflicting evidence | The available records disagree. The Lab cannot verify the entry. |
+
+For a lesson submission, `POST /api/verify-post` also compares the mined transaction hash, chain ID, block number and hash, sender, target, zero value and exact `sign(string)` input with the reviewed intent. This endpoint accepts only a signer, guestbook, message and optional hash. It reconstructs the encoding locally. If MetaMask returned no hash, receipt rescue searches the reviewed deployment for that sender and message. A match proves that an entry exists. Check the original hash in wallet activity to identify a specific submission.
 
 A sender match alone cannot establish who controls a wallet. A missing response or a rate limit leaves the outcome unresolved.
 

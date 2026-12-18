@@ -43,7 +43,6 @@ function CopyValue({ value }: { value: string }) {
 type Props = {
   result: Result;
   demo: boolean;
-
   inspect: (hash: string) => void;
 };
 
@@ -51,7 +50,9 @@ export function Report({ result, demo, inspect }: Props) {
   const format = (n: number) => n.toLocaleString("en-GB");
   const receipt = result?.receipt;
   const scan = result?.scan;
-  const success = result && ["confirmed", "verified"].includes(result.state);
+  const ranges = result.path?.ranges;
+  const success = ["confirmed", "verified"].includes(result.state);
+  const explorerHash = receipt?.tx_hash ?? result.requested_hash;
   const [title, body] = messages()[result?.state || ""] || ["", ""];
   const explain = labels();
   return (
@@ -62,7 +63,11 @@ export function Report({ result, demo, inspect }: Props) {
           {result.extracted && <p className="prior">Detected message · {result.extracted}</p>}
           {result.original_state && (
             <p className="prior">
-              Original hash · {messages()[result.original_state]?.[0]}. Separate code lookup below.
+              Original hash · {messages()[result.original_state]?.[0]}.{" "}
+              {result.original_receipt?.message && (
+                <code>{JSON.stringify(result.original_receipt.message)}</code>
+              )}{" "}
+              Separate message lookup below.
             </p>
           )}
           <div className={"verdict " + (success ? "success" : "caution")} role="status">
@@ -74,16 +79,60 @@ export function Report({ result, demo, inspect }: Props) {
               <p className="tip">
                 {demo && result.next_step === "save_proof"
                   ? "The exercise is complete."
-                  : tips()[result.next_step]}
+                  : result.next_step && tips()[result.next_step]}
               </p>
             </div>
           </div>
-          {scan && (
+          <dl className="comparison">
+            {result.requested_hash && !result.original_state && !receipt && (
+              <>
+                <dt>Requested hash</dt>
+                <dd>{result.requested_hash}</dd>
+              </>
+            )}
+            {result.original_state && result.requested_hash && (
+              <>
+                <dt>Original hash</dt>
+                <dd>{result.requested_hash}</dd>
+              </>
+            )}
+            {result.expected_contract && (
+              <>
+                <dt>Expected guestbook</dt>
+                <dd>{result.expected_contract}</dd>
+              </>
+            )}
+            {result.expected_signer && (
+              <>
+                <dt>Expected sender</dt>
+                <dd>{result.expected_signer}</dd>
+              </>
+            )}
+            {result.expected_message && (
+              <>
+                <dt>Expected message</dt>
+                <dd>
+                  <bdi>{JSON.stringify(result.expected_message)}</bdi>
+                </dd>
+              </>
+            )}
+            {receipt?.message != null && (
+              <>
+                <dt>Recorded in Signed</dt>
+                <dd>
+                  <bdi>{JSON.stringify(receipt.message)}</bdi>
+                </dd>
+              </>
+            )}
+          </dl>
+          {ranges?.length && (
             <div className="scan-note">
-              <Blocks size={15} /> {format(scan.first)} – {format(scan.last)}
-              <span>
-                {scan.completed}/{scan.total} windows
-              </span>
+              <Blocks size={15} /> {format(ranges[0][0])} – {format(ranges.at(-1)![1])}
+              {scan && (
+                <span>
+                  {scan.completed}/{scan.total} windows
+                </span>
+              )}
             </div>
           )}
           {result.candidates.map((tx) => (
@@ -96,6 +145,10 @@ export function Report({ result, demo, inspect }: Props) {
             <div className="evidence">
               <dl>
                 <div>
+                  <dt>Execution</dt>
+                  <dd>{receipt.success ? "Succeeded" : "Reverted"}</dd>
+                </div>
+                <div>
                   <dt>Hash</dt>
                   <dd>
                     <CopyValue value={receipt.tx_hash} />
@@ -106,6 +159,10 @@ export function Report({ result, demo, inspect }: Props) {
                   <dd>{format(receipt.block)}</dd>
                 </div>
                 <div>
+                  <dt>Block time</dt>
+                  <dd>{new Date(receipt.timestamp * 1000).toLocaleString("en-GB")}</dd>
+                </div>
+                <div>
                   <dt>From</dt>
                   <dd>
                     <CopyValue value={receipt.sender} />
@@ -113,22 +170,29 @@ export function Report({ result, demo, inspect }: Props) {
                 </div>
                 <div>
                   <dt>To</dt>
-                  <dd>{receipt.target ? <CopyValue value={receipt.target} /> : "Contract creation"}</dd>
+                  <dd>
+                    {receipt.target ? <CopyValue value={receipt.target} /> : "Contract creation"}
+                  </dd>
                 </div>
               </dl>
-              {!demo && (
-                <a
-                  className="explorer"
-                  href={"https://testnet.snowtrace.io/tx/" + receipt.tx_hash}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <ReceiptText size={17} />
-                  Open receipt on Snowtrace
-                  <ArrowUpRight size={16} />
-                </a>
+              {receipt.signed && !result.expected_signer && (
+                <p className="hint">
+                  Compare the sender with your wallet. No sender filter was supplied.
+                </p>
               )}
             </div>
+          )}
+          {!demo && explorerHash && (
+            <a
+              className="explorer"
+              href={"https://explorer-test.avax.network/c-chain/tx/" + explorerHash}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <ReceiptText size={17} />
+              Open in Fuji Explorer
+              <ArrowUpRight size={16} />
+            </a>
           )}
           <details className="trace">
             <summary>

@@ -66,7 +66,8 @@ function PathGraph({ result, frame, inspect, input, pending }: Props) {
             : 0;
   const values = path?.blocks ?? [];
   const known = done && result?.state === "ambiguous";
-  const variant = done && result && ["verified", "confirmed"].includes(result.state) ? "pass" : "fail";
+  const variant =
+    done && result && ["verified", "confirmed"].includes(result.state) ? "pass" : "fail";
   const visible = !!path && stage >= 2;
   const candidates = visible && values.length > 1 ? values.slice(0, 4) : [];
   const positions = candidates.length
@@ -74,7 +75,15 @@ function PathGraph({ result, frame, inspect, input, pending }: Props) {
         (_, i) => 50 + (i - (candidates.length - 1) / 2) * (candidates.length > 2 ? 21 : 34),
       )
     : [50];
-  const status = done ? (variant === "pass" ? "Verified" : known ? "Choose one" : "Review") : "Result";
+  const status = done
+    ? variant === "pass"
+      ? result?.state === "verified"
+        ? "Verified"
+        : "Executed"
+      : known
+        ? "Choose one"
+        : "Review"
+    : "Result";
   const middle = direct
     ? result?.receipt
       ? stage >= 3

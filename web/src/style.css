@@ -1800,3 +1800,115 @@ dd,
     padding-inline: 8px;
   }
 }
+
+.workshop {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 20px;
+}
+.workshop button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+}
+.workshop button[aria-current] {
+  background: #232327;
+  border-color: #37373d;
+  color: white;
+}
+.workshop button[aria-current] svg,
+.workshop button:last-child svg {
+  color: var(--accent);
+}
+.workshop button:last-child {
+  margin-left: auto;
+  border-color: var(--line);
+}
+.answer {
+  max-width: 760px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: clamp(18px, 4vw, 36px);
+  border-radius: 20px;
+  margin: 28px auto;
+  overflow-wrap: anywhere;
+}
+.answer h2 {
+  margin: 12px 0;
+  font-size: 22px;
+}
+.answer button.primary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+.comparison, .other-account, .prior {
+  overflow-wrap: anywhere;
+}
+.comparison dt {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 9px;
+}
+.comparison dd {
+  white-space: pre-wrap;
+  user-select: all;
+  margin: 4px 0 12px;
+}
+.inquiry .expected, .inquiry .funds-details, .opt-in {
+  margin: 16px 0;
+}
+.expected textarea, .funds-details label {
+  margin-top: 8px;
+}
+.funds-details summary {
+  font-size: 13px;
+  color: var(--accent);
+}
+.inquiry .opt-in label, .prompts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.prompts {
+  margin-bottom: 12px;
+}
+.inquiry .opt-in input {
+  width: auto;
+  accent-color: var(--accent);
+}
+@media (max-width: 960px) {
+  .workshop {
+    gap: 4px;
+  }
+  .workshop button {
+    flex-grow: 1;
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+}
+.lesson-page {
+  margin: 32px 0;
+}
+.lesson-page h1 {
+  font-size: clamp(32px, 3.5vw, 52px);
+  margin: 12px 0 24px;
+}
+.prompts .preset {
+  color: #dedee4;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid #39393f;
+  border-radius: 9px;
+}
+.prompts .preset:hover {
+  border-color: var(--accent);
+}
+.prompts, .inquiry #ask {
+  margin-bottom: 16px;
+}

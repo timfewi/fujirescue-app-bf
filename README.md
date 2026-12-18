@@ -1,14 +1,14 @@
 # Fuji Rescue Lab
 
-Fuji Rescue Lab helps you find a missing [Team1 guestbook](https://github.com/avalancheteam1/workshops/blob/main/workshops/guestbook/en/README.md) receipt on Avalanche Fuji. Search by entry text or paste a transaction hash to check what happened. The Lab is read-only. It never requests a signature or sends a transaction.
+Use the Lab to find a missing [Team1 guestbook](https://github.com/avalancheteam1/workshops/blob/main/workshops/guestbook/en/README.md) receipt, check test funds, publish a first entry or deploy the reviewed guestbook on **Avalanche Fuji C-Chain (43113)**. The Lab is separate from the [competition record](docs/README.md).
 
-**Project scope** — This standalone prototype was built before the December 18, 2026 competition and is separate from the submission.
+Receipt and funds checks are read only and work without a wallet. **The two live lessons can send real testnet transactions through MetaMask.** Use a separate test account. Messages are public and permanent. Never enter private keys, recovery phrases or personal information.
 
-**Product roadmap:** [MetaMask workshop assistant](docs/08-wallet-assistant/README.md) · [Feature backlog and dependencies](docs/08-wallet-assistant/issues.md) · [GitHub Issues](https://github.com/timfewi/avax-workhub-bf/issues). The team plans to build wallet diagnostics, funds discovery, guided transactions and first-contract deployment on Fuji. The instructions below describe the current read-only Lab.
+[Workshop walkthrough](docs/08-wallet-assistant/README.md) · [Issue briefs](docs/08-wallet-assistant/issues.md) · [Checks and pilot status](docs/08-wallet-assistant/pilot.md)
 
 ## Run locally
 
-Install [Bun 1.4.5](https://bun.sh/), [uv](https://docs.astral.sh/uv/) and Python 3.11–3.14. On NixOS the launcher resolves uv from nixpkgs if needed and uses the system Python. Bun manages frontend packages, runs Vite and checks TypeScript. No separate JavaScript runtime is required.
+Install [Bun 1.4.5](https://bun.sh/), [uv](https://docs.astral.sh/uv/) and Python 3.11–3.14. On NixOS the launcher resolves uv from nixpkgs if needed and uses the system Python.
 
 ```sh
 bun install --frozen-lockfile
@@ -16,43 +16,56 @@ bun run check
 bun run dev
 ```
 
-With [just](https://just.systems/) installed, run `just setup` to install both sets of dependencies, then `just dev` to start the app. Run `just check` for the full CI checks including Ruff. On NixOS the launcher uses Ruff from nixpkgs. Run `just` to list all commands.
-
-[Open the Lab](http://127.0.0.1:5174) · [API docs](http://127.0.0.1:8010/docs). Press Ctrl+C to stop both processes. After a successful build, `bun run start` serves the complete app on port 8010. Fonts and artwork are local.
+Open [the Lab](http://127.0.0.1:5174) or [the API docs](http://127.0.0.1:8010/docs). Press Ctrl+C to stop the processes. After a successful build, `bun run start` serves the complete app on port 8010. Alternatively, use `just setup`, `just dev` and `just check`. Keep the app on loopback. It has no authentication or per-user billing limits.
 
 ## Try the demo
 
-Choose **Start demo** to find `ALP-42` in block 7,864. Open **View report** to see how the Lab matched the entry to a receipt. Then try **Wrong contract** to see why a successful transaction alone cannot verify a guestbook entry.
+Choose **Start demo**, then **View report**. The simulated entry `ALP-42` appears at block 7,864. Now choose **Custom search → Demo → Compare a successful receipt with the wrong text → Check receipt**. Both transactions succeeded at the same guestbook. Only the first recorded the expected message.
 
-The simulated examples work without a wallet, API key or network connection once the app is running. **Live example** queries the public Fuji testnet.
+Demo data works offline after setup in Local mode. **Live example** reads a real public Fuji transaction. Space pauses playback, arrow keys step through the trace, slash focuses search and Escape exits presentation mode. Reduced motion skips playback.
 
-[Walk through the examples](docs/receipt-lookup.md) · [How verification works](docs/verification.md)
+## Choose a task
 
-### Controls
+| Goal | Where to start | Evidence and limits |
+| --- | --- | --- |
+| [Rescue a receipt](docs/receipt-lookup.md) | Paste a hash or explorer link. In **Custom search**, enter the expected contract, exact message and optional sender. | A hash checks execution. [Entry verification](docs/verification.md) requires matching event evidence. A message search covers up to 2,000 blocks and 128 entries. |
+| [Find funds](docs/funds.md) | Paste an address or open **Funds & transfers**. Choose **Balances**, **Transfer** or **Discover**. | AVAX and known tokens use one block. Trace a direct AVAX transfer or supported ERC-20 event by hash. Indexed leads cover up to 20 transactions and 20 token contracts. Verify candidates against RPC. |
+| Post an entry | Choose **First transaction**. Check the workshop guestbook, enter 1–280 UTF-8 bytes and simulate. | Compare the full sender, target, public text and estimated gas fee before **Review in MetaMask**. Save the hash and choose **Check status**. |
+| [Deploy a contract](docs/guestbook.md) | Choose **Deploy contract**. Inspect the source and build, then simulate creation. | Verify the address, bytecode and counter. Selecting a verified deployment for a post requires its deploying account and a separate preview and approval. |
+| Ask for help | **Ask assistant** offers example questions. For transfers, enter the hash and fill in **Funds details**. | Local rules or opt-in Grok select a read or suggest a tutorial. Opening a lesson sends nothing. |
 
-Use Space to pause or resume, arrow keys to step through a trace, slash to focus the search field, and Escape to leave presentation mode. The speed control cycles through 1×, 2× and 0.5×. With reduced motion enabled, the result opens immediately.
+If a submission is uncertain, check MetaMask activity and use the original hash. **Do not send again while the outcome is unresolved.** A missing receipt is inconclusive.
 
-Paste a public transaction hash or explorer URL into the search bar. Only the hash is extracted. The server never fetches a pasted URL. Code searches need the exact entry text and the public address of a [compatible guestbook](https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops/blob/main/packages/guestbook/contracts/src/Guestbook.sol). Use short, unique codes without leading or trailing spaces. Never enter private keys, seed phrases or personal information.
+## Configure a workshop
+
+Copy [.env.example](.env.example) to `.env.local` and restart the API after edits. Keep keys on the server. Never prefix them with `VITE_`.
+
+- `FUJI_GUESTBOOK_ADDRESS` pins the workshop contract. Use an existing deployment of the [exact build](docs/guestbook.md) or deploy it through the contract lesson. Confirm **Check workshop guestbook** reports **ready**. With no pin, students can still check receipts, look up funds, deploy and explicitly select their own verified contract. A pasted search address cannot become a write target.
+- `FUJI_TOKENS` defaults to Circle’s Fuji USDC. Set a JSON array of up to eight trusted ERC-20 configurations or `[]` for AVAX only. [Provider coverage and quotas](docs/funds.md) apply.
+- `XAI_API_KEY` enables the optional consent control. `XAI_MODEL` defaults to `grok-4.7`.
 
 ## Optional MetaMask connection
 
-Choose **Connect MetaMask** in a browser with the [MetaMask extension](https://metamask.io/download/). Approve account access, then choose **Search with this account**. Enter a hash or an entry and select **Check receipt**. You can also select **Use MetaMask** under **Guestbook & wallet** in a live custom search.
+Choose **Connect MetaMask** with the [extension](https://metamask.io/download/) enabled. Connecting alone sends no account to the API. Select **Search with this account** to use it as a live sender filter. A manual address stays independent. **Switch to Fuji** asks MetaMask to switch networks or add Fuji. **Disconnect** requests revocation. If the wallet cannot revoke access, remove the site in MetaMask.
 
-Connecting alone does not send an address to the server. Submitting a filtered search sends the displayed public address to the local API. A code search can include it in a public Fuji RPC log filter. The filter follows account changes until submission. Demos, quick lookups and live examples never automatically use the connected account.
-
-The wallet panel shows your network. **Switch to Fuji** asks MetaMask to switch to Avalanche Fuji C-Chain (43113) or add it if missing. This is optional: all live checks use Fuji regardless of your wallet network. **Disconnect** asks MetaMask to revoke site access. If unsupported, remove the permission in MetaMask. Reloading clears the Lab’s connection and recent searches, not wallet permissions.
+The public Fuji RPC at `api.avax-test.network` receives lookup parameters and public simulation data. **Discover** sends the selected address to `data-api.avax.network`. Simulation cannot guarantee success. MetaMask shows the final fee and handles approval, signing and broadcasting. When session storage is available the tab retains the latest lesson attempts, including public message, addresses and hash, across reloads. Keep a separate copy of the hash.
 
 ## Optional Grok integration
 
-Create .env.local in the repository root using [.env.example](.env.example). Set XAI_API_KEY and restart. In the top navigation choose **Local** and enable sending questions to Grok. XAI_MODEL defaults to grok-4.7. FUJI_GUESTBOOK_ADDRESS can pin the live workshop contract. Keep these values server-side. Never prefix keys with VITE_.
+Choose **Local** or **Ask assistant** to opt in for this page session. With consent, the [xAI Responses API](https://docs.x.ai/developers/rest-api-reference/inference/responses) receives question text with hexadecimal IDs removed, input availability and check states. Charges may apply. Try “I wrote Hello Vienna in the guestbook. Where is my receipt?” in Demo mode.
 
-In **Custom search**, choose **Demo** and try asking “I wrote Hello Vienna in the guestbook. Where is my receipt?” without a hash. Grok can pick a verbatim entry from the question or request clarification. With consent, the [Grok Responses API](https://docs.x.ai/developers/tools/function-calling) receives the question with hexadecimal IDs removed, input availability and check outcomes. Model charges may apply.
-
-The backend accepts only allowed tools and computes the verdict independently. Without Grok it runs explicit local rules. A model failure triggers a visible fallback. The server binds to loopback and has no authentication or per-user billing limits. Keep it local.
+The model has at most three tool calls. The Lab computes verdicts, rejects arbitrary tool arguments and shows a local fallback on model failure. The model cannot select a destination, supply calldata or operate MetaMask.
 
 ## Run the tests
 
-- `bun run check` runs offline Python tests, frontend checks and the production build. Grok tests use controlled responses.
-- To reproduce the separate contract test, compile the linked Guestbook.sol with Solidity 0.8.36 to hex creation bytecode. With Anvil on PATH, run `uv run --frozen python -m scripts.verify_guestbook /path/to/Guestbook.bin`. It performs eight checks on an ephemeral local chain. The test only sends transactions to its own loopback instance.
+```sh
+bun run check
+bun scripts/run.ts ruff check
+bun scripts/run.ts ruff format --check
+# With Anvil on PATH
+uv run --frozen python -m scripts.verify_guestbook
+```
+
+The first command reproduces the pinned artifact, runs Python and Bun tests, checks TypeScript and builds the app. Model responses and wallets are mocked. The [Anvil integration](docs/guestbook.md#run-the-local-integration) sends only to its own disposable loopback chain. See the [pilot log](docs/08-wallet-assistant/pilot.md) for what has been exercised with real participants.
 
 The guestbook tutorial and reference contract were written by Ahmed Ali. The Lab is an independent project.

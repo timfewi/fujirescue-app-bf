@@ -1,0 +1,37 @@
+# Find funds on Fuji
+
+Open **Funds & transfers**. Paste a public address or choose **Use connected account**. These checks do not request signatures. The selected address can differ from your connected account. Never enter private keys or recovery phrases.
+
+| Question | Choose | What happens |
+| --- | --- | --- |
+| Can I pay for gas? | **Balances** | The public Fuji RPC receives the address. It reads AVAX and each configured token at one block. Tokens can be present with zero AVAX. Use the [Fuji faucet](https://build.avax.network/console/primary-network/faucet) for test gas. Even with AVAX, compare the fee estimate before signing. |
+| Where did a transfer go? | **Transfer** | Enter the expected recipient, hash, AVAX or token contract and the expected decimal amount. The public RPC receives the hash. An omitted amount leaves the amount comparison open. |
+| I have no hash | **Discover** | Avalanche Data API receives the address. Select **Open in transfer checker** to copy a candidate hash and asset into the form. Confirm the recipient, contract and amount independently with the sender before choosing **Trace transfer**. |
+
+## Direct checks
+
+The server fixes the [Fuji C-Chain RPC](https://build.avax.network/docs/primary-network) at `https://api.avax-test.network/ext/bc/C/rpc` and checks chain ID 43113 before sending queries. The local API accepts JSON requests. See [interactive schemas](http://127.0.0.1:8010/docs) when running the Lab.
+
+- `POST /api/balances` takes `address`. Amounts are decimal strings, including `"0"`. An empty contract response is unsupported. A failed read has no amount. Other successful reads remain visible. HTTP 429 pauses reads according to the provider’s retry interval or 60 seconds by default.
+- `POST /api/transfer` takes `address` (expected recipient), `tx_hash`, `asset` (default `AVAX`, otherwise the ERC-20 contract) and optional `amount` (e.g. `"1.25"`). The check compares transaction, receipt, block and execution status. Direct AVAX uses the sender, destination and transaction value. For a known token, one `Transfer` event from the expected contract must match. Multiple events are listed separately. Matching a symbol is insufficient. Unsupported contracts show raw event units. Missing receipts stay unresolved or pending.
+- Movements are historical. Run a fresh balance check for the current snapshot. The checker cannot infer ownership, trace internal AVAX transfers or recover assets.
+
+### Configure known ERC-20 contracts
+
+By default the Lab uses [Circle’s Fuji test USDC](https://developers.circle.com/stablecoins/usdc-contract-addresses) with six decimal places, verified via `decimals()` on December 18, 2026. To replace the list, add a JSON array to `.env.local` and restart the API.
+
+```dotenv
+FUJI_TOKENS='[{"address":"0x5425890298aed601595a70AB815c96711a31Bc65","symbol":"USDC","decimals":6}]'
+```
+
+Choose up to eight distinct Fuji contracts, a display symbol of 1–24 characters and an integer decimal count of 0–255. Verify these values with the issuer. A wrong decimal count changes displayed amounts and comparisons. An empty array disables token checks. A blank or missing variable uses the default. `GET /api/tokens` returns the public configuration. Discovery never adds trusted tokens.
+
+## Indexed coverage and quotas
+
+On December 18, 2026 a direct read of the [chain record](https://data-api.avax.network/v1/chains/43113) reported a healthy testnet EVM chain. Public v1 [ERC-20 balances](https://build.avax.network/docs/api-reference/data-api/evm-balances/listErc20Balances) and [transactions](https://build.avax.network/docs/api-reference/data-api/evm-transactions/listTransactions) both returned paginated Fuji data. The v2 transaction route returned HTTP 500 for two sample addresses during evaluation. The Lab uses v1.
+
+`POST /api/discover` takes `address`. It calls `https://data-api.avax.network/v1/chains/43113/addresses/{address}/` with `balances:listErc20` and `transactions`. Each route gets at most two ten-item pages by passing `nextPageToken` as `pageToken`. Duplicate contracts and movements are collapsed by contract address and transaction hash plus log index, respectively. Requests stop on throttling or errors. Manual RPC checks remain available.
+
+The [published rate limits](https://build.avax.network/docs/api-reference/data-api/rate-limits) list 6,000 compute units per minute and 1,200,000 per day without authentication. Each page costs 20 units, up to 80 per discovery. The Lab uses no Data API credential. Avalanche has disabled new keys and announced a January 15, 2027 cutoff for existing keys. Recheck limits before a large workshop.
+
+Discovery shows token contracts and nonzero direct AVAX and ERC-20 transfer leads from recent successful transactions. It inspects up to ten token transfers per transaction. Spam filtering, indexing delay and pagination can hide assets. The query time and block timestamps help judge freshness. A warning marks the newest displayed transfer when it is over 24 hours old. This sample cannot establish a full portfolio or a zero balance. Treat all indexed token names, decimals and amounts as unverified. Only the RPC check can confirm a transfer against the supported rules.

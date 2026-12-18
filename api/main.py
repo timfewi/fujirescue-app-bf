@@ -10,13 +10,18 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .agent import Planner, investigate
+from .contracts import router as contracts_router
+from .contracts import sign_data
 from .fixture import BOOK, Demo
-from .models import ADDRESS, Inquiry, Result
-from .rpc import Fuji
+from .funds import router as funds_router
+from .models import Inquiry, PostCheck, Result
+from .rpc import ADDRESS, Fuji
 
 root = Path(__file__).resolve().parents[1]
 load_dotenv(root / ".env.local")
 app = FastAPI(title="Fuji Rescue Lab")
+app.include_router(funds_router)
+app.include_router(contracts_router)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "test"])
 
 
@@ -52,6 +57,14 @@ def config():
         "model": os.getenv("XAI_MODEL") or "grok-4.7",
         "guestbook": guestbook(),
     }
+
+
+@app.post("/api/verify-post")
+async def verify_post(post: PostCheck) -> Result:
+    # This read also works for a student's deployment. It cannot change a write target.
+    query = Inquiry(**post.model_dump())
+    async with httpx.AsyncClient() as client:
+        return await investigate(query, Fuji(client), None, reviewed_data=sign_data(post.code))
 
 
 @app.post("/api/investigate", response_model=Result)

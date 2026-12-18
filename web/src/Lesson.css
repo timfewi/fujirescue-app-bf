@@ -1,0 +1,135 @@
+.lesson {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.lesson > p {
+  grid-column: 1 / -1;
+  padding: 18px 24px 0;
+}
+.lesson > section {
+  padding: clamp(18px, 3vw, 36px);
+  min-width: 0;
+}
+.lesson > section + section {
+  border-inline-start: 1px solid var(--line);
+}
+.lesson h3 {
+  font-size: 18px;
+  font-weight: 780;
+  letter-spacing: -0.5px;
+  margin-bottom: 8px;
+}
+.lesson h3:first-letter {
+  text-transform: uppercase;
+}
+.lesson * + h3,
+.lesson section section {
+  margin-top: 24px;
+}
+.lesson p {
+  color: #d0d0d5;
+  margin-block: 8px;
+  line-height: 1.65;
+}
+.lesson button,
+.lesson a,
+.lesson summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 730;
+  font-size: 14px;
+  max-width: 100%;
+}
+.lesson a,
+.lesson summary {
+  color: var(--accent);
+}
+.lesson summary {
+  display: list-item;
+  padding-block: 6px;
+}
+.lesson summary:hover,
+.lesson a:hover {
+  text-decoration: underline;
+}
+.lesson button {
+  margin: 8px 10px 8px 0;
+}
+.lesson button.outline:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.lesson dl,
+.lesson pre {
+  background: var(--field);
+  border-radius: 12px;
+  padding: 16px;
+  margin-block: 12px;
+}
+.lesson dt {
+  color: var(--muted);
+  font-size: 12px;
+  margin-block: 10px 2px;
+}
+.lesson dt:first-child {
+  margin-top: 0;
+}
+.lesson pre {
+  max-height: 320px;
+  overflow: auto;
+  font: 12px/1.6 var(--mono);
+}
+.lesson code {
+  display: block;
+  user-select: all;
+  font: 13px/1.65 var(--mono);
+}
+.lesson bdi {
+  white-space: pre-wrap;
+  font-family: var(--mono);
+}
+.lesson label {
+  display: block;
+  font-weight: 720;
+  margin-top: 14px;
+}
+.lesson input,
+.lesson textarea {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  resize: vertical;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--field);
+  border: 1px solid #39393f;
+  font: 13px/1.6 var(--mono);
+}
+.lesson .lesson-warn {
+  color: var(--warning);
+}
+.lesson .lesson-ok {
+  color: var(--success);
+}
+.lesson .lesson-copy {
+  display: flex;
+  text-align: left;
+}
+.lesson .lesson-copy:hover {
+  color: var(--accent);
+}
+@media (max-width: 849px) {
+  .lesson {
+    grid-template-columns: 1fr;
+  }
+  .lesson > section + section {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line);
+  }
+}

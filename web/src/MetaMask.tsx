@@ -1,107 +1,36 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ExternalLink, LoaderCircle, Unplug, Wallet } from "lucide-react";
 import { compact } from "./playback";
-import {
-  connectAccount,
-  discoverMetaMask,
-  firstAccount,
-  fujiId,
-  switchToFuji,
-  walletError,
-} from "./wallet";
+import { fujiId, watchWallet, type Session, type WalletSnapshot } from "./wallet";
 
 export function useMetaMask() {
-  const discovery = useRef<ReturnType<typeof discoverMetaMask> | null>(null);
-  const [session, setSession] = useState<Awaited<ReturnType<typeof connectAccount>>>();
-  const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState("");
-  const provider = session?.provider;
+  const controller = useRef<ReturnType<typeof watchWallet> | null>(null);
+  const [snapshot, setSnapshot] = useState<WalletSnapshot>({ pending: false, notice: "" });
 
   useEffect(() => {
-    const wallets = discoverMetaMask(window);
-    discovery.current = wallets;
-    return wallets.stop;
+    const wallet = watchWallet(window, setSnapshot);
+    controller.current = wallet;
+    // Legacy window.ethereum replacements do not have a standard change event.
+    const timer = setInterval(wallet.refresh, 1500);
+    return () => {
+      controller.current = null;
+      clearInterval(timer);
+      wallet.stop();
+    };
   }, []);
 
-  useEffect(() => {
-    if (!provider) return;
-    function accountsChanged(accounts: unknown) {
-      const account = firstAccount(accounts);
-      setSession((current) => (current && account ? { ...current, account } : undefined));
-      setNotice("");
-    }
-    function chainChanged(id: unknown) {
-      setSession((current) => current && { ...current, chain: Number(id) });
-      setNotice("");
-    }
-    function disconnect() {
-      setSession(undefined);
-      setNotice("MetaMask disconnected.");
-    }
-    provider.on("accountsChanged", accountsChanged);
-    provider.on("chainChanged", chainChanged);
-    provider.on("disconnect", disconnect);
-    return () => {
-      provider.removeListener("accountsChanged", accountsChanged);
-      provider.removeListener("chainChanged", chainChanged);
-      provider.removeListener("disconnect", disconnect);
-    };
-  }, [provider]);
-
-  async function connect() {
-    const wallet = discovery.current?.find();
-    if (!wallet) return setNotice("missing");
-    setNotice("");
-    setPending(true);
-    try {
-      setSession(await connectAccount(wallet));
-    } catch (error) {
-      setNotice(walletError(error));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function switchNetwork() {
-    if (!provider) return;
-    setNotice("");
-    setPending(true);
-    try {
-      const chain = await switchToFuji(provider);
-      setSession((current) => current && { ...current, chain });
-    } catch (error) {
-      setNotice(walletError(error));
-    } finally {
-      setPending(false);
-    }
-  }
-
-  async function disconnect() {
-    if (!provider) return;
-    setPending(true);
-    try {
-      await provider.request({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] });
-      setNotice("Disconnected from MetaMask.");
-    } catch {
-      setNotice("Disconnected locally. Remove site access in MetaMask to revoke permission.");
-    } finally {
-      setSession(undefined);
-      setPending(false);
-    }
-  }
-
   return {
-    account: session?.account,
-    chain: session?.chain,
-    pending,
-    notice,
-    connect,
-    switchNetwork,
-    disconnect,
+    ...snapshot,
+    account: snapshot.session?.account,
+    chain: snapshot.session?.chain,
+    isCurrent: (session: Session) => controller.current?.isCurrent(session) ?? false,
+    connect: () => controller.current?.connect(),
+    switchNetwork: () => controller.current?.switchNetwork(),
+    disconnect: () => controller.current?.disconnect(),
   };
 }
 
-type WalletState = ReturnType<typeof useMetaMask>;
+export type WalletState = ReturnType<typeof useMetaMask>;
 
 export function WalletButton({ wallet, open }: { wallet: WalletState; open: () => void }) {
   const { account, chain, pending } = wallet;
@@ -146,7 +75,8 @@ export function WalletPanel({ wallet, search }: { wallet: WalletState; search: (
           {chain !== fujiId && (
             <div>
               <p>
-                Searches always use Fuji. Switching is optional and may prompt you to add the testnet.
+                Searches always use Fuji. Switching is optional and may prompt you to add the
+                testnet.
               </p>
               <button className="next-action" disabled={pending} onClick={wallet.switchNetwork}>
                 Switch to Fuji <ArrowRight size={15} />
@@ -159,7 +89,8 @@ export function WalletPanel({ wallet, search }: { wallet: WalletState; search: (
         {account
           ? "Use this public address to filter a live receipt search."
           : "Connect to share your public address with the Lab."}{" "}
-        No signatures or transactions.
+        Connecting sends nothing to the API. You can also paste any public address for read-only
+        checks.
       </p>
       {pending ? (
         <p role="status">

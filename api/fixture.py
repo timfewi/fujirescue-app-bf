@@ -89,7 +89,11 @@ class Demo:
                 }
             case "eth_getBlockByNumber":
                 block = int(params[0], 16)
-                return {"hash": block_hash(block), "timestamp": hex(TIME + block)}
+                return {
+                    "number": hex(block),
+                    "hash": block_hash(block),
+                    "timestamp": hex(TIME + block),
+                }
             case "eth_getTransactionByHash":
                 return None
             case _:

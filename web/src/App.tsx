@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  Coins,
+  PenLine,
+  Blocks,
   BookOpen,
   Check,
-  ChevronDown,
   CircleHelp,
   Clipboard,
   ClipboardCheck,
@@ -32,6 +34,9 @@ import {
   Zap,
 } from "lucide-react";
 import { examples, initial, type Config, type Inquiry, type Result } from "./data";
+import { Funds, FundsReport } from "./Funds";
+import { Lesson } from "./Lesson";
+import { InquiryForm, type SearchForm } from "./InquiryForm";
 import { Report } from "./Report";
 import { useMetaMask, WalletButton, WalletPanel } from "./MetaMask";
 import { Visual } from "./Visual";
@@ -42,8 +47,17 @@ const addressPattern = /^0x[0-9a-f]{40}$/i;
 const icons = [Radio, Link2Off, FileWarning, Split, Unplug, Ban];
 const order = [1, 3, 2, 4, 5, 0];
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-type SearchForm = Inquiry & { useAccount?: boolean };
+
+const pages = [
+  ["rescue", "Receipt rescue", FileSearch],
+  ["funds", "Funds & transfers", Coins],
+  ["post", "First transaction", PenLine],
+  ["deploy", "Deploy contract", Blocks],
+] as const;
+type Page = (typeof pages)[number][0];
+
 const panelNames = {
+  ask: "Ask the assistant",
   form: "Custom search",
   help: "Quick guide",
   report: "Inspection log",
@@ -52,11 +66,14 @@ const panelNames = {
 
 export function App() {
   const wallet = useMetaMask();
+  const [page, setPage] = useState<Page>("rescue");
+  const [address, setAddress] = useState("");
+  const learning = page === "post" || page === "deploy";
   const [config, setConfig] = useState<Config>();
   const [entry, setEntry] = useState("");
   const [form, setForm] = useState<SearchForm>(initial);
+  const [reviewedPost, setReviewedPost] = useState(false);
   const [active, setActive] = useState<Inquiry>({ ...initial, mode: "demo", input: "ALP-42" });
-  const [open, setOpen] = useState(false);
   const [grok, setGrok] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -73,15 +90,9 @@ export function App() {
   const stage = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const abort = useRef<AbortController | null>(null);
-  const demo = form.mode === "demo";
-  const pinned = demo ? "" : config?.guestbook;
-  const isCode = !!form.input.trim() && !normalizeLookup(form.input).startsWith("0x");
-  const showFields = open || !!form.useAccount || (isCode && !demo && !pinned);
-  const { useAccount, ...fields } = form;
-  const signer = useAccount ? wallet.account : form.signer;
-  const label = "Hash, explorer link or exercise code";
   const cases = examples();
-  const frames = result ? framesFor(result) : [];
+  const support = result?.funds || result?.intent;
+  const frames = result && !support ? framesFor(result) : [];
   const frame = frames[step];
   const done = frame?.phase === "done";
   const ok = !!result && ["verified", "confirmed"].includes(result.state);
@@ -111,6 +122,8 @@ export function App() {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (
+        page !== "rescue" ||
+        support ||
         dialog.current?.open ||
         e.target instanceof HTMLTextAreaElement ||
         e.metaKey ||
@@ -146,7 +159,8 @@ export function App() {
   function show(which: typeof panel) {
     setPanel(which);
     setError("");
-    dialog.current?.showModal();
+    if (!dialog.current?.open) dialog.current?.showModal();
+    dialog.current?.scrollTo(0, 0);
   }
   function seek(index: number) {
     setStep(Math.min(frames.length - 1, Math.max(index, 0)));
@@ -158,17 +172,21 @@ export function App() {
       setPaused(false);
     } else setPaused(!paused);
   }
-  function change(patch: Partial<SearchForm>) {
-    setForm({ ...form, ...patch });
-    setError("");
-  }
   function cancel() {
     abort.current?.abort();
     abort.current = null;
     setBusy(false);
   }
-  function reset() {
+  function navigate(next: Page) {
     cancel();
+    setError("");
+    setImmersive(false);
+    setPage(next);
+    dialog.current?.close();
+    window.scrollTo(0, 0);
+  }
+  function reset() {
+    navigate("rescue");
     setResult(null);
     setForm(initial);
     setEntry("");
@@ -177,7 +195,6 @@ export function App() {
     setPaused(false);
     setActive({ ...initial, mode: "demo", input: "ALP-42" });
     setGraph(false);
-    setOpen(false);
   }
   function select(i: number) {
     const [, input, question] = cases[i];
@@ -185,28 +202,54 @@ export function App() {
     setGraph(i === 3);
     void investigate(query);
   }
-  function custom(query: SearchForm = { ...initial, input: entry }) {
+  function custom(query: SearchForm = { ...initial, input: entry }, ask = false) {
     setForm(query);
-    setOpen(!!query.signer || !!query.guestbook);
-    show("form");
+    show(ask ? "ask" : "form");
   }
   function quick(value: string) {
     const input = normalizeLookup(value);
-    const data = { ...initial, input };
-    setEntry(input);
+    const data = { ...initial, input: hashPattern.test(input) ? input : value };
+    setEntry(data.input);
+    if (addressPattern.test(input)) {
+      setAddress(input);
+      navigate("funds");
+      return;
+    }
     if (hashPattern.test(input) || (input && config?.guestbook && !input.startsWith("http")))
       void investigate(data);
     else custom(data);
   }
   function inspect(hash: string) {
-    void investigate(active, hash);
+    void investigate(
+      {
+        ...initial,
+        mode: active.mode,
+        input: hash,
+        signer: active.signer,
+        guestbook: active.guestbook,
+        expected: result?.expected_message ?? "",
+      },
+      reviewedPost,
+    );
   }
 
-  async function investigate(data: Inquiry, candidate?: string) {
+  function rescue(hash: string, guestbook: string, signer: string, expected: string) {
+    if (!expected || !guestbook || !signer) {
+      custom({ ...initial, input: hash, guestbook, signer, expected });
+      return;
+    }
+    void investigate({ ...initial, input: hash, guestbook, signer, expected }, true);
+  }
+
+  async function investigate(data: Inquiry, reviewed = false) {
     cancel();
     setError("");
     const input = normalizeLookup(data.input);
-    const guestbook = data.mode === "live" ? config?.guestbook || data.guestbook.trim() || null : null;
+    const guestbook = reviewed
+      ? data.guestbook
+      : data.mode === "live"
+        ? config?.guestbook || data.guestbook.trim() || null
+        : null;
     const byHash = input.startsWith("0x");
     if (/^https?:\/\//i.test(input)) {
       return setError("The link must contain one transaction hash.");
@@ -214,19 +257,21 @@ export function App() {
     if (byHash && !hashPattern.test(input)) {
       return setError("A hash should contain 0x and 64 hexadecimal digits.");
     }
-    if (!byHash && new TextEncoder().encode(input).length > 280) {
+    const code = byHash || !data.input ? data.expected : data.input;
+    if (code && new TextEncoder().encode(code).length > 280) {
       return setError("Code cannot exceed 280 bytes.");
     }
     if (
       (guestbook && !addressPattern.test(guestbook)) ||
       (data.signer.trim() && !addressPattern.test(data.signer.trim()))
     ) {
-      setOpen(true);
       return setError("Addresses require 0x and 40 hexadecimal digits.");
     }
     dialog.current?.close();
-    const selected = { ...data, input };
-    setActive(candidate ? { ...selected, input: candidate } : selected);
+    setPage("rescue");
+    const selected = { ...data, input: byHash ? input : data.input };
+    setReviewedPost(reviewed);
+    setActive(selected);
     setResult(null);
     setStep(0);
     setPaused(false);
@@ -239,34 +284,53 @@ export function App() {
     abort.current = controller;
     setBusy(true);
     try {
-      const response = await fetch("/api/investigate", {
+      const response = await fetch(reviewed ? "/api/verify-post" : "/api/investigate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
-        body: JSON.stringify({
-          mode: data.mode,
-          use_grok: grok,
-          guestbook,
-          signer: data.signer.trim() || null,
-          tx_hash: candidate || (byHash ? input : null),
-          code: byHash ? null : input || null,
-          question: data.question,
-        }),
+        body: JSON.stringify(
+          reviewed
+            ? {
+                guestbook,
+                signer: data.signer,
+                tx_hash: input || null,
+                code,
+              }
+            : {
+                address: data.address?.trim() || null,
+                asset: data.asset?.trim() || null,
+                amount: data.amount?.trim() || null,
+                mode: data.mode,
+                use_grok: grok && !!data.question.trim(),
+                guestbook,
+                signer: data.signer.trim() || null,
+                tx_hash: byHash ? input : null,
+                code: code || null,
+                question: data.question,
+              },
+        ),
       });
       if (!response.ok) throw Error(String(response.status));
       const next: Result = await response.json();
       if (abort.current !== controller) return;
       setResult(next);
-      if (reduce.matches) setStep(framesFor(next).length - 1);
-      if (input && !candidate)
+      if ((reduce.matches || next.state.startsWith("needs_")) && !next.funds && !next.intent)
+        setStep(framesFor(next).length - 1);
+      if (input && !reviewed && !next.funds && !next.intent)
         setRecent((last) =>
-          [selected, ...last.filter((i) => i.input !== input || i.mode !== selected.mode)].slice(0, 4),
+          [
+            selected,
+            ...last.filter((i) => i.input !== selected.input || i.mode !== selected.mode),
+          ].slice(0, 4),
         );
     } catch (e) {
       if (controller.signal.aborted) return;
+      if (e instanceof Error && e.message === "422" && !reviewed) {
+        custom(selected, !!(data.address || data.amount || data.asset || data.question));
+      }
       setError(
         e instanceof Error && e.message === "422"
-          ? "Review your inputs. Use only one hash per request."
+          ? "Review the public inputs. Use one hash, 0x addresses, AVAX or a token contract, and decimal amounts."
           : "Check unavailable. Is the local API running?",
       );
     } finally {
@@ -274,11 +338,6 @@ export function App() {
     }
   }
 
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (signer === undefined) return;
-    void investigate({ ...fields, signer });
-  }
   function modalTitle(text: string) {
     return (
       <div className="panel-title">
@@ -309,8 +368,8 @@ export function App() {
             <input
               ref={search}
               spellCheck={false}
-              aria-label={label}
-              placeholder="Hash, explorer link or code"
+              aria-label="Address, hash, explorer link or code"
+              placeholder="Address, hash, explorer link or code"
               value={entry}
               onChange={(e) => setEntry(e.target.value)}
             />
@@ -349,270 +408,380 @@ export function App() {
         </div>
       </header>
       <main className="wrap">
+        <nav className="workshop" aria-label="Fuji workshop">
+          {pages.map(([id, title, Icon]) => (
+            <button
+              key={id}
+              aria-current={page === id ? "page" : undefined}
+              onClick={() => {
+                if (id === "rescue" && support) reset();
+                else navigate(id);
+              }}
+            >
+              <Icon size={17} /> {title}
+            </button>
+          ))}
+          <button onClick={() => custom(initial, true)}>
+            <Sparkles size={17} />
+            Ask assistant
+          </button>
+        </nav>
         {error && !dialog.current?.open && (
           <div role="alert" className="error">
             {error}
           </div>
         )}
-        <section
-          ref={stage}
-          className={
-            "stage-shell " +
-            (immersive ? "immersive " : "") +
-            (paused || reduced || done ? "still " : "") +
-            (done ? (ok ? "won" : "caution") : "")
-          }
-        >
-          <div className="scene">
-            <div className="narration">
-              <div className="eyebrow">
-                <span className={test ? "demo-dot" : "live-dot"} />
-                {test ? "Simulation" : "Live"} <i /> Avalanche Fuji
-              </div>
-              <div aria-live="polite" className="copy-block">
-                {!result && !busy ? (
+        {page === "funds" && (
+          <Funds key={address} initialAddress={address} account={wallet.account ?? null} />
+        )}
+        <div className="lesson-page" hidden={!learning}>
+          <div className="eyebrow">
+            <span className="live-dot" /> Live lesson · Avalanche Fuji
+          </div>
+          <h1>{page === "deploy" ? "Deploy a guestbook" : "Your first transaction"}</h1>
+          <Lesson
+            wallet={wallet}
+            mode={page === "deploy" ? "deploy" : "post"}
+            demo={!learning}
+            rescue={rescue}
+            selectPost={() => navigate("post")}
+          />
+        </div>
+        {page === "rescue" && (
+          <>
+            {support && result ? (
+              <section className="answer" aria-live="polite">
+                <div className="eyebrow">
+                  <Sparkles size={15} />
+                  {result.agent === "fallback" ? "Grok unavailable · Local" : result.agent} · Fuji
+                </div>
+                <h2>{active.question || "Public data check"}</h2>
+                {result.funds && <FundsReport result={result.funds} />}
+                {result.intent && (
                   <>
-                    <h1>
-                      Find your <br />
-                      <em>receipt.</em>
-                    </h1>
-                    <p>Follow a search across 2,000 blocks to the matching guestbook entry.</p>
-                  </>
-                ) : busy ? (
-                  <>
-                    <h1>
-                      Searching<em>…</em>
-                    </h1>
                     <p>
-                      {grok
-                        ? "Grok and the inspection tools are working on your query."
-                        : "Fetching and checking the data."}
+                      Review the steps in the live Fuji lesson. Opening it does not request wallet
+                      access or approval.
                     </p>
+                    <button className="primary" onClick={() => navigate(result.intent!.lesson)}>
+                      {result.intent.lesson === "post" ? "First transaction" : "Deploy contract"}
+                      <ArrowRight size={17} />
+                    </button>
                   </>
-                ) : (
-                  frame && (
-                    <div className="story" key={step}>
-                      <div className="eyecode">
-                        {compact(active.input) || "Custom question"} <ChevronRight size={14} />
-                        {frame.label}
-                      </div>
-                      <h1>
-                        {done && <span className="result-dot">{ok ? <Check /> : <FileWarning />}</span>}
-                        {frame.title}
-                      </h1>
-                      <p>{frame.body}</p>
-                      {done && result?.retry_after && <p>Retry after · {result.retry_after}s</p>}
-                      {done && result?.original_state && <p>Separate lookup after a hash mismatch.</p>}
-                    </div>
-                  )
                 )}
-              </div>
-              <div className="actions">
-                {busy ? (
-                  <button className="outline" onClick={cancel}>
-                    <LoaderCircle size={16} className="animate-spin" />
-                    Cancel
-                  </button>
-                ) : !result ? (
-                  <>
-                    <button className="primary" onClick={() => select(1)}>
-                      <Play size={16} fill="currentColor" />
-                      Start demo
-                    </button>
-                    <button className="ghost" onClick={() => select(0)}>
-                      <Radio size={18} />
-                      Live example
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button className="primary" onClick={() => (done ? show("report") : togglePlay())}>
-                      {done ? (
-                        <FileSearch size={18} />
-                      ) : paused ? (
-                        <Play size={16} fill="currentColor" />
+                <button className="next-action" onClick={() => custom(active, true)}>
+                  Edit question
+                </button>
+              </section>
+            ) : (
+              <section
+                ref={stage}
+                className={
+                  "stage-shell " +
+                  (immersive ? "immersive " : "") +
+                  (paused || reduced || done ? "still " : "") +
+                  (done ? (ok ? "won" : "caution") : "")
+                }
+              >
+                <div className="scene">
+                  <div className="narration">
+                    <div className="eyebrow">
+                      <span className={test ? "demo-dot" : "live-dot"} />
+                      {test ? "Simulation" : "Live"} <i /> Avalanche Fuji
+                    </div>
+                    <div aria-live="polite" className="copy-block">
+                      {!result && !busy ? (
+                        <>
+                          <h1>
+                            Find your <br />
+                            <em>receipt.</em>
+                          </h1>
+                          <p>
+                            Follow a search across 2,000 blocks to the matching guestbook entry.
+                          </p>
+                        </>
+                      ) : busy ? (
+                        <>
+                          <h1>
+                            Searching<em>…</em>
+                          </h1>
+                          <p>
+                            {grok && active.question.trim()
+                              ? "Grok and the inspection tools are working on your query."
+                              : "Fetching and checking the data."}
+                          </p>
+                        </>
                       ) : (
-                        <Pause size={16} fill="currentColor" />
+                        frame && (
+                          <div className="story" key={step}>
+                            <div className="eyecode">
+                              {compact(active.input) || "Custom question"}{" "}
+                              <ChevronRight size={14} />
+                              {frame.label}
+                            </div>
+                            <h1>
+                              {done && (
+                                <span className="result-dot">
+                                  {ok ? <Check /> : <FileWarning />}
+                                </span>
+                              )}
+                              {frame.title}
+                            </h1>
+                            <p>{frame.body}</p>
+                            {done && result?.retry_after && (
+                              <p>Retry after · {result.retry_after}s</p>
+                            )}
+                            {done && result?.original_state && (
+                              <p>
+                                This is a separate lookup. The original hash did not verify your
+                                entry.
+                              </p>
+                            )}
+                          </div>
+                        )
                       )}
-                      {actionText}
+                    </div>
+                    <div className="actions">
+                      {busy ? (
+                        <button className="outline" onClick={cancel}>
+                          <LoaderCircle size={16} className="animate-spin" />
+                          Cancel
+                        </button>
+                      ) : !result ? (
+                        <>
+                          <button className="primary" onClick={() => select(1)}>
+                            <Play size={16} fill="currentColor" />
+                            Start demo
+                          </button>
+                          <button className="ghost" onClick={() => select(0)}>
+                            <Radio size={18} />
+                            Live example
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            className="primary"
+                            onClick={() => (done ? show("report") : togglePlay())}
+                          >
+                            {done ? (
+                              <FileSearch size={18} />
+                            ) : paused ? (
+                              <Play size={16} fill="currentColor" />
+                            ) : (
+                              <Pause size={16} fill="currentColor" />
+                            )}
+                            {actionText}
+                          </button>
+                          <button
+                            className="ghost"
+                            onClick={() => (done ? togglePlay() : seek(frames.length - 1))}
+                          >
+                            {done ? <RotateCcw size={17} /> : <SkipForward size={17} />}
+                            {done ? "Replay" : "Skip ahead"}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                    {done &&
+                    result?.path?.probes.length &&
+                    result.path.probes.every((p) => p.target === result.path!.probes[0].target) ? (
+                      <div className="recap" aria-label="Blocks remaining after each search step">
+                        {frames.map((f, i) =>
+                          f.phase === "index" || f.phase === "split" ? (
+                            <button title={"Jump to " + f.title} key={i} onClick={() => seek(i)}>
+                              {f.title.split(" ")[0]}
+                            </button>
+                          ) : null,
+                        )}
+                      </div>
+                    ) : null}
+                    {done && reviewedPost && (
+                      <button className="next-action" onClick={() => navigate("post")}>
+                        Back to your submission <ArrowRight size={15} />
+                      </button>
+                    )}
+                    {done &&
+                      !reviewedPost &&
+                      result &&
+                      [
+                        "needs_input",
+                        "needs_contract",
+                        "needs_address",
+                        "needs_transfer",
+                        "needs_topic",
+                        "needs_code",
+                        "confirmed",
+                        "ambiguous",
+                        "wrong_contract",
+                        "wrong_code",
+                        "wrong_signer",
+                        "unknown",
+                        "not_found",
+                      ].includes(result.state) && (
+                        <button
+                          className="next-action"
+                          onClick={() =>
+                            custom(
+                              active,
+                              !!result.next_step?.match(/^ask_(address|transfer|topic)$/),
+                            )
+                          }
+                        >
+                          Add details <ArrowRight size={15} />
+                        </button>
+                      )}
+                    {result?.agent === "fallback" && (
+                      <p className="hint">Grok unavailable · local check</p>
+                    )}
+                  </div>
+                  <Visual
+                    result={result}
+                    input={active.input}
+                    pending={busy}
+                    frame={frame}
+                    playing={!paused && !done}
+                    reduced={reduced}
+                    graph={graph}
+                    setGraph={setGraph}
+                    inspect={inspect}
+                  />
+                </div>
+                <div className="console">
+                  <div className="steps">
+                    {groups.length
+                      ? groups.map((item, i) => (
+                          <button
+                            aria-label={item.label}
+                            key={i}
+                            className={current === i ? "now" : current > i ? "past" : ""}
+                            onClick={() => seek(item.index)}
+                            aria-current={current === i ? "step" : undefined}
+                          >
+                            <span>
+                              {current > i ? <Check size={12} /> : String(i + 1).padStart(2, "0")}
+                            </span>
+                            <b>{item.label}</b>
+                          </button>
+                        ))
+                      : ["Network", "Guestbook", "Time search", "Event", "Receipt"].map((s, i) => (
+                          <div key={s}>
+                            <span>0{i + 1}</span>
+                            <b>{s}</b>
+                          </div>
+                        ))}
+                  </div>
+                  <div className="tools">
+                    {result && (
+                      <button
+                        aria-label={"Step forward"}
+                        title={"Step forward"}
+                        onClick={() => seek((step + 1) % frames.length)}
+                      >
+                        <StepForward size={16} />
+                      </button>
+                    )}
+                    <button
+                      aria-label={"Playback speed " + speed + " times"}
+                      title={"Speed"}
+                      onClick={() => setSpeed(speed === 1 ? 2 : speed === 2 ? 0.5 : 1)}
+                    >
+                      {speed}×
                     </button>
                     <button
-                      className="ghost"
-                      onClick={() => (done ? togglePlay() : seek(frames.length - 1))}
+                      aria-label={"Presentation mode"}
+                      title={"Presentation mode"}
+                      onClick={() => setImmersive(!immersive)}
                     >
-                      {done ? <RotateCcw size={17} /> : <SkipForward size={17} />}
-                      {done ? "Replay" : "Skip ahead"}
+                      {immersive ? <Minimize size={17} /> : <Maximize size={17} />}
                     </button>
-                  </>
-                )}
-              </div>
-              {done &&
-              result?.path?.probes.length &&
-              result.path.probes.every((p) => p.target === result.path!.probes[0].target) ? (
-                <div className="recap" aria-label="Blocks remaining after each search step">
-                  {frames.map((f, i) =>
-                    f.phase === "index" || f.phase === "split" ? (
-                      <button title={"Jump to " + f.title} key={i} onClick={() => seek(i)}>
-                        {f.title.split(" ")[0]}
-                      </button>
-                    ) : null,
+                  </div>
+                  {result && (
+                    <input
+                      className="scrubber"
+                      type="range"
+                      min="0"
+                      max={frames.length - 1}
+                      value={step}
+                      onChange={(e) => seek(Number(e.target.value))}
+                      aria-label={"Search step"}
+                      style={{
+                        background:
+                          "linear-gradient(90deg, var(--accent) " +
+                          ((step + 1) / frames.length) * 100 +
+                          "%, var(--line) 0%)",
+                      }}
+                    />
                   )}
                 </div>
-              ) : null}
-              {done &&
-                result &&
-                [
-                  "needs_input",
-                  "needs_contract",
-                  "ambiguous",
-                  "wrong_contract",
-                  "wrong_code",
-                  "wrong_signer",
-                  "unknown",
-                  "not_found",
-                ].includes(result.state) && (
-                  <button className="next-action" onClick={() => custom(active)}>
-                    Add details <ArrowRight size={15} />
-                  </button>
-                )}
-              {result?.agent === "fallback" && <p className="hint">Grok unavailable · local check</p>}
-            </div>
-            <Visual
-              result={result}
-              input={active.input}
-              pending={busy}
-              frame={frame}
-              playing={!paused && !done}
-              reduced={reduced}
-              graph={graph}
-              setGraph={setGraph}
-              inspect={inspect}
-            />
-          </div>
-          <div className="console">
-            <div className="steps">
-              {groups.length
-                ? groups.map((item, i) => (
-                    <button
-                      aria-label={item.label}
-                      key={i}
-                      className={current === i ? "now" : current > i ? "past" : ""}
-                      onClick={() => seek(item.index)}
-                      aria-current={current === i ? "step" : undefined}
-                    >
-                      <span>{current > i ? <Check size={12} /> : String(i + 1).padStart(2, "0")}</span>
-                      <b>{item.label}</b>
-                    </button>
-                  ))
-                : ["Network", "Guestbook", "Time search", "Event", "Receipt"].map((s, i) => (
-                    <div key={s}>
-                      <span>0{i + 1}</span>
-                      <b>{s}</b>
-                    </div>
-                  ))}
-            </div>
-            <div className="tools">
-              {result && (
-                <button
-                  aria-label={"Step forward"}
-                  title={"Step forward"}
-                  onClick={() => seek((step + 1) % frames.length)}
-                >
-                  <StepForward size={16} />
-                </button>
-              )}
-              <button
-                aria-label={"Playback speed " + speed + " times"}
-                title={"Speed"}
-                onClick={() => setSpeed(speed === 1 ? 2 : speed === 2 ? 0.5 : 1)}
-              >
-                {speed}×
-              </button>
-              <button
-                aria-label={"Presentation mode"}
-                title={"Presentation mode"}
-                onClick={() => setImmersive(!immersive)}
-              >
-                {immersive ? <Minimize size={17} /> : <Maximize size={17} />}
-              </button>
-            </div>
-            {result && (
-              <input
-                className="scrubber"
-                type="range"
-                min="0"
-                max={frames.length - 1}
-                value={step}
-                onChange={(e) => seek(Number(e.target.value))}
-                aria-label={"Search step"}
-                style={{
-                  background:
-                    "linear-gradient(90deg, var(--accent) " +
-                    ((step + 1) / frames.length) * 100 +
-                    "%, var(--line) 0%)",
-                }}
-              />
+              </section>
             )}
-          </div>
-        </section>
-        <section className="cases">
-          <div className="case-title">
-            <h2>Try a case</h2>
-            <button onClick={() => custom()}>
-              <Search size={15} />
-              Custom search <ArrowRight size={14} />
-            </button>
-          </div>
-          <div className="tiles">
-            {order.map((i) => {
-              const [name, input] = cases[i];
-              const Icon = icons[i];
-              return (
-                <button
-                  className={"tile case-" + i}
-                  key={i}
-                  onClick={() => select(i)}
-                  aria-label={name}
-                  aria-pressed={!!(result || busy) && active.input === input}
-                >
-                  <span className="tile-icon">
-                    <Icon size={20} />
-                  </span>
-                  <ArrowRight size={15} className="tile-arrow" />
-                  <b>{name}</b>
-                  <small>
-                    {i
-                      ? "Demo · " + (input.startsWith("0x") ? compact(input) : input)
-                      : "Live · Testnet"}
-                  </small>
+            <section className="cases">
+              <div className="case-title">
+                <h2>Try a case</h2>
+                <button onClick={() => custom()}>
+                  <Search size={15} />
+                  Custom search <ArrowRight size={14} />
                 </button>
-              );
-            })}
-          </div>
-        </section>
-        {recent.length > 0 && (
-          <div className="recent">
-            <History size={15} />
-            Recent
-            {recent.map((item) => (
-              <button
-                key={item.mode + item.input}
-                onClick={() => (item.signer ? custom(item) : void investigate(item))}
-              >
-                {item.mode === "demo" ? "Demo · " : "Live · "}
-                {compact(item.input)}
-                {item.signer && " · " + compact(item.signer)}
-              </button>
-            ))}
-            <button title={"Clear history"} aria-label={"Clear history"} onClick={() => setRecent([])}>
-              <X size={15} />
-            </button>
-          </div>
+              </div>
+              <div className="tiles">
+                {order.map((i) => {
+                  const [name, input] = cases[i];
+                  const Icon = icons[i];
+                  return (
+                    <button
+                      className={"tile case-" + i}
+                      key={i}
+                      onClick={() => select(i)}
+                      aria-label={name}
+                      aria-pressed={!!(result || busy) && active.input === input}
+                    >
+                      <span className="tile-icon">
+                        <Icon size={20} />
+                      </span>
+                      <ArrowRight size={15} className="tile-arrow" />
+                      <b>{name}</b>
+                      <small>
+                        {i
+                          ? "Demo · " + (input.startsWith("0x") ? compact(input) : input)
+                          : "Live · Testnet"}
+                      </small>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+            {recent.length > 0 && (
+              <div className="recent">
+                <History size={15} />
+                Recent
+                {recent.map((item) => (
+                  <button
+                    key={item.mode + item.input}
+                    onClick={() => (item.signer ? custom(item) : void investigate(item))}
+                  >
+                    {item.mode === "demo" ? "Demo · " : "Live · "}
+                    {compact(item.input)}
+                    {item.signer && " · " + compact(item.signer)}
+                  </button>
+                ))}
+                <button
+                  title={"Clear history"}
+                  aria-label={"Clear history"}
+                  onClick={() => setRecent([])}
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            )}
+          </>
         )}
         <footer>
           <span>
             <ShieldCheck size={14} />
-            Read only · No wallet connection required
+            {learning
+              ? "Fuji testnet only · Each send needs MetaMask approval"
+              : "Read only · No wallet connection required"}
           </span>
           <a
             href="https://github.com/avalancheteam1/workshops/blob/main/workshops/guestbook/en/README.md"
@@ -626,7 +795,9 @@ export function App() {
       <dialog
         aria-label={panelNames[panel]}
         ref={dialog}
-        onClose={() => setError("")}
+        onClose={() => {
+          if (!dialog.current?.open) setPanel("help");
+        }}
       >
         {panel === "wallet" && (
           <>
@@ -637,155 +808,22 @@ export function App() {
             />
           </>
         )}
-        {panel === "form" && (
+        {(panel === "form" || panel === "ask") && (
           <>
-            {modalTitle(panelNames.form)}
-            <form onSubmit={submit} className="inquiry">
-              <div className="switch" role="group" aria-label={"Source"}>
-                {(["live", "demo"] as const).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    aria-pressed={form.mode === mode}
-                    onClick={() => {
-                      if (form.mode !== mode) {
-                        setForm({ ...initial, mode });
-                        setError("");
-                        setOpen(false);
-                      }
-                    }}
-                  >
-                    {mode === "demo" ? "Demo" : "Live"}
-                  </button>
-                ))}
-              </div>
-              <label htmlFor="lookup">{label}</label>
-              <div className="input-wrap">
-                <input
-                  id="lookup"
-                  className="mono"
-                  autoComplete="off"
-                  autoCapitalize="off"
-                  spellCheck={false}
-                  value={form.input}
-                  onChange={(e) => change({ input: e.target.value })}
-                  placeholder={"0x…, link or code"}
-                  maxLength={280}
-                />
-                <button
-                  type="button"
-                  aria-label={"Paste"}
-                  title={"Paste"}
-                  onClick={async () => {
-                    try {
-                      change({ input: (await navigator.clipboard.readText()).trim() });
-                    } catch {
-                      setError("Please paste into the field directly.");
-                    }
-                  }}
-                >
-                  <Clipboard size={17} />
-                </button>
-              </div>
-              <button
-                type="button"
-                className="preset"
-                onClick={() => change({ input: cases[demo ? 1 : 0][1] })}
-              >
-                <Zap size={13} /> {demo ? "Use ALP-42" : "Use an example hash"}
-              </button>
-              <label htmlFor="ask">
-                What happened? <small>optional</small>
-              </label>
-              <textarea
-                id="ask"
-                maxLength={400}
-                rows={2}
-                placeholder={"I see my entry, but the link is missing …"}
-                value={form.question}
-                onChange={(e) => change({ question: e.target.value })}
-              />
-              <button
-                type="button"
-                className="extra-toggle"
-                aria-expanded={showFields}
-                onClick={() => setOpen(!showFields)}
-                disabled={form.useAccount || (!demo && isCode && !pinned)}
-              >
-                <ChevronDown size={16} />
-                {demo ? "Filter by wallet" : "Guestbook & wallet"}
-              </button>
-              {showFields && (
-                <div className="extra">
-                  {!demo && (
-                    <label>
-                      Contract address
-                      <input
-                        className="mono"
-                        value={pinned || form.guestbook}
-                        readOnly={!!pinned}
-                        placeholder="0x…"
-                        onChange={(e) => change({ guestbook: e.target.value })}
-                      />
-                    </label>
-                  )}
-                  <label>
-                    {form.useAccount ? "MetaMask account" : "Public wallet address"}
-                    <small>optional</small>
-                    <input
-                      className="mono"
-                      value={signer ?? ""}
-                      readOnly={form.useAccount}
-                      placeholder={signer === undefined ? "MetaMask disconnected" : "0x…"}
-                      onChange={(e) => change({ signer: e.target.value })}
-                    />
-                  </label>
-                  {!demo && (wallet.account || form.useAccount) && (
-                    <button
-                      type="button"
-                      className="preset"
-                      onClick={() => {
-                        change({ useAccount: !form.useAccount });
-                        setOpen(true);
-                      }}
-                    >
-                      {form.useAccount
-                        ? "Use manual address"
-                        : `Use MetaMask · ${compact(wallet.account!)}`}
-                    </button>
-                  )}
-                </div>
-              )}
-              {error && (
-                <p className="error" role="alert">
-                  {error}
-                </p>
-              )}
-              <div className="submit-row">
-                <button
-                  type="submit"
-                  className="primary"
-                  disabled={busy || signer === undefined || (!form.input.trim() && !form.question.trim())}
-                >
-                  {busy ? "Checking" : "Check receipt"}
-                  <ArrowRight size={18} />
-                </button>
-                <button
-                  className="reset"
-                  type="button"
-                  aria-label={"Reset"}
-                  title={"Reset"}
-                  onClick={() => {
-                    setForm(initial);
-                    setError("");
-                    setOpen(false);
-                  }}
-                >
-                  <RotateCcw size={17} />
-                </button>
-              </div>
-              <p className="hint">Only enter public information. Never paste private keys.</p>
-            </form>
+            {modalTitle(panelNames[panel])}
+            <InquiryForm
+              form={form}
+              setForm={setForm}
+              account={wallet.account}
+              config={config}
+              busy={busy}
+              error={error}
+              setError={setError}
+              grok={grok}
+              setGrok={setGrok}
+              assistant={panel === "ask"}
+              submit={investigate}
+            />
           </>
         )}
         {panel === "report" && result && (
@@ -805,22 +843,28 @@ export function App() {
                 <X size={20} />
               </button>
             </div>
+            <h3>Choose a workshop task</h3>
+            <p>
+              Receipt rescue and funds checks are read only. The two live lessons can open MetaMask
+              after a preview. Each transaction needs your approval.
+            </p>
             <h3>With a hash</h3>
             <p>
-              Paste the public hash from your wallet. Live reads only the Fuji testnet. The live example
-              uses a real public test receipt.
+              Paste the public hash from your wallet. Live reads only the Fuji testnet. The live
+              example uses a real public test receipt.
             </p>
             <h3>Without a hash</h3>
             <p>
-              Enter the exact exercise code and guestbook address. The search covers up to 2,000 blocks
-              in batches of 100. Examples marked Demo use simulated data.
+              Enter the exact exercise code and guestbook address. The search covers up to 2,000
+              blocks in batches of 100. Examples marked Demo use simulated data.
             </p>
             <h3>
               <KeyRound size={15} /> Grok
             </h3>
             <p>
               Set XAI_API_KEY in .env.local and restart the server. If enabled, Grok receives your
-              question and check states. The backend verifies all receipts. Local mode uses fixed rules.
+              question with hex IDs removed, field availability and check states. Charges may apply.
+              Local mode uses fixed rules.
             </p>
             {config?.grok && (
               <label className="consent">

@@ -20,7 +20,7 @@ def check(reader=None, **fields):
 @pytest.mark.parametrize(
     ("fields", "expected"),
     [
-        ({"tx_hash": TX}, "verified"),
+        ({"tx_hash": TX}, "needs_code"),
         ({"tx_hash": TX, "guestbook": None}, "confirmed"),
         ({"tx_hash": TX, "code": "OTHER-01"}, "wrong_code"),
         ({"tx_hash": TX, "signer": OTHER}, "wrong_signer"),
@@ -32,7 +32,7 @@ def check(reader=None, **fields):
         ({"code": "ALP-42", "guestbook": None}, "needs_contract"),
         ({"question": "Can you help me?"}, "needs_input"),
         ({"question": "Where is my entry ALP-42?"}, "verified"),
-        ({"question": "Check " + TX}, "verified"),
+        ({"question": "Check " + TX}, "needs_code"),
         ({"code": "Missing"}, "not_found"),
         ({"code": "alp-42"}, "not_found"),
     ],
@@ -175,3 +175,36 @@ def test_visual_steps_for_branch_and_failure():
     assert result.candidates == [DUP1, DUP2]
     gap = check(Demo(interrupted=True), code="GAP-10").path
     assert gap.gap == 18 and gap.read == [] and gap.blocks == []
+
+
+def test_green_receipts_do_not_prove_the_same_task():
+    other_tx = next(tx for tx, (_, msg, _, _) in CASES.items() if msg == "Hello Vienna")
+    correct = check(tx_hash=TX, code="ALP-42", signer=WALLET)
+    wrong = check(tx_hash=other_tx, code="ALP-42", signer=WALLET)
+    assert correct.receipt.success and wrong.receipt.success
+    assert correct.state == "verified"
+    assert wrong.state == "wrong_code"
+    assert wrong.expected_message == "ALP-42"
+    assert wrong.receipt.message == "Hello Vienna"
+    assert wrong.expected_contract == correct.receipt.target == wrong.receipt.target
+    assert check(tx_hash=TX, code=" ALP-42 ").state == "wrong_code"
+    assert check(tx_hash=TX).next_step == "ask_code"
+
+
+@pytest.mark.parametrize("field", ["status", "logs", "blockHash", "from", "to"])
+def test_incomplete_receipt_cannot_confirm(field):
+    def remove(method, data):
+        if method == "eth_getTransactionReceipt":
+            data.pop(field)
+        return data
+
+    result = check(Modified(remove), tx_hash=TX, code="ALP-42")
+    assert result.state == "rpc_error"
+    assert result.next_step != "save_proof"
+
+
+def test_invalid_block_height_cannot_confirm():
+    reader = Modified(
+        lambda method, r: {**r, "number": "0x0"} if method == "eth_getBlockByNumber" else r
+    )
+    assert check(reader, tx_hash=TX, code="ALP-42").state == "unverified"

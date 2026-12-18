@@ -8,8 +8,8 @@ from eth_abi import decode, encode
 from eth_abi.exceptions import DecodingError
 from eth_hash.auto import keccak
 
-from .models import ADDRESS, HASH, Evidence, Inquiry, Probe, Result, Scan, SearchPath, Trace
-from .rpc import CHAIN_ID, RateLimited, Reader, Unavailable
+from .models import Evidence, Inquiry, Probe, Result, Scan, SearchPath, Trace
+from .rpc import ADDRESS, CHAIN_ID, HASH, RateLimited, Reader, Unavailable, checked, quantity
 
 SIGNED = "0x" + keccak(b"Signed(address,string,uint256)").hex()
 PAGE_SIZE = 32
@@ -22,16 +22,6 @@ MAX_WINDOWS = 20
 def windows(latest: int):
     for high in range(latest, max(-1, latest - WINDOW * MAX_WINDOWS), -WINDOW):
         yield max(0, high - WINDOW + 1), high
-
-
-def checked(value, pattern: str) -> str:
-    if not isinstance(value, str) or not re.fullmatch(pattern, value):
-        raise Unavailable()
-    return value.lower()
-
-
-def number(value: str) -> int:
-    return int(checked(value, r"0x[0-9a-fA-F]+"), 16)
 
 
 @dataclass(frozen=True)
@@ -60,7 +50,7 @@ def entry(log: dict, book: str) -> Entry | None:
         raise Unavailable()
     return Entry(
         checked(log["transactionHash"], HASH),
-        number(log["blockNumber"]),
+        quantity(log["blockNumber"]),
         checked(log["blockHash"], HASH),
         "0x" + topics[1][-40:].lower(),
         message,
@@ -69,9 +59,10 @@ def entry(log: dict, book: str) -> Entry | None:
 
 
 class Inspector:
-    def __init__(self, reader: Reader, query: Inquiry):
+    def __init__(self, reader: Reader, query: Inquiry, *, reviewed_data: str | None = None):
         self.reader = reader
         self.query = query
+        self.reviewed_data = reviewed_data
         self.book = (query.guestbook or "").lower()
         self.signer = (query.signer or "").lower()
         self.trace: list[Trace] = []
@@ -85,7 +76,7 @@ class Inspector:
         try:
             async with asyncio.timeout(18):
                 if not self.ready:
-                    if number(await self.reader.call("eth_chainId")) != CHAIN_ID:
+                    if quantity(await self.reader.call("eth_chainId")) != CHAIN_ID:
                         self.record("network", "error")
                         return Result(state="network_mismatch")
                     self.record("network", detail=CHAIN_ID)
@@ -122,12 +113,16 @@ class Inspector:
             return Result(state="unknown" if known is None else "unverified")
         if checked(raw["transactionHash"], HASH) != tx:
             raise Unavailable()
-        block = number(raw["blockNumber"])
+        block = quantity(raw["blockNumber"])
         header = await self.reader.call("eth_getBlockByNumber", hex(block), False)
-        if not header or checked(header["hash"], HASH) != checked(raw["blockHash"], HASH):
+        if (
+            not header
+            or quantity(header["number"]) != block
+            or checked(header["hash"], HASH) != checked(raw["blockHash"], HASH)
+        ):
             self.record("block", "warning")
             return Result(state="unverified")
-        status = number(raw["status"])
+        status = quantity(raw["status"])
         if status not in (0, 1):
             raise Unavailable()
         item = Evidence(
@@ -135,10 +130,28 @@ class Inspector:
             block=block,
             sender=checked(raw["from"], ADDRESS),
             target=checked(raw["to"], ADDRESS) if raw["to"] is not None else None,
-            timestamp=number(header["timestamp"]),
+            timestamp=quantity(header["timestamp"]),
             success=bool(status),
         )
         self.record("receipt", "ok" if status else "error", block)
+        if self.reviewed_data is not None:
+            actual = await self.reader.call("eth_getTransactionByHash", tx)
+            if (
+                not actual
+                or checked(actual["hash"], HASH) != tx
+                or checked(actual["blockHash"], HASH) != raw["blockHash"].lower()
+                or quantity(actual["blockNumber"]) != block
+                or quantity(actual["chainId"]) != CHAIN_ID
+                or checked(actual["from"], ADDRESS) != item.sender
+                or checked(actual["to"], ADDRESS) != item.target
+                or item.sender != self.signer
+                or item.target != self.book
+                or quantity(actual["value"]) != 0
+                or checked(actual["input"], r"0x[0-9a-fA-F]+") != self.reviewed_data
+            ):
+                self.record("payload", "warning")
+                return Result(state="unverified", receipt=item)
+            self.record("payload")
         if not status:
             return Result(state="reverted", receipt=item)
         if self.book and item.target != self.book:
@@ -150,6 +163,8 @@ class Inspector:
         if not self.book:
             return Result(state="needs_contract" if self.query.code else "confirmed", receipt=item)
         self.record("contract")
+        if not isinstance(raw["logs"], list):
+            raise Unavailable()
         entries = [event for log in raw["logs"] if (event := entry(log, self.book))]
         if len(entries) != 1:
             self.record("event", "warning")
@@ -165,7 +180,11 @@ class Inspector:
         ):
             self.record("event", "warning")
             return Result(state="unverified", receipt=item)
-        if self.query.code and event.message != self.query.code.encode():
+        item.message = event.message.decode("utf-8", errors="backslashreplace")
+        if not self.query.code:
+            self.record("event", "info")
+            return Result(state="needs_code", receipt=item)
+        if event.message != self.query.code.encode():
             self.record("event", "warning")
             return Result(state="wrong_code", receipt=item)
         self.record("event")
@@ -202,7 +221,7 @@ class Inspector:
 
     async def search(self) -> Result:
         # Keep the state and event queries on the same height.
-        head = number(await self.reader.call("eth_blockNumber"))
+        head = quantity(await self.reader.call("eth_blockNumber"))
         ranges = list(reversed(list(windows(head))))
         path = self.path = SearchPath(ranges=ranges)
         floor = ranges[0][0]
@@ -211,7 +230,9 @@ class Inspector:
         async def stamp(height: int) -> int:
             if height not in timestamps:
                 header = await self.reader.call("eth_getBlockByNumber", hex(height), False)
-                timestamps[height] = number(header["timestamp"])
+                if quantity(header["number"]) != height:
+                    raise Unavailable()
+                timestamps[height] = quantity(header["timestamp"])
             return timestamps[height]
 
         # A workshop usually has only a handful of entries. Reading this small index

@@ -73,7 +73,7 @@ def test_clarify():
 
 
 def test_failed_summary_keeps_proof():
-    result, _ = agent_case(["inspect_receipt", 500], tx_hash=TX)
+    result, _ = agent_case(["inspect_receipt", 500], tx_hash=TX, code="ALP-42")
     assert result.agent == "fallback" and result.receipt.signed
 
 

@@ -1,20 +1,21 @@
 """Integration check with an ephemeral loopback-only Anvil and compiled Team1 bytecode."""
 
 import asyncio
+import os
 import re
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import httpx
-from eth_abi import encode
-from eth_hash.auto import keccak
 
+from api import contracts
 from api.agent import investigate
 from api.models import Inquiry
 from api.rpc import Fuji
 
 
-async def run_cases(url: str, bytecode: str):
+async def run_cases(url: str):
     async def local_only(request: httpx.Request):
         request.url = httpx.URL(url)
 
@@ -38,12 +39,29 @@ async def run_cases(url: str, bytecode: str):
             raise TimeoutError("Local receipt was not mined")
 
         sender, second = await rpc("eth_accounts")
-        setup = await execute({"from": sender, "data": "0x" + bytecode})
+        reader = Fuji(client)
+        creation = await contracts.estimate(reader, contracts.Create(kind="deploy", sender=sender))
+        assert creation.data_hash == contracts.ARTIFACT["creationHash"]
+        setup = await execute({"from": sender, "data": contracts.CREATION})
         book = setup["contractAddress"]
-        data = keccak(b"sign(string)")[:4] + encode(["string"], ["ALP-42"])
+        deployment = contracts.Deployment(hash=setup["transactionHash"], sender=sender)
+        ready = await contracts.check(reader, deployment)
+        assert ready.status == "ready" and ready.address == book and ready.total == "0", ready
+        print("✓ deployment simulation and receipt, runtime and total() verified")
+        for address, expected in [(book, "ready"), (second, "misconfigured")]:
+            with patch.dict(os.environ, FUJI_GUESTBOOK_ADDRESS=address):
+                result = await contracts.check(reader)
+                assert result.status == expected, result
+        intent = contracts.Sign(
+            kind="sign", sender=sender, message="ALP-42", deployment_hash=deployment.hash
+        )
+        post = await contracts.estimate(reader, intent)
+        data = contracts.sign_data(intent.message)
+        assert post.address == book and post.data_hash == contracts.code_hash(data)
+        print("✓ preflight for a selected deployment")
 
         async def sign(wallet: str):
-            return await execute({"from": wallet, "to": book, "data": "0x" + data.hex()})
+            return await execute({"from": wallet, "to": book, "data": data})
 
         async def check(state: str, **fields):
             inquiry = Inquiry(guestbook=book, **fields)
@@ -57,7 +75,13 @@ async def run_cases(url: str, bytecode: str):
         exact = await check("verified", code="ALP-42")
         assert exact.receipt.tx_hash == original["transactionHash"]
         assert exact.scan.total <= 2
-        await check("verified", tx_hash=exact.receipt.tx_hash)
+        await check("needs_code", tx_hash=exact.receipt.tx_hash)
+        review = Inquiry(
+            guestbook=book, tx_hash=exact.receipt.tx_hash, signer=sender, code="ALP-42"
+        )
+        verified = await investigate(review, reader, None, reviewed_data=data)
+        assert verified.state == "verified", verified
+        print("✓ reviewed transaction and event match")
         await check("wrong_signer", tx_hash=exact.receipt.tx_hash, signer=second)
         await check("wrong_code", tx_hash=exact.receipt.tx_hash, code="ALP-12")
         await sign(second)
@@ -67,12 +91,18 @@ async def run_cases(url: str, bytecode: str):
         await check("not_found", code="ALP-09")
         await rpc("anvil_mine", hex(501), "0x1")
         await check("not_found", code="ALP-42", signer=sender)
+        await rpc("anvil_setCode", book, "0x60006000f3")
+        with patch.dict(os.environ, FUJI_GUESTBOOK_ADDRESS=book):
+            unexpected = await contracts.check(reader)
+            assert unexpected.status == "misconfigured", unexpected
+        print("✓ unexpected runtime blocked")
 
 
 async def main():
-    bytecode = Path(sys.argv[1]).read_text().strip().removeprefix("0x")
-    if not re.fullmatch(r"[a-fA-F0-9]+", bytecode):
-        raise ValueError("Provide raw hex creation bytecode")
+    if len(sys.argv) > 1:
+        bytecode = Path(sys.argv[1]).read_text().strip().lower().removeprefix("0x")
+        if "0x" + bytecode != contracts.CREATION:
+            raise ValueError("Creation bytecode differs from the pinned guestbook")
     process = await asyncio.create_subprocess_exec(
         "anvil",
         "--host",
@@ -91,7 +121,7 @@ async def main():
                 found = re.search(rb"Listening on 127\.0\.0\.1:(\d+)", line)
                 if found:
                     drain = asyncio.create_task(process.stdout.read())
-                    await run_cases("http://127.0.0.1:" + found[1].decode(), bytecode)
+                    await run_cases("http://127.0.0.1:" + found[1].decode())
                     drain.cancel()
                     return
             raise RuntimeError("Unable to start a local test chain")

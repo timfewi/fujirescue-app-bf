@@ -3,14 +3,33 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-HASH = r"^0x[a-fA-F0-9]{64}$"
-ADDRESS = r"^0x[a-fA-F0-9]{40}$"
+from .funds_models import Address, Amount, BalanceResult, TransferResult
+from .rpc import ADDRESS, HASH
+
 TX_IN_TEXT = re.compile(r"(?<!\w)0x[a-fA-F0-9]{64}(?!\w)")
 CODE_IN_TEXT = re.compile(r"\b[A-Z]{2,12}-[A-Z0-9]{2,12}\b")
+ADDRESS_IN_TEXT = re.compile(r"(?<!\w)0x[a-fA-F0-9]{40}(?!\w)")
+
+
+class PostCheck(BaseModel):
+    """Public intent saved by the lesson. A missing hash starts a bounded entry search."""
+
+    model_config = ConfigDict(extra="forbid")
+    tx_hash: str | None = Field(default=None, pattern=HASH)
+    guestbook: str = Field(pattern=ADDRESS)
+    signer: str = Field(pattern=ADDRESS)
+    code: str = Field(min_length=1, max_length=280)
+
+    @model_validator(mode="after")
+    def validate_bytes(self):
+        if len(self.code.encode()) > 280:
+            raise ValueError("Guestbook messages are limited to 280 bytes")
+        return self
 
 
 class Inquiry(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    # Whitespace is significant in both the ABI and a Signed event.
+    model_config = ConfigDict(extra="forbid")
 
     mode: Literal["live", "demo"] = "live"
     question: str = Field(default="", max_length=400)
@@ -18,10 +37,17 @@ class Inquiry(BaseModel):
     guestbook: str | None = Field(default=None, pattern=ADDRESS)
     signer: str | None = Field(default=None, pattern=ADDRESS)
     code: str | None = Field(default=None, min_length=1, max_length=280)
-    use_grok: bool = False
+    use_grok: bool = Field(default=False, strict=True)
+    address: str | None = Field(default=None, pattern=ADDRESS)
+    asset: Literal["AVAX"] | Address | None = None
+    amount: Amount | None = None
 
     @model_validator(mode="after")
     def extract(self):
+        if not self.address:
+            addresses = {a.lower() for a in ADDRESS_IN_TEXT.findall(self.question)}
+            if len(addresses) == 1:
+                self.address = addresses.pop()
         hashes = set(TX_IN_TEXT.findall(self.question))
         if self.tx_hash:
             hashes.add(self.tx_hash)
@@ -52,6 +78,7 @@ class Evidence(BaseModel):
     timestamp: int
     success: bool
     signed: bool = False
+    message: str | None = None
 
 
 class Scan(BaseModel):
@@ -80,7 +107,13 @@ class SearchPath(BaseModel):
     gap: int | None = None
 
 
+class LessonIntent(BaseModel):
+    lesson: Literal["post", "deploy"]
+
+
 class Result(BaseModel):
+    intent: LessonIntent | None = None
+    funds: BalanceResult | TransferResult | None = None
     state: str
     receipt: Evidence | None = None
     scan: Scan | None = None
@@ -91,4 +124,9 @@ class Result(BaseModel):
     next_step: str | None = None
     retry_after: int | None = None
     original_state: str | None = None
+    original_receipt: Evidence | None = None
     extracted: str | None = None
+    expected_message: str | None = None
+    expected_contract: str | None = None
+    expected_signer: str | None = None
+    requested_hash: str | None = None

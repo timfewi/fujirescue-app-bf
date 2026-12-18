@@ -8,12 +8,17 @@ export type Provider = {
 type WalletWindow = EventTarget & { ethereum?: Provider & { providers?: Provider[] } };
 
 // Prefer MetaMask's own EIP-6963 announcement when several wallets are installed.
-export function discoverMetaMask(host: WalletWindow) {
+export function discoverMetaMask(host: WalletWindow, changed?: (provider: Provider) => void) {
   let announced: Provider | undefined;
   function announce(event: Event) {
     const detail = (event as CustomEvent).detail;
-    if (detail?.info?.rdns === "io.metamask" && typeof detail.provider?.request === "function") {
+    if (
+      detail?.info?.rdns === "io.metamask" &&
+      typeof detail.provider?.request === "function" &&
+      announced !== detail.provider
+    ) {
       announced = detail.provider;
+      changed?.(detail.provider);
     }
   }
   host.addEventListener("eip6963:announceProvider", announce);
@@ -46,11 +51,11 @@ export async function connectAccount(provider: Provider) {
   return { provider, account, chain };
 }
 
-export async function switchToFuji(provider: Provider) {
+export async function switchToFuji(provider: Provider, current = () => true) {
   try {
     await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId }] });
   } catch (error) {
-    if ((error as { code?: number })?.code !== 4902) throw error;
+    if ((error as { code?: number })?.code !== 4902 || !current()) throw error;
     await provider.request({
       method: "wallet_addEthereumChain",
       params: [
@@ -59,7 +64,7 @@ export async function switchToFuji(provider: Provider) {
           chainName: "Avalanche Fuji C-Chain",
           nativeCurrency: { name: "Avalanche", symbol: "AVAX", decimals: 18 },
           rpcUrls: ["https://api.avax-test.network/ext/bc/C/rpc"],
-          blockExplorerUrls: ["https://testnet.snowtrace.io/"],
+          blockExplorerUrls: ["https://explorer-test.avax.network/c-chain"],
         },
       ],
     });
@@ -77,4 +82,153 @@ export function walletError(error: unknown) {
     default:
       return "Could not complete the request. Check MetaMask and try again.";
   }
+}
+
+export type Session = Awaited<ReturnType<typeof connectAccount>>;
+export type WalletSnapshot = { session?: Session; pending: boolean; notice: string };
+
+// Each provider event creates a new session identity. A preview stays invalid
+// even if the user switches accounts or networks and then switches back.
+export function watchWallet(host: WalletWindow, render: (snapshot: WalletSnapshot) => void) {
+  let state: WalletSnapshot = { pending: false, notice: "" };
+  let provider: Provider | undefined;
+  let generation = 0;
+  let detach: (() => void) | undefined;
+  const discovery = discoverMetaMask(host, (next) => {
+    if (provider && next !== provider) clear("MetaMask changed. Connect again.");
+  });
+
+  function update(snapshot: WalletSnapshot) {
+    state = snapshot;
+    render(snapshot);
+  }
+  function release() {
+    generation++;
+    detach?.();
+    detach = undefined;
+    provider = undefined;
+  }
+  function clear(notice: string) {
+    release();
+    update({ pending: false, notice });
+  }
+  function refresh() {
+    if (provider && discovery.find() !== provider) clear("MetaMask changed. Connect again.");
+  }
+  function isCurrent(session: Session) {
+    return (
+      state.session === session &&
+      !state.pending &&
+      provider === session.provider &&
+      discovery.find() === provider
+    );
+  }
+
+  async function connect() {
+    if (state.pending || provider) return;
+    const wallet = discovery.find();
+    if (!wallet) return clear("missing");
+    const current = ++generation;
+    provider = wallet;
+    update({ pending: true, notice: "" });
+
+    // Permission prompts can emit events before their request resolves.
+    let account: string | null = null;
+    let chain: number | undefined;
+    function accountsChanged(accounts: unknown) {
+      if (current !== generation) return;
+      account = firstAccount(accounts);
+      if (!account) return clear("MetaMask disconnected.");
+      if (state.session) update({ ...state, session: { ...state.session, account }, notice: "" });
+    }
+    function chainChanged(id: unknown) {
+      if (current !== generation) return;
+      chain = Number(id);
+      if (state.session) update({ ...state, session: { ...state.session, chain }, notice: "" });
+    }
+    function disconnected() {
+      if (current === generation) clear("MetaMask disconnected.");
+    }
+    try {
+      wallet.on("accountsChanged", accountsChanged);
+      wallet.on("chainChanged", chainChanged);
+      wallet.on("disconnect", disconnected);
+      detach = () => {
+        wallet.removeListener("accountsChanged", accountsChanged);
+        wallet.removeListener("chainChanged", chainChanged);
+        wallet.removeListener("disconnect", disconnected);
+      };
+      const session = await connectAccount(wallet);
+      refresh();
+      if (current !== generation) return;
+      update({
+        session: {
+          provider: wallet,
+          account: account ?? session.account,
+          chain: chain ?? session.chain,
+        },
+        pending: false,
+        notice: "",
+      });
+    } catch (error) {
+      if (current === generation) clear(walletError(error));
+    }
+  }
+
+  async function switchNetwork() {
+    refresh();
+    if (state.pending || !state.session) return;
+    const current = generation;
+    const session = state.session;
+    update({ session, pending: true, notice: "" });
+    try {
+      const chain = await switchToFuji(
+        session.provider,
+        () =>
+          current === generation &&
+          session === state.session &&
+          discovery.find() === session.provider,
+      );
+      refresh();
+      if (generation !== current) return;
+      // Events received while waiting take precedence over a stale chain read.
+      const next = state.session === session ? { ...session, chain } : state.session;
+      update({
+        session: next,
+        pending: false,
+        notice: next.chain === fujiId ? "" : "Select Fuji in MetaMask.",
+      });
+    } catch (error) {
+      refresh();
+      if (generation === current) update({ ...state, pending: false, notice: walletError(error) });
+    }
+  }
+
+  async function disconnect() {
+    refresh();
+    if (!provider) return;
+    const wallet = provider;
+    release();
+    const current = generation;
+    update({ pending: true, notice: "" });
+    try {
+      await wallet.request({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] });
+      if (current === generation) clear("Disconnected from MetaMask.");
+    } catch {
+      if (current === generation)
+        clear("Disconnected locally. Remove site access in MetaMask to revoke permission.");
+    }
+  }
+
+  return {
+    connect,
+    switchNetwork,
+    disconnect,
+    isCurrent,
+    refresh,
+    stop() {
+      release();
+      discovery.stop();
+    },
+  };
 }

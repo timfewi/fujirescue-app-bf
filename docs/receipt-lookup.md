@@ -33,3 +33,11 @@ For your own lookup, choose **Custom search** and **Live**.
 Choose **Check receipt**. If the search finds no recent match, try the hash from your wallet activity. A hash lookup can check transactions older than the 2,000-block search window.
 
 [How verification works](verification.md) · [Wallet access and privacy](../README.md#optional-metamask-connection)
+
+## Compare two successful receipts
+
+1. Choose **Start demo**. In the report, confirm that both the expected message and the recorded `Signed` message are `ALP-42`.
+2. Choose **Custom search → Demo → Compare a successful receipt with the wrong text**. The Lab fills in a different simulated hash and the same expected text.
+3. Choose **Check receipt → View report**. Execution succeeded at the same guestbook, but block 7,840 recorded `Hello Vienna`. That receipt cannot prove `ALP-42`.
+
+For live checks, enter the expected message from your task, independently of the receipt. Whitespace matters. For text that looks like a hash or contains line breaks, leave the hash field empty and use **Expected guestbook message**. Use the original hash for pending or unresolved submissions. Never submit another transaction just to find a receipt.
