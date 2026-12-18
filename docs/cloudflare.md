@@ -2,16 +2,37 @@
 
 The [public Lab](https://fuji-rescue-lab.timwitter0.workers.dev/) serves the Vite build and the FastAPI routes on one origin. Wallet approvals stay in MetaMask. The Worker uses Fetch for outbound HTTPS and a SQLite-backed Durable Object for shared workshop state and the jury quota. Local development still uses Uvicorn and in-memory rooms.
 
+## Automatic deployment
+
+The [Check workflow](../.github/workflows/check.yml) runs on pushes and pull requests. After all three operating systems pass, it builds the Worker once, checks the package with Wrangler and tests the UI, API and workshop flow against local workerd. Browser tests use simulated wallets. The job starts the local server with no production credentials.
+
+Only a push to `main` can publish. Releases run one at a time. The job checks the current branch tip before publishing so a slower, superseded run cannot overwrite a newer release. The deployment uses the same generated `wrangler.prebuilt.json` and files tested locally. It skips custom build hooks. A final public smoke test checks the UI, health endpoint, anonymous model settings and the streamed demo. A failed post-deployment check reports a failure after publication. Inspect the active version before deciding whether to roll back.
+
+Before the first merge, configure the [Actions settings](https://github.com/timfewi/avax-workhub-bf/settings/secrets/actions) for this repository.
+
+| Name | Location | Value |
+| --- | --- | --- |
+| `CLOUDFLARE_ACCOUNT_ID` | Actions variable | The account that owns `fuji-rescue-lab` |
+| `CLOUDFLARE_API_TOKEN` | Actions secret | A [Worker deployment token](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) restricted to that account |
+
+Keep `JURY_SECRET` and `XAI_API_KEY` in the Worker secret store. The deploy step is the only step that receives the Cloudflare token. A missing deployment credential stops publication. After adding a missing credential you can rerun the failed job for the current main commit.
+
+## Code layout
+
+- `api/routing.py` selects valid intents. `api/planner.py` handles optional model calls. `api/agent.py` runs the investigation and computes the result from chain evidence.
+- `api/rooms.py` defines room access and progress rules for both local memory and Durable Object storage. `api/quota.py` holds the shared call limits. Keep the existing object namespace, name and migration history when upgrading.
+- `web/src/chat.ts` parses questions and renders answer data. `web/src/investigationClient.ts` manages HTTP requests, streamed results and wallet health checks.
+
 ## Build and deploy
 
-Use Bun 1.4.5, uv 0.13.13 and Wrangler 4.176.0 or compatible versions. Run from the repository root with a clean checkout of the code you want to publish.
+Use Bun 1.4.5, uv 0.13.13 and Node.js 24. The Bun lockfile pins Wrangler. Run from the repository root with a clean checkout of the code you want to publish.
 
 ```sh
 bun install --frozen-lockfile
 bun run check
-wrangler whoami
-wrangler deploy --dry-run
-wrangler deploy
+bun run wrangler whoami
+bun run wrangler deploy --dry-run
+bun run wrangler deploy
 ```
 
 Wrangler runs the build in [wrangler.jsonc](../wrangler.jsonc). It stages the API and the pinned contract in generated directories under `cloudflare/`. Python packages for WebAssembly come from `pylock.toml`. When Python dependencies change, refresh that lock with `uvx --from workers-py pywrangler sync --upgrade` and review the diff. The local Python setup continues to use `uv.lock`.
