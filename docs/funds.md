@@ -1,6 +1,6 @@
 # Find funds on Fuji
 
-Open **Funds Tracker**. Paste a public address or choose **Use connected account**. These checks do not request signatures. The selected address can differ from your connected account. Never enter private keys or recovery phrases.
+Open **Balances & transfers**. Paste a public address or choose **Use connected account**. These checks do not request signatures. The selected address can differ from your connected account. Never enter private keys or recovery phrases.
 
 | Question | Choose | What happens |
 | --- | --- | --- |

@@ -57,13 +57,13 @@ export function Report({ result, demo, inspect }: Props) {
   const explain = labels();
   return (
     <section className="report">
-      <span className={"origin " + (demo ? "sim" : "")}>{demo ? "Simulation" : "Fuji RPC"}</span>
+      <span className={"origin " + (demo ? "sim" : "")}>{demo ? "Demo · Sample data" : "Live · Fuji test network"}</span>
       {result && (
         <div className="outcome">
           {result.extracted && <p className="prior">Detected message · {result.extracted}</p>}
           {result.original_state && (
             <p className="prior">
-              Original hash · {messages()[result.original_state]?.[0]}.{" "}
+              Original transaction ID · {messages()[result.original_state]?.[0]}.{" "}
               {result.original_receipt?.message && (
                 <code>{JSON.stringify(result.original_receipt.message)}</code>
               )}{" "}
@@ -86,13 +86,13 @@ export function Report({ result, demo, inspect }: Props) {
           <dl className="comparison">
             {result.requested_hash && !result.original_state && !receipt && (
               <>
-                <dt>Requested hash</dt>
+                <dt>Transaction ID</dt>
                 <dd>{result.requested_hash}</dd>
               </>
             )}
             {result.original_state && result.requested_hash && (
               <>
-                <dt>Original hash</dt>
+                <dt>Original transaction ID</dt>
                 <dd>{result.requested_hash}</dd>
               </>
             )}
@@ -118,7 +118,7 @@ export function Report({ result, demo, inspect }: Props) {
             )}
             {receipt?.message != null && (
               <>
-                <dt>Recorded in Signed</dt>
+                <dt>Recorded message</dt>
                 <dd>
                   <bdi>{JSON.stringify(receipt.message)}</bdi>
                 </dd>
@@ -145,11 +145,11 @@ export function Report({ result, demo, inspect }: Props) {
             <div className="evidence">
               <dl>
                 <div>
-                  <dt>Execution</dt>
-                  <dd>{receipt.success ? "Succeeded" : "Reverted"}</dd>
+                  <dt>Transaction</dt>
+                  <dd>{receipt.success ? "Succeeded" : "Failed"}</dd>
                 </div>
                 <div>
-                  <dt>Hash</dt>
+                  <dt>ID (hash)</dt>
                   <dd>
                     <CopyValue value={receipt.tx_hash} />
                   </dd>
@@ -177,7 +177,7 @@ export function Report({ result, demo, inspect }: Props) {
               </dl>
               {receipt.signed && !result.expected_signer && (
                 <p className="hint">
-                  Compare the sender with your wallet. No sender filter was supplied.
+                  Check the “From” address against your wallet to see who posted the message.
                 </p>
               )}
             </div>

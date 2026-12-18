@@ -24,38 +24,52 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { agentFor, ask, transferQuery, type Agent, type Answer, type Query } from "./chat";
+import { agentFor, ask, explain, transferQuery, type Agent, type Answer, type Query } from "./chat";
 import { FundsReport, Indexed, type Token } from "./Funds";
 import { compact } from "./playback";
 
 export const agents = {
   auto: {
-    name: "Auto-select",
+    name: "All topics",
     icon: Sparkles,
+    title: "What would you like to try?",
+    description: "Fuji is Avalanche’s practice network.",
     prompt: "Ask a question or paste a transaction link…",
   },
   receipt: {
-    name: "Receipt Finder",
+    name: "Check a transaction",
     icon: ReceiptText,
-    prompt: "Paste a transaction link, hash or guestbook message…",
+    title: "Did it go through?",
+    description: "Look up a receipt to see if your transaction succeeded. No wallet needed.",
+    prompt: "Paste a transaction link, ID or guestbook message…",
   },
   funds: {
-    name: "Funds Tracker",
+    name: "Balances & transfers",
     icon: Wallet,
-    prompt: "Ask about a transfer or paste a public wallet address…",
+    title: "Where are my test funds?",
+    description: "Check a balance or trace a transfer on Fuji without connecting your wallet.",
+    prompt: "Paste a public wallet address or a transfer link…",
   },
   post: {
-    name: "Guestbook Guide",
+    name: "Guestbook entry",
     icon: BookOpen,
-    prompt: "Ask how to post your first guestbook message…",
+    title: "Leave a guestbook message",
+    description: "This is a public message board. Anyone can see your note and wallet address. Published entries can’t be edited or deleted.",
+    prompt: "Ask how to write or find a guestbook entry…",
   },
   deploy: {
-    name: "Contract Builder",
+    name: "Create a guestbook",
     icon: Blocks,
-    prompt: "Ask how to create a guestbook on Fuji…",
+    title: "Create your own guestbook",
+    description: "Set up a public message board that anyone can sign. You’ll need a MetaMask wallet and test AVAX to pay the network fee.",
+    prompt: "Ask how to create a guestbook…",
   },
 };
 const ids = Object.keys(agents) as Agent[];
+const groups = [
+  ["Look up", ["receipt", "funds"]],
+  ["Public guestbook", ["post", "deploy"]],
+] as const;
 
 export type Turn = { message: string; answer: Answer };
 export type Thread = { id: number; turns: Turn[]; agent: Agent; followUp?: Answer };
@@ -102,15 +116,17 @@ export function Sidebar({
       <button className="new-chat" onClick={() => start("auto")}>
         <Plus size={19} /> New chat <kbd aria-hidden="true">Ctrl K</kbd>
       </button>
-      <nav aria-label="Agents">
-        <h2>Agents</h2>
-        {ids.slice(1).map((id) => (
-          <button key={id} onClick={() => start(id)} aria-pressed={id === current.agent}>
-            <Badge agent={id} />
-            {agents[id].name}
-          </button>
-        ))}
-      </nav>
+      {groups.map(([title, topics]) => (
+        <nav key={title} aria-label={title}>
+          <h2>{title}</h2>
+          {topics.map((id) => (
+            <button key={id} onClick={() => start(id)} aria-pressed={id === current.agent}>
+              <Badge agent={id} />
+              {agents[id].name}
+            </button>
+          ))}
+        </nav>
+      ))}
       <nav className="recent" aria-label="Recent chats">
         <h2>Recent chats</h2>
         {!threads.length && <p>No chats yet</p>}
@@ -147,29 +163,40 @@ export function Sidebar({
   );
 }
 
-const receipt = ["Find a receipt", ReceiptText, ask({ task: "receipt" }, "lookup")] as const;
+const receipt = ["Check a transaction", ReceiptText, ask({ task: "receipt" }, "lookup")] as const;
 const entry = ["Find my guestbook entry", BookOpen, ask({ task: "receipt" }, "code")] as const;
 const balance = ["Check my balance", Wallet, ask({ task: "funds" }, "address")] as const;
 const transfer = ["Track a transfer", ArrowRightLeft, ask({ task: "transfer" }, "hash")] as const;
+const guestbook = ["What’s a guestbook?", BookOpen, explain("guestbook")] as const;
+const write = ["How to post a message", PenLine, { task: "post" }] as const;
+const create = ["How to create a guestbook", Blocks, { task: "deploy" }] as const;
 
-const starters: Record<Agent, (readonly [string, LucideIcon, Query | Answer])[]> = {
-  auto: [receipt, balance, transfer],
+type Suggestion = readonly [string, LucideIcon, Query | Answer];
+const starters: Record<Agent, Suggestion[]> = {
+  auto: [receipt, balance, transfer, guestbook],
   receipt: [receipt, entry],
   funds: [balance, transfer, ["Recent activity", History, ask({ task: "discover" }, "address")]],
-  post: [["Post my first entry", PenLine, { task: "post" }], entry],
-  deploy: [["Deploy a guestbook", Blocks, { task: "deploy" }]],
+  post: [write, entry],
+  deploy: [create, guestbook],
 };
 
-export function Starters({ agent, send, demo }: { agent: Agent; send: Send; demo: () => void }) {
+function SuggestionButton({ item, send }: { item: Suggestion; send: Send }) {
+  const [label, Icon, request] = item;
+  return (
+    <button onClick={() => send(label, request)}>
+      <Icon size={16} />
+      {label}
+    </button>
+  );
+}
+
+export function Starters({ agent, send, demo }: { agent: Agent; send: Send; demo?: () => void }) {
   return (
     <div className="chips starters">
-      {starters[agent].map(([label, Icon, request]) => (
-        <button key={label} onClick={() => send(label, request)}>
-          <Icon size={16} />
-          {label}
-        </button>
+      {starters[agent].map((item) => (
+        <SuggestionButton key={item[0]} item={item} send={send} />
       ))}
-      {(agent === "auto" || agent === "receipt") && (
+      {demo && (
         <button onClick={demo}>
           <CirclePlay size={16} />
           Try a demo
@@ -271,7 +298,7 @@ export function Composer({
               }
             }}
           >
-            <summary aria-label={"Choose agent, " + name}>
+            <summary aria-label={"Choose topic, " + name}>
               <Icon className={agent} size={17} />
               {name}
               <ChevronDown size={14} />
@@ -323,6 +350,7 @@ export function Reply({
   account,
   latest,
   demo,
+  noGuestbook,
 }: {
   answer: Answer;
   send: Send;
@@ -333,11 +361,13 @@ export function Reply({
   account?: string;
   latest: boolean;
   demo: () => void;
+  noGuestbook: boolean;
 }) {
   const { query, text, next, result, discovery, failed } = answer;
   const agent = agentFor(query.task);
   const funds = result?.funds;
   const intent = result?.intent;
+  const needsGuestbook = noGuestbook && (answer.topic === "guestbook" || intent?.lesson === "post");
   const receipt =
     result &&
     !intent &&
@@ -356,6 +386,11 @@ export function Reply({
           {result?.agent === "grok" && <small>Grok</small>}
         </h3>
         {text && <p>{text}</p>}
+        {needsGuestbook && (
+          <p className="hint">
+            This lab has no shared guestbook yet. Try a demo or create your own guestbook.
+          </p>
+        )}
         {next === "address" && query.task === "discover" && (
           <p className="hint">This shares the address with the Avalanche Data API.</p>
         )}
@@ -377,10 +412,22 @@ export function Reply({
         )}
         {result?.state === "needs_topic" && <Starters agent="auto" send={send} demo={demo} />}
         <div className="chips">
+          {(answer.topic || needsGuestbook) && (
+            <button onClick={demo}>
+              <CirclePlay size={16} /> Try a demo
+            </button>
+          )}
+          {answer.topic === "guestbook" && (
+            <>
+              <SuggestionButton item={entry} send={send} />
+              <SuggestionButton item={noGuestbook ? create : write} send={send} />
+            </>
+          )}
+          {needsGuestbook && intent && <SuggestionButton item={create} send={send} />}
           {failed && <button onClick={() => send("Try again", query)}>Try again</button>}
           {intent && (
             <button onClick={() => lesson(intent.lesson)}>
-              {intent.lesson === "post" ? "Open posting lesson" : "Open deployment lesson"}
+              {intent.lesson === "post" ? "Show posting steps" : "Show setup steps"}
               <ArrowRight size={15} />
             </button>
           )}
@@ -494,7 +541,7 @@ export function Safety() {
   return (
     <footer>
       <ShieldCheck size={15} />
-      Never share your private key or recovery phrase.
+      Keep passwords, private keys and recovery words out of chat.
     </footer>
   );
 }

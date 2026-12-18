@@ -28,20 +28,22 @@ Use the sun or moon button to switch between light and dark mode. The Lab rememb
 
 ## Try the demo
 
+A guestbook is a public message board. Posting a note records its text, your public wallet address and the time on Fuji. The guestbook has no edit or delete option. Choose **What’s a guestbook?** for an introduction or try the demo without connecting a wallet.
+
 Choose **Try a demo**, then **View report**. The simulated entry `ALP-42` appears at block 7,864. Now choose **Examples → Wrong message**. Both transactions succeeded at the same guestbook. Only the first recorded the expected message.
 
 Demo data works offline after setup with local rules. **Examples → Real Fuji receipt** reads a real public Fuji transaction. Choose **Replay check** to see how a result was found. Arrow keys step through the trace. Reduced motion skips playback.
 
 ## Choose a task
 
-Start with a question or choose an agent from the sidebar. **Auto-select** routes your message. Send with Enter, add a line with Shift + Enter and focus the composer with `/`. Cancel an active reply with **×** to change topics. **New chat** starts over. Recent chats stay in memory until you delete them or reload the page.
+Start with a question or choose a topic from the sidebar. **All topics** routes your message. Send with Enter, add a line with Shift + Enter and focus the composer with `/`. Cancel an active reply with **×** to change topics. **New chat** starts over. Recent chats stay in memory until you delete them or reload the page.
 
 | Goal | Where to start | Evidence and limits |
 | --- | --- | --- |
-| [Rescue a receipt](docs/receipt-lookup.md) | Paste a hash or explorer link, or choose **Receipt Finder** to look up a guestbook message. | A hash checks execution. [Entry verification](docs/verification.md) requires matching event evidence. A message search covers up to 2,000 blocks and 128 entries. |
-| [Find funds](docs/funds.md) | Paste a public address or choose **Funds Tracker** for transfers and recent activity. | AVAX and known tokens use one block. Trace a direct AVAX transfer or supported ERC-20 event by hash. Indexed leads cover up to 20 transactions and 20 token contracts. Verify candidates against RPC. |
-| Post an entry | Choose **Guestbook Guide → Post my first entry → Open posting lesson**. Check the workshop guestbook, write 1–280 UTF-8 bytes and simulate. | Compare the full sender, target, public text and estimated gas fee before **Review in MetaMask**. Save the hash and choose **Check status**. |
-| [Deploy a contract](docs/guestbook.md) | Choose **Contract Builder → Deploy a guestbook → Open deployment lesson**. Inspect the source and build, then simulate creation. | Verify the address, bytecode and counter. Selecting a verified deployment for a post requires its deploying account and a separate preview and approval. |
+| [Rescue a receipt](docs/receipt-lookup.md) | Paste a hash or explorer link, or choose **Check a transaction** to look up a guestbook message. | A hash checks execution. [Entry verification](docs/verification.md) requires matching event evidence. A message search covers up to 2,000 blocks and 128 entries. |
+| [Find funds](docs/funds.md) | Paste a public address or choose **Balances & transfers** for transfers and recent activity. | AVAX and known tokens use one block. Trace a direct AVAX transfer or supported ERC-20 event by hash. Indexed leads cover up to 20 transactions and 20 token contracts. Verify candidates against RPC. |
+| Post an entry | Choose **Guestbook entry → How to post a message → Show posting steps**. Check the workshop guestbook, write 1–280 UTF-8 bytes and simulate. | Compare the full sender, target, public text and estimated gas fee before **Review in MetaMask**. Save the hash and choose **Check status**. |
+| [Deploy a contract](docs/guestbook.md) | Choose **Create a guestbook → How to create a guestbook → Show setup steps**. Inspect the source and build, then simulate creation. | Verify the address, bytecode and counter. Selecting a verified deployment for a post requires its deploying account and a separate preview and approval. |
 
 If a submission is uncertain, check MetaMask activity and use the original hash. **Do not send again while the outcome is unresolved.** A missing receipt is inconclusive.
 
@@ -55,7 +57,7 @@ Copy [.env.example](.env.example) to `.env.local` and restart the API after edit
 
 ## Optional MetaMask connection
 
-Choose **Connect MetaMask** with the [extension](https://metamask.io/download/) enabled. Connecting alone sends no account to the API. Select **Search with this account** to use it as a live sender filter. A manual address stays independent. **Switch to Fuji** asks MetaMask to switch networks or add Fuji. **Disconnect** requests revocation. If the wallet cannot revoke access, remove the site in MetaMask.
+Choose **Wallet → Connect MetaMask** with the [extension](https://metamask.io/download/) enabled. Connecting alone sends no account to the API. Select **Search with this account** to use it as a live sender filter. A manual address stays independent. **Switch to Fuji** asks MetaMask to switch networks or add Fuji. **Disconnect** requests revocation. If the wallet cannot revoke access, remove the site in MetaMask.
 
 The public Fuji RPC at `api.avax-test.network` receives lookup parameters and public simulation data. **Recent activity** sends the selected address to `data-api.avax.network`. Simulation cannot guarantee success. MetaMask shows the final fee and handles approval, signing and broadcasting. When session storage is available the tab retains the latest lesson attempts, including public message, addresses and hash, across reloads. Keep a separate copy of the hash.
 

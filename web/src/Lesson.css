@@ -46,6 +46,7 @@
   font-weight: 550;
   font-size: 14px;
   max-width: 100%;
+  white-space: normal;
 }
 .lesson a,
 .lesson summary {

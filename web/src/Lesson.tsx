@@ -28,10 +28,10 @@ function WalletStep({ wallet }: Pick<Props, "wallet">) {
   const { account, chain, notice, pending } = wallet;
   return (
     <section>
-      <h3>1 · Prepare a test account</h3>
+      <h3>1 · Connect a test account</h3>
       <p>
-        Use a separate MetaMask account on Avalanche Fuji (43113). Keep your recovery phrase
-        private.
+        Choose a separate test account in MetaMask. Connecting shares its public address with
+        this page. You’ll decide whether to approve the transaction later.
       </p>
       {account && <code>{account}</code>}
       {pending ? (
@@ -42,7 +42,7 @@ function WalletStep({ wallet }: Pick<Props, "wallet">) {
         </button>
       ) : chain !== fujiId ? (
         <button className="outline" onClick={wallet.switchNetwork}>
-          Switch to Fuji from chain {chain}
+          Switch to the Fuji test network
         </button>
       ) : (
         <p className="lesson-ok">Connected to Fuji</p>
@@ -50,12 +50,12 @@ function WalletStep({ wallet }: Pick<Props, "wallet">) {
       {notice && (
         <p role="status">
           {notice === "missing"
-            ? "MetaMask not detected. Enable the extension or use read-only checks with a public address."
+            ? "MetaMask not detected. Enable the extension to continue. You can still look up a public address without it."
             : notice}
         </p>
       )}
       <p>
-        You need test AVAX to pay the network fee.{" "}
+        Fuji uses practice tokens called test AVAX to pay the network fee.{" "}
         <a
           href="https://build.avax.network/console/primary-network/faucet"
           target="_blank"
@@ -73,11 +73,11 @@ function Template() {
     <>
       <h3>2 · Review the guestbook</h3>
       <p>
-        Deploy a new contract. It stores public entries. Posting a message takes a separate
-        approval.
+        You’re creating a public message board on Fuji. The program that stores the entries is
+        called a smart contract. Posting a message will need a separate approval.
       </p>
       <details>
-        <summary>Build details</summary>
+        <summary>Technical details</summary>
         <dl>
           <dt>Solidity compiler</dt>
           <dd>{artifact.compiler}</dd>
@@ -157,7 +157,7 @@ function Composer({
     const timer = setTimeout(() => {
       version.current++;
       setReview(undefined);
-      setError("Preview expired. Simulate again to refresh the fee and balance.");
+      setError("Preview expired. Preview again to update the fee and balance.");
     }, review.preview.expiresAt - Date.now());
     return () => clearTimeout(timer);
   }, [review]);
@@ -168,7 +168,7 @@ function Composer({
     try {
       setTarget(await readiness());
     } catch {
-      setError("Workshop readiness unavailable. Check with your facilitator.");
+      setError("I couldn’t check the guestbook. Ask your workshop host for help.");
     } finally {
       setChecking(false);
     }
@@ -214,11 +214,11 @@ function Composer({
       <section>
         {deploy ? (
           <button className="ghost" disabled={pending} onClick={resumeDeployment}>
-            Already deployed? Resume with a hash <ArrowRight size={15} />
+            Already created one? Find it by transaction ID <ArrowRight size={15} />
           </button>
         ) : (
           <button className="ghost" onClick={() => rescue("", "", "", "")}>
-            Already tried? Check a hash or message <ArrowRight size={15} />
+            Already tried? Check your transaction ID or message <ArrowRight size={15} />
           </button>
         )}
         <WalletStep wallet={wallet} />
@@ -226,17 +226,26 @@ function Composer({
           <Template />
         ) : (
           <>
-            <h3>2 · Check your destination</h3>
+            <h3>2 · Choose where to post</h3>
+            {!target && <p>You can check the shared guestbook before connecting a wallet.</p>}
             {target && (
               <div role="status">
                 <p className={target.status === "ready" ? "lesson-ok" : "lesson-warn"}>
-                  {"hash" in target ? "Your deployment" : "Workshop"} · {target.status}
+                  {"hash" in target ? "Your guestbook" : "Workshop guestbook"} · {target.status}
                 </p>
                 <code>{target.address}</code>
-                <p>{target.detail}</p>
+                {target.status !== "ready" && (
+                  <>
+                    <p>Ask your workshop host to check the guestbook before you post.</p>
+                    <details>
+                      <summary>Check details</summary>
+                      <p>{target.detail}</p>
+                    </details>
+                  </>
+                )}
                 {wrongDeployer && "sender" in target && (
                   <p className="lesson-warn">
-                    Use the deploying account in MetaMask to post here. <code>{target.sender}</code>
+                    Switch to the account that created this guestbook. <code>{target.sender}</code>
                   </p>
                 )}
                 {target.total != null && (
@@ -255,9 +264,13 @@ function Composer({
                 disabled={checking || pending}
                 onClick={() => setTarget(selected)}
               >
-                Use verified deployment
+                Use my verified guestbook
               </button>
             )}
+            <p>
+              Your message and wallet address will be public. Entries can’t be changed or deleted.
+              Leave out personal details.
+            </p>
             {message && (
               <p>
                 Public message · <bdi>{JSON.stringify(message)}</bdi> · {bytes}/280 bytes
@@ -274,21 +287,21 @@ function Composer({
         )}
       </section>
       <section>
-        <h3>3 · Simulate and review</h3>
+        <h3>3 · Preview the fee</h3>
         <p>
-          Simulation sends your public transaction details to the Lab API and Avalanche Fuji RPC. It
-          cannot guarantee success. MetaMask shows the final fee.
+          A preview shares the details with the lab server and Fuji to estimate the fee. It
+          won’t publish anything or guarantee success. MetaMask shows the final fee.
         </p>
         {review ? (
           <>
             <dl>
-              <dt>{deploy ? "Deployer" : "From"}</dt>
+              <dt>Your account</dt>
               <dd>{review.preview.tx.from}</dd>
               {!deploy && (
                 <>
                   <dt>Guestbook</dt>
                   <dd>{review.preview.tx.to}</dd>
-                  <dt>sign(string)</dt>
+                  <dt>Public message · sign(string)</dt>
                   <dd>
                     <bdi>{JSON.stringify(message)}</bdi>
                   </dd>
@@ -296,20 +309,20 @@ function Composer({
               )}
               <dt>Network</dt>
               <dd>Fuji · 43113 · Block {review.preview.block}</dd>
-              <dt>Send</dt>
+              <dt>Amount sent, excluding the fee</dt>
               <dd>0 AVAX</dd>
-              <dt>Estimated gas</dt>
+              <dt>Estimated network usage (gas)</dt>
               <dd>{review.preview.gas}</dd>
               <dt>Estimated fee</dt>
-              <dd>{review.preview.fee} AVAX</dd>
+              <dd>{review.preview.fee} test AVAX</dd>
               <dt>Available</dt>
-              <dd>{review.preview.balance} AVAX</dd>
+              <dd>{review.preview.balance} test AVAX</dd>
             </dl>
             <p>
-              {deploy ? "Deploy this contract permanently" : "Publish this message permanently"} on
-              Fuji. Compare these details in MetaMask. You can reject the request there.
+              Approving in MetaMask will {deploy ? "create this public guestbook" : "publish this message permanently"} on
+              Fuji if the transaction succeeds. Compare these details and cancel if anything differs.
             </p>
-            <p>This tab saves your public details and hash for receipt checks.</p>
+            <p>This tab saves the public details and transaction ID for later checks.</p>
             <div>
               <button className="primary" disabled={!eligible} onClick={reviewInWallet}>
                 {pending ? "Rechecking…" : "Review in MetaMask"}
@@ -320,18 +333,30 @@ function Composer({
             </div>
           </>
         ) : (
-          <button className="primary" disabled={!eligible || busy} onClick={preview}>
-            {busy ? "Simulating…" : deploy ? "Simulate deployment" : "Simulate entry"}
-          </button>
+          <>
+            <button className="primary" disabled={!eligible || busy} onClick={preview}>
+              {busy ? "Estimating…" : deploy ? "Preview setup fee" : "Preview message and fee"}
+            </button>
+            {!eligible && !busy && !pending && !checking && (
+              <p>
+                {wallet.chain !== fujiId
+                  ? "Connect a test account on Fuji to preview the fee."
+                  : wrongDeployer || target?.status !== "ready"
+                    ? "Choose a verified guestbook for this account first."
+                    : "Finish writing your message to see the preview."}
+              </p>
+            )}
+          </>
         )}
         {error && (
           <p role="alert" className="lesson-warn">
             {error}
           </p>
         )}
-        <h3>4 · Verify your receipt</h3>
+        <h3>4 · Check the result</h3>
         <p>
-          A hash lets you check the result without sending again. Save it before leaving this tab.
+          After approval, save the transaction ID (hash). Use it to check the result without
+          sending again.
         </p>
       </section>
     </>

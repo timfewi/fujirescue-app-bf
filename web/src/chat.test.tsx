@@ -22,8 +22,41 @@ test("the chat starts with one composer and no task forms", () => {
   expect(html).toContain("<canvas");
   expect(html).toContain("Pause block animation");
   expect(html).toContain("Switch to dark mode");
-  for (const name of ["Receipt Finder", "Funds Tracker", "Guestbook Guide", "Contract Builder"])
+  for (const name of [
+    "Check a transaction",
+    "Balances &amp; transfers",
+    "Guestbook entry",
+    "Create a guestbook",
+    "What’s a guestbook?",
+    "Try a demo without a wallet",
+  ])
     expect(html).toContain(name);
+});
+
+test("basic questions get local explanations without starting a transaction", () => {
+  for (const question of ["What’s a guestbook?", "What is the guestbook?", "Was ist dieses Guestbook?"]) {
+    const reply = parseMessage(question, "deploy", []);
+    expect(reply).toMatchObject({ topic: "guestbook", query: { task: "auto" } });
+    if (!("text" in reply)) throw Error("Expected a local explanation");
+    expect(reply.text).toContain("public message board");
+    expect(reply.text).toContain("wallet address");
+    expect(reply.text).toContain("can’t edit or delete");
+  }
+  for (const term of ["test AVAX", "a wallet", "a wallet address", "Fuji", "a hash", "a smart contract"])
+    expect(parseMessage("What is " + term + "?", "auto", [])).toHaveProperty("text");
+});
+
+test("asking for help keeps a lookup active and exact messages stay literal", () => {
+  const search = follow("Track a transfer");
+  const help = follow("What is a transaction ID?", search);
+  expect(help.topic).toBe("hash");
+  expect(help.next).toBe("hash");
+  expect(follow(explorer, help).query.tx_hash).toBe(sampleHash);
+  const entry = ask({ task: "receipt" }, "code");
+  expect(parseMessage("What's a guestbook?", "auto", [], entry)).toEqual({
+    task: "receipt",
+    code: "What's a guestbook?",
+  });
 });
 
 test("transfer follow-ups keep the hash, recipient, token and exact decimal amount", () => {
@@ -127,6 +160,7 @@ test("simulated checks stay separate from live receipts", () => {
 test("a missing hash leads to an alternative, without changing networks", () => {
   const receipt = ask({ task: "receipt" }, "lookup");
   expect(follow("I lost the link", receipt).next).toBe("code");
+  expect(follow("I lost the transaction ID", receipt).next).toBe("code");
   expect(follow("I don't have a hash", follow("Track a transfer")).query.task).toBe("discover");
   expect(parseMessage("Demo ALP-42", "auto", [], receipt)).toMatchObject({
     mode: "demo",

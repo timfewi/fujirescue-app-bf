@@ -192,8 +192,11 @@ kbd {
 .badge svg {
   stroke-width: 1.9;
 }
+.sidebar nav + nav {
+  margin-top: 24px;
+}
 .recent {
-  margin: 28px 0;
+  margin-bottom: 24px;
   flex: 1;
 }
 .recent p {
@@ -314,22 +317,23 @@ header .icon-btn {
 }
 .welcome {
   overflow: auto;
-  padding: 12px 0 clamp(28px, 6vh, 90px);
+  padding: 0 0 12px;
 }
 .introduction {
+  display: contents;
   text-align: center;
-  margin-top: auto;
 }
 .welcome-blocks {
   position: relative;
-  width: min(600px, 98%);
-  height: min(280px, 32dvh, 49vw);
-  margin: 0 auto 14px;
+  width: min(960px, 100%);
+  height: min(480px, 57vw, 50dvh);
+  min-height: min(175px, 28dvh);
+  margin: auto auto 6px;
 }
 .welcome-blocks canvas {
   width: 100%;
   height: 100%;
-  mask-image: radial-gradient(ellipse 52% 56% at 50% 50%, #000 65%, transparent);
+  mask-image: radial-gradient(ellipse 51% 52%, #000 82%, transparent);
   touch-action: pan-y;
 }
 .welcome-blocks button {
@@ -350,6 +354,24 @@ h1 {
   line-height: 1.22;
   text-wrap: balance;
 }
+.introduction p {
+  margin: 6px auto 0;
+  width: min(600px, calc(100% - 32px));
+  color: var(--muted);
+  text-wrap: balance;
+  font-size: 14px;
+}
+.demo-link {
+  display: inline-flex;
+  vertical-align: middle;
+  color: var(--accent);
+  gap: 5px;
+  font-weight: 550;
+  padding: 3px 4px;
+}
+.demo-link:hover {
+  text-decoration: underline;
+}
 .column {
   width: min(744px, calc(100% - 64px));
   margin-inline: auto;
@@ -360,7 +382,18 @@ h1 {
 }
 .welcome .compose-area {
   margin-bottom: auto;
-  padding-top: 29px;
+  padding-top: 18px;
+}
+@media (max-height: 780px) {
+  .welcome {
+    padding-bottom: 4px;
+  }
+  .welcome .compose-area {
+    padding-top: 12px;
+  }
+  .welcome .composer textarea {
+    min-height: 40px;
+  }
 }
 .composer {
   background: var(--panel);
@@ -476,7 +509,7 @@ h1 {
   color: var(--muted);
 }
 .starters {
-  margin-top: 21px;
+  margin-top: 16px;
   justify-content: center;
 }
 .starters button {
@@ -858,9 +891,6 @@ dd,
   .network {
     font-size: 12px;
   }
-  .welcome {
-    padding-bottom: 7vh;
-  }
   kbd {
     display: none;
   }
@@ -882,8 +912,9 @@ dd,
     font-size: 12px;
     padding: 8px 10px;
   }
-  .welcome .compose-area {
-    padding-top: 22px;
+  .demo-link {
+    display: flex;
+    margin: 4px auto 0;
   }
   .composer {
     padding: 15px 11px 10px;
@@ -919,11 +950,20 @@ dd,
   }
 }
 @media (max-width: 370px) {
+  h1 {
+    font-size: 7.8vw;
+  }
+  .starters button {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .starters button svg {
+    display: none;
+  }
   header {
     gap: 5px;
     padding-inline: 8px;
   }
-  .connect-label,
   .model {
     display: none;
   }
@@ -933,7 +973,7 @@ dd,
 }
 @media (max-height: 550px) {
   .welcome-blocks {
-    height: 23dvh;
+    height: 32dvh;
     margin-bottom: 5px;
   }
   .welcome {

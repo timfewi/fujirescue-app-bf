@@ -30,11 +30,11 @@ function Proof({ message }: { message: string }) {
   const other = message === "WIEN-71" ? "WIEN-17" : "WIEN-71";
   return (
     <>
-      <h3>Signed event</h3>
+      <h3>Message recorded in the guestbook</h3>
       <code>
         <bdi>{JSON.stringify(message)}</bdi>
       </code>
-      <p>Practice with two simulated successes. Which Signed message proves this task?</p>
+      <p>Both sample transactions succeeded. Which message matches your entry?</p>
       <div>
         {[other, message].map((choice) => (
           <button className="outline" key={choice} onClick={() => setAnswer(choice)}>
@@ -108,8 +108,8 @@ export function LessonReceipt({
           {prompting
             ? "Check MetaMask"
             : attempt
-              ? "4 · Verify your receipt"
-              : "Find your deployment"}
+              ? "4 · Check the result"
+              : "Find your guestbook"}
         </h3>
         {attempt ? (
           <dl>
@@ -139,7 +139,7 @@ export function LessonReceipt({
                 })
               }
             >
-              {sender ? "Change deployer address" : "Add public deployer address"}
+              {sender ? "Change wallet address" : "Add the wallet address you used"}
             </button>
           </>
         )}
@@ -155,12 +155,12 @@ export function LessonReceipt({
           </p>
         ) : attempt?.hash ? (
           <>
-            <p>Save your transaction hash</p>
+            <p>Save your transaction ID (hash)</p>
             <CopyValue value={hash} />
           </>
         ) : (
           <>
-            {attempt && <p>Submission uncertain. Copy the hash from MetaMask activity.</p>}
+            {attempt && <p>Submission uncertain. Copy the transaction ID from MetaMask activity.</p>}
             {hash && <CopyValue value={hash} />}
             <button
               className="outline"
@@ -172,7 +172,7 @@ export function LessonReceipt({
                 })
               }
             >
-              {hash ? "Change transaction hash" : "Add transaction hash"}
+              {hash ? "Change transaction ID" : "Add transaction ID"}
             </button>
           </>
         )}
@@ -203,7 +203,7 @@ export function LessonReceipt({
         </div>
         {!done && !prompting && (
           <>
-            <p>Use a read-only check on Fuji. Do not send again while the outcome is unknown.</p>
+            <p>You can check as often as you like. Don’t send again while the result is unknown.</p>
             <button className="primary" disabled={busy || !valid} onClick={check}>
               {busy ? "Checking…" : "Check status"}
             </button>
@@ -217,16 +217,16 @@ export function LessonReceipt({
               rescue(valid ? hash : "", attempt.guestbook, attempt.sender, attempt.message)
             }
           >
-            Open receipt rescue <ArrowRight size={15} />
+            Find my entry in chat <ArrowRight size={15} />
           </button>
         )}
         {confirmed && status.deployment && (
           <>
             <h3>Verified guestbook</h3>
             <CopyValue value={status.deployment.address!} />
-            <p>The deployed code matches the pinned runtime. Entries · {status.deployment.total}</p>
+            <p>The guestbook matches the reviewed template. Entries · {status.deployment.total}</p>
             <button className="primary" onClick={() => select(status.deployment!)}>
-              Select for a separate post
+              Write a message here
             </button>
           </>
         )}

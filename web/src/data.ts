@@ -49,12 +49,12 @@ export type Result = {
 export const sampleHash = "0x19bd32b1be2be88bd8a22d4ab302bc34d35765f3f928415bb8c732bc44c9113c";
 export const examples = () => [
   ["Real Fuji receipt", sampleHash, "Did this transaction succeed?"],
-  ["Missing link", "ALP-42", "I see my entry. Do I have to sign again?"],
-  ["Wrong contract", "0x" + "22".repeat(32), "Did I use the right guestbook?"],
-  ["Duplicate code", "ECHO-09", "Which of the two entries is mine?"],
-  ["RPC outage", "GAP-10", "Is the search complete?"],
+  ["Did my guestbook message arrive?", "ALP-42", "I see my entry. Do I have to sign again?"],
+  ["Wrong guestbook", "0x" + "22".repeat(32), "Did I use the right guestbook?"],
+  ["Two identical messages", "ECHO-09", "Which of the two entries is mine?"],
+  ["Network unavailable", "GAP-10", "Is the search complete?"],
   ["Wrong message", "0x" + "66".repeat(32), "Was the message ALP-42?", "ALP-42"],
-  ["Reverted", "0x" + "55".repeat(32), "Why can't I see my entry?"],
+  ["Failed transaction", "0x" + "55".repeat(32), "Why can't I see my entry?"],
 ];
 
 export function messages(): Record<string, [string, string]> {
@@ -78,60 +78,60 @@ export function messages(): Record<string, [string, string]> {
     ],
     needs_code: [
       "Message needed",
-      "A Signed event was found. Enter the expected text independently to verify this task.",
+      "The guestbook recorded an entry. What message did you expect to see?",
     ],
     verified: [
       "Entry verified",
-      "The receipt contains a matching Signed event from the guestbook.",
+      "The receipt shows that the guestbook recorded the exact message you expected.",
     ],
     confirmed: [
       "Transaction confirmed",
-      "The transaction succeeded on Fuji. No guestbook was checked.",
+      "The transaction succeeded on Fuji. A guestbook entry needs a separate check.",
     ],
-    needs_input: ["One more detail", "Enter a public transaction hash or exercise code to begin."],
+    needs_input: ["One more detail", "Paste a transaction link, ID or guestbook message."],
     needs_contract: [
       "Guestbook needed",
       "The public guestbook address is required to match the entry.",
     ],
     wrong_contract: [
       "Different destination",
-      "The transaction succeeded at a different address. It doesn't prove this entry.",
+      "The transaction went to a different address. Check which guestbook you used.",
     ],
     wrong_signer: ["Different wallet", "The sender does not match the given wallet."],
-    wrong_code: ["Different exercise code", "The guestbook recorded a different message."],
-    missing_event: ["Missing event", "The receipt lacks a unique guestbook Signed event."],
+    wrong_code: ["Different message", "The guestbook recorded a different message."],
+    missing_event: ["Entry unconfirmed", "The receipt doesn’t show a single clear guestbook entry."],
     ambiguous: [
       "Multiple matches",
-      "This code appears more than once. Check your wallet's hash separately.",
+      "This message appears more than once. Use the transaction ID from your wallet to tell the entries apart.",
     ],
     partial: [
       "Incomplete search",
-      "Some blocks could not be read. A missing match does not prove a failure.",
+      "I couldn’t read all the records. The entry may still exist.",
     ],
     not_found: [
       "No recent match",
-      "The entry may be older than the search window of up to 2,000 blocks.",
+      "The entry may be older than the last 2,000 blocks. Try the transaction ID from your wallet.",
     ],
-    pending: ["Pending", "The transaction is known but has no block yet."],
+    pending: ["Pending", "Fuji has seen the transaction. Wait for confirmation before sending again."],
     unknown: [
-      "Hash not found",
-      "Fuji does not know this hash yet. Check the network in your wallet.",
+      "Transaction ID not found",
+      "Check that your wallet used Fuji. Keep the ID and check again later.",
     ],
     reverted: [
       "Execution failed",
-      "The transaction reverted. The receipt alone does not explain why.",
+      "Fuji undid the transaction’s changes. The receipt doesn’t say why.",
     ],
     unverified: [
       "Conflicting evidence",
-      "The transaction, receipt, block or event could not be reconciled.",
+      "The records disagree. Check the original transaction in your wallet before doing anything else.",
     ],
-    limited: ["Fuji rate limit", "The public endpoint asked us to wait."],
+    limited: ["Fuji is busy", "Please wait before checking again."],
     unsupported: ["No guestbook found", "This address returned no guestbook data."],
     rpc_error: [
       "Fuji unavailable",
-      "The RPC could not provide a reliable response. Status is unknown.",
+      "I couldn’t get a reliable answer from Fuji. The result is still unknown.",
     ],
-    network_mismatch: ["Wrong network", "The endpoint is not on Fuji."],
+    network_mismatch: ["Wrong network", "The service responded from a different network. I stopped the check."],
   };
 }
 
@@ -140,15 +140,15 @@ export function tips(): Record<string, string> {
     ask_address: "Paste a public wallet address in the chat.",
     ask_transfer: "Tell me the expected recipient, asset and amount.",
     ask_topic: "Choose an example question or describe one task.",
-    ask_hash: "Copy the public hash from your wallet activity.",
-    ask_code: "Enter the exact code from your exercise.",
-    ask_contract: "Ask the facilitator for the contract address.",
+    ask_hash: "Copy the transaction ID from your wallet activity.",
+    ask_code: "Enter the exact message you expected.",
+    ask_contract: "Ask your workshop host for the guestbook address.",
     open_receipt: "Compare the block and sender with your wallet.",
-    save_proof: "Save the receipt. No need to sign again.",
-    check_workshop: "Check the address and code with the workshop team.",
+    save_proof: "Save the receipt. No need to post again.",
+    check_workshop: "Check the guestbook address and message with your workshop host.",
     narrow_search: "Narrow your search with your public wallet address.",
     try_again: "Wait a moment and retry the read-only check.",
-    contact_mentor: "Show the trace to your mentor.",
+    contact_mentor: "Show the check steps to your workshop host.",
   };
 }
 

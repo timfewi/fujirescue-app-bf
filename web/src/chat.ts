@@ -20,26 +20,66 @@ export type Query = {
 
 export const prompts = {
   lookup:
-    "Paste the transaction link or hash from your wallet. If you lost it, tell me the exact message you wrote in the guestbook.",
-  code: "What exact message did you expect to see in the guestbook? Include any spaces.",
-  guestbook: "What’s the public address of the guestbook? Ask your workshop host if you’re unsure.",
-  signer: "Which wallet sent the entry? Paste its public address, or send the transaction hash.",
-  address: "Which wallet should I check? Paste its public address, starting with 0x.",
-  recipient: "Who should have received the transfer? Paste their public wallet address.",
-  hash: "Paste the transfer link or transaction hash from your wallet activity.",
+    "Open the transaction in your wallet’s activity. Copy its link or ID (called a hash) and paste it here. For a guestbook entry, you can also search by the exact message.",
+  code: "What was the exact guestbook message? Include every space. This only searches for an entry.",
+  guestbook: "Which guestbook should I search? Ask the workshop host for its public address. It starts with 0x and is different from your wallet address.",
+  signer: "Which account sent it? Paste the sender’s public wallet address or the transaction ID.",
+  address: "Copy the public address under the account name in your wallet and paste it here. It starts with 0x. You can leave your wallet disconnected.",
+  recipient: "Who should have received the transfer? Paste their public wallet address, starting with 0x.",
+  hash: "Open the transfer in your wallet’s activity. Copy its link or transaction ID (called a hash) and paste it here.",
   asset:
-    "What did you expect to receive? Choose a token or paste its contract address. You can include an amount, like 0.1 AVAX.",
+    "What did you expect to receive? Pick a token below or enter an amount and name, like 0.1 AVAX. You can also paste the token’s contract address.",
   amount: "What amount did you expect? Send a number like 0.25.",
 };
 export type Detail = keyof typeof prompts;
+export const replyLabels: Record<Detail, string> = {
+  lookup: "Transaction link, ID or exact guestbook message",
+  code: "Exact guestbook message, including spaces",
+  guestbook: "Guestbook address (0x…)",
+  signer: "Sender’s public address or transaction ID",
+  address: "Public wallet address (0x…)",
+  recipient: "Recipient’s public address (0x…)",
+  hash: "Transfer link or transaction ID",
+  asset: "Token name or address, for example AVAX",
+  amount: "Amount, for example 0.25",
+};
 export type Answer = {
   query: Query;
   text: string;
+  topic?: keyof typeof basics;
   next?: Detail;
   result?: Result;
   discovery?: Discovery;
   failed?: boolean;
 };
+
+export const basics = {
+  guestbook: "A guestbook is a public message board on Fuji. You can practice posting a short note like “Hello Fuji!” and check that it arrived. Anyone can see your message, wallet address and posting time. You can’t edit or delete an entry, so leave out personal details.",
+  wallet: "A wallet is an app for managing an account and approving transactions. MetaMask is the wallet this lab uses. You can try demos and look up public information without connecting one.",
+  address: "A public wallet address identifies an account. On Fuji it starts with 0x. Copy it from your wallet to check a balance. Keep your password, private key and recovery words secret.",
+  fuji: "Fuji is Avalanche’s practice network, also called a testnet. You use test tokens here. Your real Avalanche balance is separate.",
+  hash: "A transaction is an action sent to the network. Its ID, called a hash, works like a tracking number. Copy it from your wallet’s activity to check the result, called a receipt.",
+  fee: "Test AVAX is the practice currency on Fuji. Posting a message or creating a guestbook costs a small network fee in test AVAX. Looking things up is free.",
+  contract: "A smart contract is a program on the network. The guestbook program saves public messages. You only need to create a new guestbook if you want a separate message board.",
+};
+
+export function explain(topic: keyof typeof basics): Answer {
+  return { query: { task: "auto" }, topic, text: basics[topic] };
+}
+
+function definition(text: string) {
+  const term = text.match(
+    /^(?:what(?: is|[’']s| are)|explain|was ist|was sind)\s+(?:(?:a|an|the|this|ein|eine|das|dieses)\s+)?([\p{L} ]+?)\s*[?.!]*$/iu,
+  )?.[1];
+  if (!term) return;
+  if (/^(?:guest ?book|gästebuch)$/i.test(term)) return explain("guestbook");
+  if (/^(?:wallet|metamask)$/i.test(term)) return explain("wallet");
+  if (/^(?:public )?(?:wallet )?address$/i.test(term)) return explain("address");
+  if (/^(?:(?:avalanche )?fuji|testnet|test network)$/i.test(term)) return explain("fuji");
+  if (/^(?:transaction(?: id| hash| receipt)?|receipt|hash)$/i.test(term)) return explain("hash");
+  if (/^(?:(?:test )?avax|gas|(?:gas |network )?fees?)$/i.test(term)) return explain("fee");
+  if (/^(?:smart )?contract$/i.test(term)) return explain("contract");
+}
 
 export const agentFor = (task: Task): Agent =>
   task === "discover" || task === "transfer" ? "funds" : task;
@@ -114,6 +154,13 @@ export function parseMessage(
   const detail = prior?.next;
   // A requested literal is never interpreted as an instruction or identifier.
   if (prior && detail === "code") return { ...prior.query, code: message };
+  if (!demo) {
+    const answer = definition(text);
+    if (answer) {
+      if (!prior) return answer;
+      return { ...answer, query: prior.query, next: detail };
+    }
+  }
   const problem = (reason: string): Answer => ({
     query: prior?.query ?? { task: agent },
     next: detail,
@@ -121,7 +168,7 @@ export function parseMessage(
   });
   if (
     prior &&
-    /\b(no |lost |missing |don[’']t have |can[’']t find )(my |the |a )?(link|hash)\b/i.test(text) &&
+    /\b(no |lost |missing |don[’']t have |can[’']t find )(my |the |a |an )?(link|hash|(?:transaction )?id)\b/i.test(text) &&
     !/0x/i.test(text)
   ) {
     if (detail === "hash") return ask({ task: "discover" }, "address");
@@ -130,7 +177,7 @@ export function parseMessage(
   const ids = text.match(/\b0x\w*/gi) ?? [];
   if (ids.some((id) => !address.test(id) && !hash.test(id)))
     return problem(
-      "That ID looks incomplete. A public wallet address has 40 characters after 0x, and a transaction hash has 64.",
+      "That ID looks incomplete. Copy the full value from your wallet. After 0x, an address has 40 characters and a transaction ID has 64.",
     );
   const hashes = [...new Set(ids.filter((id) => hash.test(id)).map((id) => id.toLowerCase()))];
   const addresses = ids.filter((id) => address.test(id)).map((id) => id.toLowerCase());
@@ -139,7 +186,7 @@ export function parseMessage(
   const addr = addresses[0];
   if (/https?:\/\//i.test(text) && !tx && !addr)
     return problem(
-      "I couldn’t find a transaction in that link. Paste the public hash from your wallet activity.",
+      "I couldn’t find a transaction in that link. Paste the transaction ID from your wallet’s activity.",
     );
   // The host explorer-test.avax.network isn't an instruction to check an AVAX transfer.
   const question = text.replace(/https?:\/\/\S+/gi, "").trim();
@@ -209,8 +256,8 @@ export function answerFor(query: Query, result: Result): Answer {
       result,
       text:
         intent.lesson === "post"
-          ? "I can help you post a public message to the guestbook. You’ll preview it before you approve anything in MetaMask."
-          : "I can help you create your own guestbook on Fuji. You’ll review the contract and fee before you approve it in MetaMask.",
+          ? "The guestbook is a public message board. Your note and wallet address will stay visible to everyone. I’ll show you a preview before you decide whether to publish in MetaMask."
+          : "This creates a new public message board on Fuji. Anyone can add a note. You’ll see the fee in test AVAX before you decide whether to approve in MetaMask.",
     };
   if (funds)
     return {
@@ -222,7 +269,7 @@ export function answerFor(query: Query, result: Result): Answer {
     return {
       query: { task: "auto" },
       result,
-      text: "I can look up a receipt, check funds, track a transfer or guide you through the guestbook. What would you like to do?",
+      text: "I can check a transaction, show your test balance or help with the guestbook. Choose an option below, or ask “What’s a wallet?”",
     };
   if (query.mode === "demo" && (state === "needs_address" || state === "needs_transfer"))
     return {
@@ -251,14 +298,18 @@ export function answerFor(query: Query, result: Result): Answer {
   }
   const next = state === "needs_code" ? "code" : state === "ambiguous" ? "signer" : undefined;
   const [title, body] = messages()[state];
-  let text =
-    state === "verified" && receipt
-      ? `I found a matching guestbook entry in block ${numberText(receipt.block)}. The recorded message is ${JSON.stringify(receipt.message)}.`
-      : `${title}. ${body}`;
+  let text = `${title}. ${body}`;
+  if (state === "verified" && receipt) {
+    const entry = JSON.stringify(receipt.message);
+    text = query.mode === "demo"
+      ? `Imagine you posted ${entry} in a public guestbook and lost the link. I found the exact message in the sample records. Open the report to see the receipt. This demo didn’t post anything.`
+      : `I found ${entry} in the guestbook at block ${numberText(receipt.block)}. ` +
+        (query.signer ? "The sender matches the address you gave me." : "Check the sender in the report to see whose entry it is.");
+  }
   if (next === "code") text = "I found a guestbook entry. " + prompts.code;
   if (next === "signer") text = "I found more than one matching entry. " + prompts.signer;
   if (result.original_state)
-    text = "The original hash didn’t verify your entry. I checked the message separately. " + text;
+    text = "The original transaction ID didn’t confirm the entry. I checked the message separately. " + text;
   if (result.retry_after) text += ` Try again in ${result.retry_after} seconds.`;
   return { query: q, result, text, next };
 }

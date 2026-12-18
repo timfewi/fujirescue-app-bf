@@ -38,11 +38,8 @@ export function WalletButton({ wallet, open }: { wallet: WalletState; open: () =
     <button
       className="wallet-button"
       aria-haspopup="dialog"
-      aria-label={account ? `MetaMask account ${account}` : "Connect MetaMask"}
-      onClick={() => {
-        open();
-        if (!account && !pending) void wallet.connect();
-      }}
+      aria-label={account ? `MetaMask account ${account}` : "Wallet options"}
+      onClick={open}
     >
       {pending ? <LoaderCircle className="animate-spin" size={17} /> : <Wallet size={17} />}
       {account ? (
@@ -51,9 +48,7 @@ export function WalletButton({ wallet, open }: { wallet: WalletState; open: () =
           <span className={chain === fujiId ? "live-dot" : "demo-dot"} />
         </>
       ) : (
-        <span>
-          <span className="connect-label">Connect </span>MetaMask
-        </span>
+        <span>Wallet</span>
       )}
     </button>
   );
@@ -75,8 +70,8 @@ export function WalletPanel({ wallet, search }: { wallet: WalletState; search: (
           {chain !== fujiId && (
             <div>
               <p>
-                Searches always use Fuji. Switching is optional and may prompt you to add the
-                testnet.
+                Searches always use Fuji. Switch only if you want to post or create a guestbook.
+                MetaMask may ask you to add the test network.
               </p>
               <button className="next-action" disabled={pending} onClick={wallet.switchNetwork}>
                 Switch to Fuji <ArrowRight size={15} />
@@ -87,11 +82,15 @@ export function WalletPanel({ wallet, search }: { wallet: WalletState; search: (
       )}
       <p>
         {account
-          ? "Use this public address to filter a live receipt search."
-          : "Connect to share your public address with the Lab."}{" "}
-        Connecting sends nothing to the API. You can also paste any public address for read-only
-        checks.
+          ? "Use this public address to find transactions sent by this account."
+          : "You can try a demo or check any public address without connecting. To publish a message or create a guestbook, use a separate test account in the MetaMask wallet app."}
       </p>
+      {!account && (
+        <p>
+          Connecting lets this page see your public address. It sends nothing to the server.
+          You’ll review each transaction separately in MetaMask.
+        </p>
+      )}
       {pending ? (
         <p role="status">
           <LoaderCircle className="animate-spin" size={16} /> Check MetaMask…

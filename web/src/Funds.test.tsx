@@ -41,7 +41,7 @@ test("unavailable gas funds cannot be mistaken for zero", () => {
     state: "partial",
     assets: [{ asset: "AVAX", state: "unavailable", amount: null, symbol: "AVAX" }],
   });
-  expect(report).toContain("Gas funds are unknown");
+  expect(report).toContain("I couldn’t check how much test AVAX");
   expect(report).not.toContain("Fuji faucet");
 });
 

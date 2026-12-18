@@ -149,7 +149,8 @@ export function drawTerrain(
       if (Math.abs(levels[i] - target) > 0.002) settling = true;
     }
     const { c, s } = rotation();
-    const u = min(w / 77, h / (state.preview ? 42 : 38.4)) * scale;
+    // Let the welcome mountain fill the frame. Replays need extra room for labels.
+    const u = (state.preview ? min(w / 73, h / 40) : min(w / 77, h / 38.4)) * scale;
     const ox = w * 0.5,
       oy = h * 0.565 + u * (scale - 1) * 1.6;
     const X = (x: number, z: number) => ox + ((x - centerX) * c - (z - centerZ) * s) * u;

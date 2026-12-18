@@ -6,9 +6,9 @@
 
 **Product goal:** Take a beginner from “Where are my funds?” through a first MetaMask-approved transaction to deploying their own guestbook on Avalanche Fuji. If they get stuck, explain what happened with on-chain evidence before suggesting another action.
 
-Start a chat with **Receipt Finder** to check an existing attempt or **Funds Tracker** to diagnose gas or transfer problems. **Guestbook Guide** and **Contract Builder** offer live Fuji lessons. Each send requires its own preview and a deliberate MetaMask approval.
+Start a chat with **Check a transaction** to check an existing attempt or **Balances & transfers** to diagnose gas or transfer problems. **Guestbook entry** and **Create a guestbook** offer live Fuji lessons. Each send requires its own preview and a deliberate MetaMask approval.
 
-You can also leave **Auto-select** on and ask a question. Try “Check my balance” and reply with a public wallet address, or “My first transaction” to review a suggested tutorial. The assistant works locally without an API key. [Opting in to Grok](../../README.md#optional-grok-integration) enables model routing with a maximum of three tool calls per question. A model outage falls back to local rules. Neither mode can sign for you.
+You can also leave **All topics** on and ask a question. Try “Check my balance” and reply with a public wallet address, or “My first transaction” to review a suggested tutorial. The assistant works locally without an API key. [Opting in to Grok](../../README.md#optional-grok-integration) enables model routing with a maximum of three tool calls per question. A model outage falls back to local rules. Neither mode can sign for you.
 
 ## What belongs in the competition?
 
@@ -45,11 +45,11 @@ Report “zero on this network at this block” separately from “couldn't chec
 
 ## Publish one public guestbook entry
 
-Choose **Guestbook Guide → Post my first entry → Open posting lesson**. Only the browser builds the wallet request. Never share a seed phrase or private key.
+Choose **Guestbook entry → How to post a message → Show posting steps**. Only the browser builds the wallet request. Never share a seed phrase or private key.
 
 1. **Prepare.** Use a separate test account on Fuji and get [test AVAX](https://build.avax.network/console/primary-network/faucet) for gas. If this is a previous attempt, resolve it first. Start a new entry only on explicit request.
 2. **Check your destination.** Choose **Check workshop guestbook**. If it is unavailable or misconfigured, ask the facilitator to check the [pinned build](../guestbook.md). Choose **Write a public message** and reply with 1–280 UTF-8 bytes, such as `WIEN-17`. It will be stored permanently on Fuji.
-3. **Simulate entry.** Review the amount, message, gas estimate and available test AVAX. The builder sets `from` to the selected account, `to` to the approved deployment, `value` to `0x0` and `data` to the app's ABI encoding of `sign(string)` with the reviewed text. The API simulates the same call. Choose **Cancel preview** to stop. A preview expires after 60 seconds. A higher fee requires a fresh review.
+3. **Preview message and fee.** Review the amount, message, gas estimate and available test AVAX. The builder sets `from` to the selected account, `to` to the approved deployment, `value` to `0x0` and `data` to the app's ABI encoding of `sign(string)` with the reviewed text. The API simulates the same call. Choose **Cancel preview** to stop. A preview expires after 60 seconds. A higher fee requires a fresh review.
 4. **Review in MetaMask.** Compare the sender, network, guestbook, zero value and final fee in MetaMask. You may reject the request. The browser invalidates previews on account, network or input changes and never resubmits automatically.
 5. **Verify.** Save the returned hash. Choose **Check status** to verify the mined call, receipt and matching `Signed` event. If the hash is missing, check MetaMask activity. Reloading this tab can restore a saved attempt without reopening the prompt. Which message in the event proves you completed the task?
 
@@ -57,10 +57,10 @@ Choose **Guestbook Guide → Post my first entry → Open posting lesson**. Only
 
 ## First contract tutorial
 
-1. Choose **Contract Builder → Deploy a guestbook → Open deployment lesson**. Use **Already deployed?** for an existing deployment. Otherwise connect a dedicated Fuji account and review the [source, compiler and hashes](../guestbook.md).
-2. Choose **Simulate deployment**. Creation uses the pinned bytecode, zero value and no recipient. Compare the deployer and fee. You can cancel here or reject in MetaMask.
+1. Choose **Create a guestbook → How to create a guestbook → Show setup steps**. Use **Already created one?** for an existing deployment. Otherwise connect a dedicated Fuji account and review the [source, compiler and hashes](../guestbook.md).
+2. Choose **Preview setup fee**. Creation uses the pinned bytecode, zero value and no recipient. Compare the deployer and fee. You can cancel here or reject in MetaMask.
 3. For an intended deployment, choose **Review in MetaMask**. After manual approval, save the hash and choose **Check status**. The Lab checks the actual creation transaction, receipt, `contractAddress`, runtime and `total()`.
-4. Copy the verified address and open it in the explorer via the receipt. **Select for a separate post** uses this deployment with the same account. Posting needs its own simulation and confirmation.
+4. Copy the verified address and open it in the explorer via the receipt. **Write a message here** uses this deployment with the same account. Posting needs its own simulation and confirmation.
 
 ## Workshop validation
 

@@ -46,25 +46,25 @@ export type Discovery = {
 export type FundsResult = BalanceResult | TransferResult;
 
 const outcomes: Record<string, string> = {
-  ok: "Here are the balances I found on Fuji.",
-  partial: "Some assets could not be read. Check the contract and try again later.",
+  ok: "Here are the test balances I found on Fuji.",
+  partial: "Some balances are unavailable. Try checking again later.",
   network_mismatch: "The network didn’t match Fuji, so I stopped the check.",
   rpc_error: "Fuji returned incomplete data. Wait and check again.",
   config_error: "Ask the workshop host to check the list of supported tokens.",
   limited: "Fuji is handling too many requests. Please try again later.",
-  matched: "A transfer matches the recipient, asset and amount.",
+  matched: "I found a transfer with the expected recipient, token and amount.",
   observed: "The recipient and token match. Choose Compare amount to check the amount too.",
   wrong_recipient:
     "This asset went to a different address. Ask the sender to check the destination.",
-  wrong_asset: "The visible movements involve a different asset. Check the contract address.",
+  wrong_asset: "I found a different token. Check which token the sender chose.",
   wrong_amount:
     "No single transfer to this address matches that amount. Compare the entries in Transfer details.",
   unsupported_asset:
-    "This contract is outside the configured token list. Its identity and units are unverified.",
+    "This token is outside the list this lab checks. I can’t verify its name or amount.",
   invalid_amount: "The amount exceeds this asset’s precision or size. Check the digits.",
   reverted:
     "Execution failed. This transaction transferred no funds. A network fee can still apply.",
-  pending: "Awaiting a block. Check the same hash again later.",
+  pending: "Fuji is still processing the transfer. Check the same transaction ID again later.",
   unknown:
     "I couldn’t confirm this transfer. Check the network and transaction link with the sender.",
 };
@@ -89,7 +89,7 @@ function Balances({ result }: { result: BalanceResult }) {
       ))}
       {avax === "0" ? (
         <p className="disclaimer">
-          No test AVAX for gas. Tokens can be present even when you cannot pay network fees.{" "}
+          You have no test AVAX to pay network fees. You may still have other tokens.{" "}
           <a
             target="_blank"
             rel="noopener noreferrer"
@@ -101,11 +101,11 @@ function Balances({ result }: { result: BalanceResult }) {
       ) : (
         <p className="hint">
           {avax
-            ? "Some gas funds are available. Compare the fee estimate before signing."
-            : "Gas funds are unknown."}
+            ? "You have test AVAX for network fees. Check the fee before you approve."
+            : "I couldn’t check how much test AVAX you have for fees."}
         </p>
       )}
-      <p className="hint">Only native AVAX and configured ERC-20 contracts are checked.</p>
+      <p className="hint">This check covers test AVAX and the tokens supported by this lab. Other tokens may be missing.</p>
     </>
   );
 }
@@ -144,8 +144,8 @@ function Transfer({ result }: { result: TransferResult }) {
       </div>
       <div className="funds-row">
         <strong>
-          Execution ·{" "}
-          {result.success === null ? "Unresolved" : result.success ? "Succeeded" : "Reverted"}
+          Transaction ·{" "}
+          {result.success === null ? "Unconfirmed" : result.success ? "Succeeded" : "Failed"}
         </strong>
         {result.sender && (
           <>
@@ -197,7 +197,7 @@ export function FundsReport({ result }: { result: FundsResult }) {
       <details className="check-details">
         <summary>{result.kind === "balance" ? "Balance details" : "Transfer details"}</summary>
         <span className="origin">
-          Fuji RPC · {result.chain_id}
+          Fuji test network · {result.chain_id}
           {result.block !== null && " · Block " + result.block}
         </span>
         <div>
@@ -217,8 +217,8 @@ export function Indexed({ data, inspect }: { data: Discovery; inspect: (item: Ac
       <span className="eyebrow">Avalanche Data API · Fuji · {data.pages}/4 pages</span>
       <code>{data.address}</code>
       <p>
-        Queried {date(data.fetched_at)}. Indexed leads may lag or omit assets. Verify transfers
-        using Fuji RPC.
+        Checked {date(data.fetched_at)}. This list may be delayed or incomplete. Choose a transfer
+        to check it directly on Fuji.
       </p>
       {data.state !== "ok" && (
         <p role="alert" className="disclaimer">

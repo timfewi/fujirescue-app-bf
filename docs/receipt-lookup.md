@@ -16,10 +16,10 @@ The animation replays the backend’s comparisons. Playback speed does not refle
 
 | Example | What to look for | What it means |
 | --- | --- | --- |
-| Wrong contract | Different destination | The transaction succeeded, but it went to another address. |
-| Duplicate code | Multiple matches | Two transactions recorded `ECHO-09`. Inspect each hash and compare it with your wallet activity. |
-| RPC outage | Incomplete search | The Lab could not read a block range needed for `GAP-10`. Retry the lookup when the service recovers. |
-| Reverted | Execution failed | The transaction ran, but its changes were rolled back. |
+| Wrong guestbook | Different destination | The transaction succeeded, but it went to another address. |
+| Two identical messages | Multiple matches | Two transactions recorded `ECHO-09`. Inspect each hash and compare it with your wallet activity. |
+| Network unavailable | Incomplete search | The Lab could not read a block range needed for `GAP-10`. Retry the lookup when the service recovers. |
+| Failed transaction | Execution failed | The transaction ran, but its changes were rolled back. |
 
 ## Check a real transaction
 
@@ -28,7 +28,7 @@ Choose **Examples → Real Fuji receipt** to inspect a public Fuji transaction. 
 For your own lookup, start a new chat. Live checks run by default.
 
 - **With a transaction link**, paste the explorer URL or public hash. Choose **Verify guestbook entry** after confirmation if the server has no guestbook configured. Reply with the public guestbook address and the exact message when asked.
-- **With only the message**, choose **Receipt Finder → Find my guestbook entry**. Send the exact text. If asked, paste the guestbook address. A public sender address can narrow the results. Connecting MetaMask is optional.
+- **With only the message**, choose **Check a transaction → Find my guestbook entry**. Send the exact text. If asked, paste the guestbook address. A public sender address can narrow the results. Connecting MetaMask is optional.
 
 If the search finds no recent match, try the hash from your wallet activity. A hash lookup can check transactions older than the 2,000-block search window.
 

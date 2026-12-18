@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUpRight, Moon, PanelLeft, Sun, X } from "lucide-react";
+import { ArrowUpRight, CirclePlay, Moon, PanelLeft, Sun, X } from "lucide-react";
 import {
   agents,
   Composer,
@@ -11,11 +11,12 @@ import {
   type Thread,
 } from "./ChatView";
 import {
-  agentFor,
   ask,
+  basics,
   demoQuery,
   investigate,
   parseMessage,
+  replyLabels,
   type Agent,
   type Answer,
   type Query,
@@ -31,10 +32,10 @@ import { useMetaMask, WalletButton, WalletPanel } from "./MetaMask";
 import { compact, normalizeLookup } from "./playback";
 
 const panels = {
-  sidebar: "Chats and agents",
+  sidebar: "Chats and topics",
   examples: "Examples",
   help: "Help & safety",
-  wallet: "MetaMask",
+  wallet: "MetaMask wallet",
   report: "Receipt report",
   replay: "Replay check",
 };
@@ -42,9 +43,9 @@ type Panel = keyof typeof panels;
 type LessonMode = "post" | "deploy";
 type LessonInput = { field: Parameters<RequestInput>[0]; accept: Parameters<RequestInput>[1] };
 const lessonPrompt = {
-  message: "Write your public guestbook message. The limit is 280 bytes.",
-  hash: "Paste the transaction hash or explorer link.",
-  sender: "Paste the public address that deployed the guestbook.",
+  message: "Draft your public note. Leave out personal details. You’ll review it before posting.",
+  hash: "Paste the transaction ID (hash) or link.",
+  sender: "Paste the public wallet address you used to create the guestbook.",
 };
 const blank: Thread = { id: 0, agent: "auto", turns: [] };
 
@@ -106,7 +107,7 @@ export function App() {
         if (!r.ok) throw Error();
         setConfig(await r.json());
       })
-      .catch(() => setError("I couldn’t reach the Lab. Check that the local API is running."));
+      .catch(() => setError("I couldn’t reach Fuji Rescue. Refresh the page to try again."));
     fetch("/api/tokens")
       .then(async (r) => {
         if (r.ok) setTokens(await r.json());
@@ -243,9 +244,9 @@ export function App() {
       const { field, accept } = lessonInput;
       const value = field === "message" ? draft : normalizeLookup(draft);
       if (field === "message" && new TextEncoder().encode(value).length > 280)
-        return setError("Your message is over 280 bytes. Please shorten it.");
+        return setError("Please shorten your message to 280 bytes. Emoji can take several bytes.");
       if (field === "hash" && !/^0x[0-9a-f]{64}$/i.test(value))
-        return setError("Paste a full public transaction hash or link.");
+        return setError("Paste the full transaction ID or link from your wallet activity.");
       if (field === "sender" && !/^0x[0-9a-f]{40}$/i.test(value))
         return setError("Paste a public address with 40 characters after 0x.");
       accept(value);
@@ -294,7 +295,7 @@ export function App() {
           </button>
           <span className="thread-title">{title}</span>
           <span className="network">
-            <span aria-hidden="true" /> Fuji Testnet
+            <span aria-hidden="true" /> Fuji test network
           </span>
           <button
             className="icon-btn theme-toggle"
@@ -310,7 +311,15 @@ export function App() {
           {empty && (
             <div className="introduction">
               <WelcomeBlocks dark={dark} />
-              <h1>{agent === "auto" ? "How can I help today?" : agents[agent].name}</h1>
+              <h1>{agents[agent].title}</h1>
+              <p>
+                {agents[agent].description}{" "}
+                {agent === "auto" && (
+                  <button className="demo-link" onClick={() => example()}>
+                    <CirclePlay size={16} /> Try a demo without a wallet
+                  </button>
+                )}
+              </p>
             </div>
           )}
           <div className="thread" ref={thread} hidden={empty}>
@@ -320,6 +329,7 @@ export function App() {
                   <p className="user-message">{message}</p>
                   <Reply
                     answer={answer}
+                    noGuestbook={config?.guestbook === null}
                     latest={i === turns.length - 1 && followUp === answer && !pending}
                     send={send}
                     lesson={openLesson}
@@ -341,7 +351,7 @@ export function App() {
             </div>
             <div className="column live-lesson" hidden={!lesson}>
               <div className="panel-title">
-                <h2>{lesson === "post" ? "Post a guestbook entry" : "Deploy a guestbook"}</h2>
+                <h2>{lesson === "post" ? "Post a guestbook entry" : "Create a guestbook"}</h2>
                 <button aria-label="Close lesson" onClick={() => openLesson()}>
                   <X size={18} />
                 </button>
@@ -397,7 +407,7 @@ export function App() {
                 lessonInput
                   ? lessonPrompt[lessonInput.field]
                   : followUp?.next && !pending
-                    ? "Replying to " + agents[agentFor(followUp.query.task)].name
+                    ? replyLabels[followUp.next]
                     : undefined
               }
               cancelInput={cancelReply}
@@ -413,7 +423,13 @@ export function App() {
                 focus();
               }}
             />
-            {empty && <Starters agent={agent} send={send} demo={() => example()} />}
+            {empty && (
+              <Starters
+                agent={agent}
+                send={send}
+                demo={agent === "receipt" || agent === "post" ? () => example() : undefined}
+              />
+            )}
           </div>
         </div>
         <Safety />
@@ -455,8 +471,8 @@ export function App() {
               {panel === "examples" && (
                 <>
                   <p>
-                    Try a simulated receipt or check a real transaction on Fuji. No wallet needed.
-                    Start a message with “Demo” to try your own simulated receipt search.
+                    Demos use made-up transactions. The live example checks a public transaction on
+                    Fuji. None of these examples connects a wallet or posts a message.
                   </p>
                   {[1, 2, 3, 4, 5, 6, 0].map((index) => (
                     <button key={index} disabled={!!pending} onClick={() => example(index)}>
@@ -468,26 +484,31 @@ export function App() {
               )}
               {panel === "help" && (
                 <>
-                  <h3>Start with a question</h3>
+                  <h3>New to Fuji?</h3>
                   <p>
-                    Paste a public transaction link, wallet address or guestbook code. I’ll ask for
-                    any other details. Cancel a reply with × to change topics. Use Shift + Enter for
-                    a new line. Chats clear when you reload.
+                    {basics.fuji} Choose “Try a demo” to find a sample guestbook message without
+                    connecting a wallet.
                   </p>
-                  <h3>How checks work</h3>
+                  <h3>What’s a guestbook?</h3>
+                  <p>{basics.guestbook}</p>
+                  <h3>Do I need a wallet?</h3>
+                  <p>{basics.wallet} {basics.fee}</p>
+                  <h3>How can I check what happened?</h3>
+                  <p>
+                    {basics.hash} If you’re unsure whether it went through, check the original
+                    receipt before sending again.
+                  </p>
+                  <h3>What gets shared?</h3>
                   <p>
                     Live checks send public details to Avalanche Fuji. Recent activity uses the
-                    Avalanche Data API. Examples marked Demo use simulated data.
+                    Avalanche Data API. Use a separate test account. Only you can approve a
+                    transaction in MetaMask. Never paste passwords, recovery words or private keys.
                   </p>
-                  <h3>Keep your wallet safe</h3>
+                  <h3>Using the chat</h3>
                   <p>
-                    Only use a separate test account. Guestbook messages are permanent and public.
-                    Each transaction needs your approval in MetaMask. If you’re unsure whether it
-                    went through, check the original receipt before sending again.
-                  </p>
-                  <h3>Assistant</h3>
-                  <p>
-                    Local rules match questions to workshop tasks. Chat can’t sign transactions.
+                    Choose × to cancel a reply. Press Shift + Enter for a new line. Reloading
+                    clears chats. It can’t remove public posts. The chat uses local rules to match
+                    questions to tasks.
                   </p>
                   {config?.grok && (
                     <>
