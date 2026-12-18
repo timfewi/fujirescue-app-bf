@@ -5,6 +5,13 @@ const account = "0x" + "a".repeat(40);
 const other = "0x" + "b".repeat(40);
 const hash = "0x" + "c".repeat(64);
 
+// Keep chat flows independent of local model configuration and service latency.
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/config", (route) =>
+    route.fulfill({ json: { grok: false, model: "grok-test", guestbook: null } }),
+  );
+});
+
 async function ask(page: Page, text: string, expected: RegExp) {
   const replies = page.locator(".reply");
   const index = await replies.count();
@@ -231,15 +238,6 @@ test("available Grok is the default and switching to local preserves drafts", as
 
 test("mobile composer and missing wallet work with Grok disabled", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.route("**/api/config", (route) =>
-    route.fulfill({
-      json: {
-        guestbook: null,
-        grok: false,
-        model: "grok-test",
-      },
-    }),
-  );
   await page.goto("/");
   await page.getByLabel("Wallet options").click();
   await page.getByRole("button", { name: "Connect MetaMask" }).click();
