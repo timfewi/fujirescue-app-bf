@@ -192,9 +192,29 @@ export function WalletAction({ initial, submission, record, tokens, wallet, send
                         </button>
                       ))}
                     </div>
-                    <p>Best output compares USDC before gas. The router wraps AVAX during the swap.</p>
+                    <p>Best output picks the higher USDC estimate before network fees.</p>
                   </>
                 )}
+                <details>
+                  <summary>See a sample {draft.kind === "swap" ? "swap" : "stake"} without a wallet</summary>
+                  <p>Practice numbers only · 0.01 test AVAX</p>
+                  {draft.kind === "swap" ? (
+                    <p>
+                      Suppose LFJ offers 0.20 USDC and Pangolin offers 0.18 USDC. Best output
+                      picks LFJ. With a 0.5% price limit, you must receive at least 0.199 USDC
+                      or the swap fails. A failed swap can still cost a network fee.
+                    </p>
+                  ) : (
+                    <p>
+                      Suppose GoGoPool gives you 0.009 stAVAX. These shares represent your stake.
+                      Their value in AVAX can change, and you may need to wait to withdraw.
+                    </p>
+                  )}
+                  <p>
+                    To try a live preview, connect a Fuji test account and keep some AVAX for
+                    fees. You can stop at “Cancel preview” without spending anything.
+                  </p>
+                </details>
               </>
             ) : (
               <>

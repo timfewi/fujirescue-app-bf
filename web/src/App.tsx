@@ -23,7 +23,7 @@ import {
   type Answer,
   type Query,
 } from "./chat";
-import { examples, type Config, type Step } from "./data";
+import { defiExamples, examples, type Config, type Step } from "./data";
 import type { Asset } from "./transfer";
 import { SendFunds, TransferReceipt, useTransfer } from "./SendFunds";
 import { transferLookup } from "./transferReceipt";
@@ -642,10 +642,26 @@ export function App() {
               )}
               {panel === "examples" && (
                 <>
+                  <h3>Swap or stake AVAX</h3>
+                  <p>
+                    Pick an example to try in chat. You can change the amount and see sample
+                    results without a wallet. Nothing is sent unless you approve it in MetaMask.
+                  </p>
+                  {defiExamples.map(([command, hint]) => (
+                    <button
+                      className="defi-example"
+                      key={command}
+                      disabled={!!pending}
+                      onClick={() => void send(command, parseMessage(command, "auto", tokens))}
+                    >
+                      <span><span>{command}</span><small>{hint}</small></span>
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </button>
+                  ))}
+                  <h3>Check a transaction</h3>
                   <p>
                     Demos use made-up guestbook transactions. Start a message with “Demo” to try
-                    your own simulated search. The live example checks a public transaction on
-                    Fuji. None of these examples connects a wallet or posts a message.
+                    your own simulated search. The live example checks a public Fuji receipt.
                   </p>
                   {[1, 2, 3, 4, 5, 6, 0].map((index) => (
                     <button key={index} disabled={!!pending} onClick={() => example(index)}>

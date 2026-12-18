@@ -334,6 +334,36 @@ for (const asset of ["AVAX", "USDC"]) {
   });
 }
 
+test("beginner examples open editable Fuji drafts and sample results without a wallet", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 750 });
+  await page.goto("/");
+  async function example(command: string) {
+    await page.getByRole("button", { name: "Toggle sidebar" }).click();
+    await page.getByRole("button", { name: "Examples", exact: true }).click();
+    await page.getByRole("dialog").getByText(command, { exact: true }).click();
+  }
+  await example("Discover DEXes on Fuji");
+  await expect(page.locator(".reply")).toContainText("decentralized exchange");
+  const card = page.locator(".wallet-action");
+  for (const [command, selected] of [
+    ["Swap 0.01 AVAX to USDC", "Best output"],
+    ["Swap 0.01 AVAX to USDC on LFJ", "LFJ"],
+    ["Swap 0.01 AVAX to USDC via Pangolin", "Pangolin"],
+  ]) {
+    await example(command);
+    await expect(page.getByLabel("Amount in AVAX")).toHaveValue("0.01");
+    await expect(card.locator('[aria-pressed="true"]')).toHaveText(selected);
+  }
+  await card.getByText("See a sample swap without a wallet").click();
+  await expect(card.getByText(/at least 0.199 USDC/)).toBeVisible();
+  await example("Stake 0.01 AVAX");
+  await page.getByLabel("Amount in AVAX").fill("0.02");
+  await card.getByText("See a sample stake without a wallet").click();
+  await expect(card.getByText(/0.009 stAVAX/)).toBeVisible();
+  await expect(page.getByLabel("Amount in AVAX")).toHaveValue("0.02");
+  await expect(card.getByRole("button", { name: "Connect MetaMask" })).toBeVisible();
+});
+
 test("discover DEXes, preview a swap, then stake from chat with a separate review", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 750 });
   await setup(page);

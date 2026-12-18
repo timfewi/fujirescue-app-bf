@@ -732,6 +732,19 @@ dialog p {
   margin-left: auto;
   color: var(--muted);
 }
+.examples .defi-example {
+  justify-content: space-between;
+  text-align: left;
+  font-weight: 550;
+}
+.defi-example small {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+}
+.defi-example svg {
+  color: var(--accent);
+}
 .eyebrow,
 .origin,
 .scan-note,

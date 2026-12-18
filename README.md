@@ -55,6 +55,12 @@ Choose **Try a demo without a wallet**. The **Intent vs. reality** card verifies
 
 Demo data works offline after setup with local rules. **Examples → Real Fuji receipt** reads a real public Fuji transaction. Choose **Replay check** to see how a result was found. Arrow keys step through the trace. Reduced motion skips playback.
 
+## Try your first swap or stake
+
+Open **Examples → Swap or stake AVAX** in the sidebar. Start with **Discover DEXes on Fuji** to learn about exchanges. Choose **Swap 0.01 AVAX to USDC** to compare offers, pick the LFJ or Pangolin example to use one exchange, or choose **Stake 0.01 AVAX** to learn about staking shares.
+
+Expand **See a sample swap without a wallet** or **See a sample stake without a wallet** for a worked example with made-up numbers. For a live preview, connect a Fuji test account, leave some AVAX for fees and simulate. You can stop at **Cancel preview** without spending anything.
+
 ## Choose a task
 
 Start with a question or choose a topic from the sidebar. **All topics** routes your message. Ask a new question to change topics. When entering an exact guestbook message, use **×** first because the Lab preserves that text literally. Send with Enter, add a line with Shift + Enter and focus the composer with `/`. **New chat** starts over. Recent chats stay in memory until you delete them or reload the page.

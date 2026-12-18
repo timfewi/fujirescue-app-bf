@@ -49,6 +49,14 @@ export type Result = {
 };
 export type Step = Result["trace"][number];
 export const sampleHash = "0x19bd32b1be2be88bd8a22d4ab302bc34d35765f3f928415bb8c732bc44c9113c";
+export const defiExamples = [
+  ["Discover DEXes on Fuji", "Learn where to exchange AVAX and how staking differs."],
+  ["Swap 0.01 AVAX to USDC", "Compare two exchanges to see which offers more USDC."],
+  ["Swap 0.01 AVAX to USDC on LFJ", "Choose LFJ, also known as Trader Joe."],
+  ["Swap 0.01 AVAX to USDC via Pangolin", "Try the same swap on Pangolin instead."],
+  ["Stake 0.01 AVAX", "See how many stAVAX shares GoGoPool could give you."],
+] as const;
+
 export const examples = () => [
   ["Real Fuji receipt", sampleHash, "Did this transaction succeed?"],
   ["Did my guestbook message arrive?", "ALP-42", "I see my entry. Do I have to sign again?"],
