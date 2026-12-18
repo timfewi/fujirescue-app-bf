@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { App } from "./App";
-import { ask, demoQuery, parseMessage, type Answer } from "./chat";
+import { ask, demoQuery, explain, parseMessage, type Answer } from "./chat";
 import { sampleHash } from "./data";
 
 const address = "0x" + "12".repeat(20);
@@ -133,6 +133,26 @@ test("uncertain transactions stay read-only even with a lesson agent selected", 
   expect(parseMessage("Deploy a guestbook", "auto", [])).toMatchObject({ task: "deploy" });
   expect(parseMessage("How to create a guestbook", "auto", [], follow("Track a transfer")))
     .toMatchObject({ task: "deploy" });
+});
+
+test("contract requests after a balance check don't reuse a wallet or assume a transfer", () => {
+  const previous: Answer = { query: { task: "funds", address }, text: "Done" };
+  for (const question of [
+    "could you initiate a smart contarct interaction?",
+    "Call contract " + token.address,
+  ])
+    expect(parseMessage(question, "funds", [], previous, { address })).toEqual({
+      task: "auto",
+      question,
+    });
+  expect(parseMessage("Check contract call " + sampleHash, "funds", [], previous)).toMatchObject({
+    task: "receipt",
+    tx_hash: sampleHash,
+  });
+  expect(parseMessage(explorer, "funds", [], explain("contract"))).toMatchObject({
+    task: "receipt",
+    tx_hash: sampleHash,
+  });
 });
 
 test("bad input preserves the pending request for a corrected reply", () => {

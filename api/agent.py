@@ -3,13 +3,14 @@
 import asyncio
 import json
 import re
+from collections.abc import Callable
 
 import httpx
 
 from .chain import Inspector
 from .funds import balances, transfer
 from .funds_models import BalanceQuery, TransferQuery
-from .models import Inquiry, LessonIntent, Result
+from .models import Inquiry, LessonIntent, Result, Trace
 from .rpc import Reader
 
 RESPONSES_URL = "https://api.x.ai/v1/responses"
@@ -38,6 +39,7 @@ DESCRIPTIONS = {
     "guide_wallet": "Explain wallet addresses, keys and connecting a wallet.",
     "guide_receipt": "Explain transaction hashes and receipts.",
     "guide_token": "Explain AVAX, tokens and token contracts.",
+    "guide_contract": "Explain supported Fuji contract interactions and receipt checks.",
     "first_post": "Offer the first guestbook post tutorial for review.",
     "first_contract": "Offer the guestbook deployment tutorial for review.",
     "extract_entry": "If the user explicitly states their guestbook message, copy it verbatim to search. Never infer, translate or invent an entry. Otherwise ask for a code or hash.",
@@ -96,6 +98,12 @@ GUIDES = {
         "AVAX is Avalanche’s native coin. Tokens such as USDC are managed by smart contracts. "
         "ERC-20 is a common set of rules for those tokens. Different tokens can share a "
         "symbol, so check the network and contract address to identify one."
+    ),
+    "guide_contract": (
+        "You can interact with a Fuji smart contract by posting a public guestbook message "
+        "or deploying your own guestbook. You’ll preview the transaction and fee before "
+        "approving in MetaMask. I can’t call arbitrary contracts. If you already tried a "
+        "call, I can check its receipt without connecting your wallet."
     ),
 }
 TIPS = {
@@ -254,6 +262,20 @@ def routes(q: Inquiry) -> list[str]:
         r"\b(lost|missing|again|pending|already|failed|reverted|sent|received|stuck|transferred)\b",
         question,
     )
+    contract = re.search(r"\b(contract|contarct)s?\b", question)
+    if contract and q.mode == "live" and not movement:
+        if past or re.search(
+            r"\b(errors?|problems?|issues?|troubleshoot|debug|revert|status|went wrong|"
+            r"did .*(?:work|succeed|go through))\b",
+            question,
+        ):
+            return ["ask_hash"]
+        if not receipt and re.search(
+            r"\b(interact(?:ing|ions?)?|calls?|calling|invoke|execute)\b", question
+        ):
+            if re.search(r"\b(check|verify|track|trace)\b", question):
+                return ["ask_hash"]
+            return ["guide_contract"]
     if q.mode == "live" and not past and not receipt:
         if re.search(r"\b(deploy|deploying|first contract)\b", question) and re.search(
             r"\b(guestbook|contract)\b", question
@@ -295,9 +317,14 @@ def routes(q: Inquiry) -> list[str]:
 
 
 async def investigate(
-    q: Inquiry, reader: Reader, planner: Planner | None, *, reviewed_data: str | None = None
+    q: Inquiry,
+    reader: Reader,
+    planner: Planner | None,
+    *,
+    reviewed_data: str | None = None,
+    on_step: Callable[[Trace], None] | None = None,
 ) -> Result:
-    inspector = Inspector(reader, q, reviewed_data=reviewed_data)
+    inspector = Inspector(reader, q, reviewed_data=reviewed_data, on_step=on_step)
     if not q.use_grok:
         planner = None
     agent = "grok" if planner else ("fallback" if q.use_grok else "local")
@@ -353,15 +380,27 @@ async def investigate(
         result.expected_signer = q.signer
         result.requested_hash = q.tx_hash
     elif action in ("check_balances", "trace_transfer"):
+        inspector.record(action, "info")
         if action == "check_balances":
             data = await balances(reader, BalanceQuery(address=q.address))
+            if data.block is not None:
+                inspector.record("balance_block", detail=data.block)
+                count = sum(item.state == "ok" for item in data.assets)
+                inspector.record(
+                    "assets",
+                    "ok" if count == len(data.assets) else "warning",
+                    f"{count}/{len(data.assets)}",
+                )
         else:
             query = TransferQuery(
                 address=q.address, tx_hash=q.tx_hash, asset=q.asset, amount=q.amount
             )
             data = await transfer(reader, query)
+            if data.success is not None:
+                inspector.record("receipt", "ok" if data.success else "error", data.block)
         # Keep RPC output (including untrusted token strings) out of the model history.
-        inspector.record(action, "info", data.state)
+        status = "ok" if data.state in ("ok", "matched") else "warning"
+        inspector.record("funds_outcome", status, data.state)
         result = Result(state="funds", funds=data)
     elif action in GUIDES:
         result = Result(state="guide", guidance=GUIDES[action], next_step=action)

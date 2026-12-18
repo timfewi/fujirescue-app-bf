@@ -45,7 +45,7 @@ test("only opted-in statuses reach the live instructor board", async ({ page, co
 
 test("a pending chat receipt updates in place with a read-only poll", async ({ page }) => {
   let reads = 0;
-  await page.route("**/api/investigate", (route) => {
+  await page.route("**/api/investigate*", (route) => {
     const input = route.request().postDataJSON();
     expect(input.tx_hash).toBe(hash);
     expect(input.use_grok).toBe(false);

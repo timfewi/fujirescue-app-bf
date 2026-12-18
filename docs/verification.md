@@ -2,6 +2,14 @@
 
 A receipt answers whether a transaction succeeded. To verify a guestbook entry, Fuji Rescue Lab also checks which contract received the transaction and what that contract recorded.
 
+## Investigation and intent
+
+Chat displays steps as the server records them. Expand **Investigation** after a lookup to review the trace and whether the Lab used local rules, Grok or local fallback. These are recorded checks, not a count of model calls. **Replay check** uses the saved result.
+
+**Intent vs. reality** displays transaction status separately from the outcome. It compares only supplied expectations and marks missing evidence as unverified. A sender match alone verifies no message. When the agent follows a mismatched receipt with a separate message search, the original receipt and the search result are labeled separately. A later match cannot change the first receipt.
+
+`POST /api/investigate` and `POST /api/verify-post` return JSON by default. Add `?stream=true` for `application/x-ndjson`: one `{"step": ...}` record per trace step followed by `{"result": ...}` containing the complete result. Only the final result supplies a verdict. If the stream ends early, recheck the original hash. Browsers without streaming text support use the JSON response.
+
 ## From entry text to a transaction hash
 
 The Lab checks the Fuji chain ID (43113) and records the latest block height. It uses that height for the guestbook query and as the end of the search range.

@@ -46,7 +46,7 @@ Use the sun or moon button to switch between light and dark mode. The Lab rememb
 
 A guestbook is a public message board. Posting a note records its text, your public wallet address and the time on Fuji. The guestbook has no edit or delete option. Choose **What’s a guestbook?** for an introduction or try the demo without connecting a wallet.
 
-Choose **Try a demo**, then **View report**. The simulated entry `ALP-42` appears at block 7,864. Now choose **Examples → Wrong message**. Both transactions succeeded at the same guestbook. Only the first recorded the expected message.
+Choose **Try a demo without a wallet**. The **Intent vs. reality** card verifies `ALP-42` at block 7,864. Choose **Try a wrong message**. The transaction at block 7,840 also succeeded at the same guestbook, but recorded `Hello Vienna`. The card highlights the mismatch. Expand **Investigation** to see the checks, or choose **View report** for the receipt.
 
 Demo data works offline after setup with local rules. **Examples → Real Fuji receipt** reads a real public Fuji transaction. Choose **Replay check** to see how a result was found. Arrow keys step through the trace. Reduced motion skips playback.
 
@@ -54,7 +54,10 @@ Demo data works offline after setup with local rules. **Examples → Real Fuji r
 
 Start with a question or choose a topic from the sidebar. **All topics** routes your message. Ask a new question to change topics. When entering an exact guestbook message, use **×** first because the Lab preserves that text literally. Send with Enter, add a line with Shift + Enter and focus the composer with `/`. **New chat** starts over. Recent chats stay in memory until you delete them or reload the page.
 
+Try **“Did it actually work?”** after checking a transaction. The Lab rechecks the same hash and expectations in that chat. **“Verify my guestbook entry”** keeps the hash and asks for the exact message. After a balance lookup, try **“Activity for that wallet”** to send the same public address to the Avalanche Data API. Demo receipts stay in demo mode.
+
 - **Wallet → Send AVAX or tokens** sends test AVAX or a configured ERC-20 on Fuji. Connect MetaMask, select Fuji, choose the asset and enter the recipient and amount. Preview checks balances, token precision, simulation and estimated fees via the wallet. Verify the full address, token contract and final fee in MetaMask. Save the hash and choose **Track transfer** to check confirmation.
+- [Wallet health check](docs/funds.md#wallet-health-check) under **Balances & transfers** checks test AVAX, recent activity and the latest unambiguous outgoing receipt.
 - **Crypto basics** explains sending tokens and swaps without initiating them.
 - Type `Find receipts from` followed by a public wallet address to browse recent transactions.
 - **Check a transaction** accepts a hash, explorer link or exact guestbook message.
@@ -87,7 +90,7 @@ For separate devices, use a single `./lab start` process behind an authenticated
 
 ## Optional MetaMask connection
 
-Choose **Wallet → Connect MetaMask** with the [extension](https://metamask.io/download/) enabled. Connecting alone sends no account to the API. This browser can restore the connection while MetaMask allows access. Use **Disconnect** to stop automatic reconnection. Select **Search with this account** to send the address to the Avalanche Data API and find recent transactions from that sender. A manual address stays independent. **Switch to Fuji** asks MetaMask to switch networks or add Fuji. The browser remembers your choice to connect. On return, the Lab silently asks MetaMask for the currently authorized account and network. A locked wallet or revoked permission prevents reconnection. **Disconnect** clears this preference and requests revocation. If the wallet cannot revoke access, remove the site in MetaMask.
+Choose **Wallet → Connect MetaMask** with the [extension](https://metamask.io/download/) enabled. Connecting alone sends no account to the API. Select **Search with this account** for recent transactions from that sender via the Avalanche Data API. **Wallet health check** shares the address with both the Data API and Fuji RPC. A manual address stays independent. **Switch to Fuji** asks MetaMask to switch networks or add Fuji. The browser remembers your choice to connect. On return, the Lab silently asks MetaMask for the currently authorized account and network. A locked wallet or revoked permission prevents reconnection. **Disconnect** clears this preference and requests revocation. If the wallet cannot revoke access, remove the site in MetaMask.
 
 The public Fuji RPC at `api.avax-test.network` receives lookup parameters and public simulation data. **Recent activity** sends the selected address to `data-api.avax.network`. Simulation cannot guarantee success. MetaMask shows the final fee and handles approval, signing and broadcasting. When session storage is available the tab retains the latest lesson attempts, including public message, addresses and hash, across reloads. Keep a separate copy of the hash.
 

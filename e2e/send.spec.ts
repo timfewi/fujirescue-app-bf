@@ -46,8 +46,8 @@ for (const asset of ["AVAX", "USDC"]) {
     await expect(page.getByText("Submitted · Check confirmation")).toBeVisible();
     const tx = await page.evaluate(() => JSON.parse(sessionStorage.getItem("submitted")!));
     expect(tx.to).toBe("0x" + (asset === "AVAX" ? "2" : "3").repeat(40));
-    await page.route("**/api/investigate", route => route.fulfill({ status: 503 }));
-    const tracking = page.waitForRequest("**/api/investigate");
+    await page.route("**/api/investigate*", route => route.fulfill({ status: 503 }));
+    const tracking = page.waitForRequest("**/api/investigate*");
     await click("Track transfer");
     expect((await tracking).postDataJSON()).toMatchObject({
       address: "0x" + "2".repeat(40), amount: "0.1", tx_hash: "0x" + "c".repeat(64),

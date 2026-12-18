@@ -1,3 +1,5 @@
+import asyncio
+import json
 import os
 import re
 from pathlib import Path
@@ -5,7 +7,7 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -14,7 +16,7 @@ from .contracts import router as contracts_router
 from .contracts import sign_data
 from .fixture import BOOK, Demo
 from .funds import router as funds_router
-from .models import Inquiry, PostCheck, Result
+from .models import Inquiry, PostCheck, Result, Trace
 from .rpc import ADDRESS, Fuji
 from .workshop import router as workshop_router
 
@@ -61,19 +63,56 @@ def config():
     }
 
 
-@app.post("/api/verify-post")
-async def verify_post(post: PostCheck) -> Result:
+async def stream_check(check):
+    """Forward only recorded checks, then one authoritative result."""
+    steps: asyncio.Queue[Trace | None] = asyncio.Queue()
+
+    async def produce():
+        try:
+            return await check(steps.put_nowait)
+        finally:
+            steps.put_nowait(None)
+
+    task = asyncio.create_task(produce())
+    try:
+        while (step := await steps.get()) is not None:
+            yield json.dumps({"step": step.model_dump()}) + "\n"
+        result = await task
+        yield json.dumps({"result": result.model_dump()}) + "\n"
+    finally:
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+
+async def respond(q: Inquiry, stream: bool, reviewed_data: str | None = None):
+    async def check(on_step=None):
+        async with httpx.AsyncClient() as client:
+            reader = Demo(interrupted=q.code == "GAP-10") if q.mode == "demo" else Fuji(client)
+            key = os.getenv("XAI_API_KEY", "").strip()
+            planner = (
+                Planner(client, key, os.getenv("XAI_MODEL") or "grok-4.7", q)
+                if q.use_grok and key
+                else None
+            )
+            return await investigate(
+                q, reader, planner, reviewed_data=reviewed_data, on_step=on_step
+            )
+
+    if stream:
+        return StreamingResponse(stream_check(check), media_type="application/x-ndjson")
+    return await check()
+
+
+@app.post("/api/verify-post", response_model=Result)
+async def verify_post(post: PostCheck, stream: bool = False):
     # This read also works for a student's deployment. It cannot change a write target.
     query = Inquiry(**post.model_dump())
-    async with httpx.AsyncClient() as client:
-        return await investigate(query, Fuji(client), None, reviewed_data=sign_data(post.code))
+    return await respond(query, stream, sign_data(post.code))
 
 
 @app.post("/api/investigate", response_model=Result)
-async def run(q: Inquiry):
-    key = os.getenv("XAI_API_KEY", "").strip()
-    demo = q.mode == "demo"
-    if demo:
+async def run(q: Inquiry, stream: bool = False):
+    if q.mode == "demo":
         q.guestbook = BOOK
     else:
         pinned = guestbook()
@@ -82,14 +121,7 @@ async def run(q: Inquiry):
         # A workshop pin constrains entry checks, not unrelated Fuji transactions.
         if q.code or re.search(r"\b(guestbook|entry|entries)\b", q.question, re.I):
             q.guestbook = pinned or q.guestbook
-    async with httpx.AsyncClient() as client:
-        reader = Demo(interrupted=q.code == "GAP-10") if demo else Fuji(client)
-        planner = (
-            Planner(client, key, os.getenv("XAI_MODEL") or "grok-4.7", q)
-            if q.use_grok and key
-            else None
-        )
-        return await investigate(q, reader, planner)
+    return await respond(q, stream)
 
 
 dist = root / "web" / "dist"

@@ -47,6 +47,7 @@ export type Result = {
   candidates: string[];
   trace: { action: string; detail: string; status: string }[];
 };
+export type Step = Result["trace"][number];
 export const sampleHash = "0x19bd32b1be2be88bd8a22d4ab302bc34d35765f3f928415bb8c732bc44c9113c";
 export const examples = () => [
   ["Real Fuji receipt", sampleHash, "Did this transaction succeed?"],
@@ -157,6 +158,13 @@ export function labels(): Record<string, string> {
   return {
     payload: "Mined call matches preview",
     check_balances: "Read balances",
+    balance_block: "Balance snapshot · Block",
+    assets: "Balances available",
+    funds_outcome: "Funds check",
+    activity: "Recent activity · Data API",
+    latest: "Inspect newest sent transaction in sample",
+    balances_unavailable: "Balance check unavailable",
+    receipt_unavailable: "Receipt check unavailable",
     trace_transfer: "Trace transfer",
     first_post: "First transaction lesson",
     first_contract: "Deployment lesson",

@@ -167,9 +167,9 @@ test("model selection controls opt-in, preserves drafts and resets on reload", a
   await page.route("**/api/config", route => route.fulfill({ json: {
     guestbook: null, grok: true, model: "grok-test",
   }}));
-  await page.route("**/api/investigate", route => {
+  await page.route("**/api/investigate*", route => {
     requests.push(route.request().postDataJSON().use_grok);
-    return route.fulfill({ json: { state: "guide", guidance: "Test response" } });
+    return route.fulfill({ json: { trace: [], state: "guide", guidance: "Test response" } });
   });
   await page.goto("/");
   const menu = page.locator(".model-menu summary");
@@ -212,10 +212,10 @@ test("mobile composer and missing wallet work with Grok disabled", async ({ page
 });
 
 test("connected balance uses the selected account and disconnect clears the shortcut", async ({ page }) => {
-  await page.route("**/api/investigate", route => {
+  await page.route("**/api/investigate*", route => {
     const { address } = route.request().postDataJSON();
     expect(address).toBe(other);
-    return route.fulfill({ json: { state: "ok", funds: {
+    return route.fulfill({ json: { trace: [], state: "ok", funds: {
       address, kind: "balance", state: "ok", chain_id: 43113, block: 1,
       assets: [{ asset: "AVAX", state: "ok", amount: "12.345", symbol: "AVAX" }],
     }}});

@@ -3,15 +3,14 @@ import {
   ArrowUpRight,
   Blocks,
   Check,
-  ChevronDown,
   CircleAlert,
   CircleCheck,
-  CircleDashed,
   Copy,
   Hash,
   ReceiptText,
 } from "lucide-react";
-import { labels, messages, tips, type Result } from "./data";
+import { messages, tips, type Result } from "./data";
+import { Investigation } from "./Investigation";
 
 function CopyValue({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
@@ -54,7 +53,6 @@ export function Report({ result, demo, inspect }: Props) {
   const success = ["confirmed", "verified"].includes(result.state);
   const explorerHash = receipt?.tx_hash ?? result.requested_hash;
   const [title, body] = messages()[result?.state || ""] || ["", ""];
-  const explain = labels();
   return (
     <section className="report">
       <span className={"origin " + (demo ? "sim" : "")}>{demo ? "Demo · Sample data" : "Live · Fuji test network"}</span>
@@ -194,34 +192,7 @@ export function Report({ result, demo, inspect }: Props) {
               <ArrowUpRight size={16} />
             </a>
           )}
-          <details className="trace">
-            <summary>
-              <ChevronDown size={16} />
-              {result.trace.length} check steps
-              <span>
-                {result.agent === "grok"
-                  ? "Grok"
-                  : result.agent === "local"
-                    ? "Local"
-                    : "Local · Grok failed"}
-              </span>
-            </summary>
-            <ol>
-              {result.trace.map((item, index) => (
-                <li key={index} data-status={item.status}>
-                  {item.status === "ok" ? (
-                    <CircleCheck size={15} />
-                  ) : item.status === "info" ? (
-                    <CircleDashed size={15} />
-                  ) : (
-                    <CircleAlert size={15} />
-                  )}
-                  {explain[item.action] || item.action}
-                  <span>{messages()[item.detail]?.[0] || item.detail}</span>
-                </li>
-              ))}
-            </ol>
-          </details>
+          <Investigation steps={result.trace} agent={result.agent} />
           {demo && <p className="disclaimer">Simulated data · not a real blockchain receipt</p>}
         </div>
       )}

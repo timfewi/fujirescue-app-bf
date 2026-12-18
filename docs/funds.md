@@ -8,6 +8,17 @@ Open **Balances & transfers**. Paste a public address or choose **Use connected 
 | Where did a transfer go? | **Track a transfer** | Send the transaction link, expected recipient and token when asked. Include the amount with the token, such as `0.1 AVAX`, or choose **Compare amount** later. The public RPC receives the hash. An omitted amount leaves the amount comparison open. |
 | I have no hash | **Recent activity** | The Avalanche Data API receives the address. Choose **Check this transfer** to check a candidate hash and asset. For outgoing transfers, reply with the expected recipient. Compare the recipient, contract and amount independently with the sender. |
 
+## Wallet health check
+
+Choose **Balances & transfers → Wallet health check** and provide a public address, or open the connected wallet menu and select **Wallet health check**. Connecting by itself starts no check. The Lab runs this read-only workflow locally, even when Grok is enabled.
+
+1. The Lab reads balances through Fuji RPC and samples activity through the Avalanche Data API in parallel. Each service receives the address. If it matches the connected account, the card also shows the MetaMask network at the start of the check. Reads always target Fuji.
+2. The card distinguishes zero test AVAX from unavailable data. A positive balance does not guarantee enough gas for a specific action. Compare the simulated fee before signing.
+3. If the index responds successfully and exactly one outgoing transaction occupies the newest outgoing block in the sample, the Lab checks its hash and sender against Fuji RPC. Incoming transactions are excluded. Incomplete index responses and ties leave selection to the user. **Recent activity** lets you choose a hash manually.
+4. Open **Snapshot details** for the full address, available token balances, block and index time. **Refresh health check** repeats the reads for that address. The sample may omit newer transactions. A confirmed receipt proves execution, not the intended outcome.
+
+For transfers, **Intent vs. reality** compares one observed movement with the expected asset, recipient and optional amount. With multiple movements, inspect **Transfer details**. The Lab never pools fields across different events to establish a match.
+
 ## Direct checks
 
 The server fixes the [Fuji C-Chain RPC](https://build.avax.network/docs/primary-network) at `https://api.avax-test.network/ext/bc/C/rpc` and checks chain ID 43113 before sending queries. The local API accepts JSON requests. See [interactive schemas](http://127.0.0.1:8010/docs) when running the Lab.
