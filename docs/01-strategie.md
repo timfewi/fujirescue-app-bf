@@ -38,4 +38,4 @@ Subjektive Einschätzung aus der Planung: 0 = kaum Überschneidung erwartet, 10 
 - **„Das kann ein Explorer.“** Bei bekanntem Hash ist er oft die schnellste Lösung. Unser Test beginnt ohne Hash. Der Explorer bleibt die unabhängige Kontrolle.
 - **„Wozu Grok?“** Wenn ein Formular immer dieselben Abfragen startet, ist das berechtigt. Grok muss aus einer unvollständigen Frage entscheiden, welche Information fehlt, und den nächsten Schritt nach dem Werkzeugergebnis ändern. Die Blockchain-Fakten entscheidet kein Sprachmodell.
 
-**Streichen, bevor die Demo leidet:** weitere Chains, Zahlungen, eigener Token, Wallet-Login, Mentoren-Dashboard, generischer Chat und Animation. Den größeren Support-Agenten erst nach dem [Pilot](06-pilot.md) planen.
+**Für die Wettbewerbsdemo streichen, bevor die Demo leidet:** weitere Chains, Zahlungen, eigener Token, Wallet-Login, Mentoren-Dashboard, generischer Chat und Animation. Der vollständige [Produktplan für das Lab](08-wallet-assistant/README.md) läuft getrennt. Der [Pilot](06-pilot.md) liefert Feedback für die Umsetzung.

@@ -6,6 +6,8 @@
 
 > “My message is on the wall, but the transaction link is missing. Do I need to sign again?”
 
+**Produktentwicklung im Lab:** Wir planen alle Funktionen des [MetaMask-Assistenten](08-wallet-assistant/README.md), einschließlich Guthabensuche, Transaktionsfreigabe und eigenem Testvertrag. Das [Backlog mit Zuständigkeiten und Abhängigkeiten](08-wallet-assistant/issues.md) dient zur Aufgabenverteilung. Die Kapitel 01–07 beschreiben den eigenständigen Wettbewerb.
+
 **Unsere Demo:** Zwei Transaktionen sind erfolgreich. Beide gehen an dasselbe Avalanche-Guestbook. Nur eine enthält den gesuchten Eintrag. Grok wählt je nach Frage die passende Prüfung. Die Person sieht, was belegt ist, und erfährt, was sie als Nächstes tun kann, ohne noch einmal zu signieren.
 
 ## Zuerst klären
@@ -27,5 +29,6 @@ Dieses Repository enthält laut [README](../README.md) bereits das **vor dem Wet
 | Was zeigen wir live? | [05 · Demo](05-demo.md) | 90 Sekunden auf Englisch, Gegenprobe, Ausfälle, Juryfragen |
 | Wie wird daraus ein Workshop? | [06 · Pilot](06-pilot.md) | Interviews, Kontakte, Test mit fünf Studierenden |
 | Welche Aussagen halten stand? | [07 · Quellen](07-quellen.md) | Regeln, Originalstellen, Beobachtungen und offene Annahmen |
+| Wer baut welche Produktfunktion? | [08 · Produktplan (EN)](08-wallet-assistant/README.md) | Vier Arbeitsbereiche, [Issues](08-wallet-assistant/issues.md) und Abnahmekriterien |
 
 **Fertig für die Jury** ist der Hauptfall erst, wenn eine außenstehende Person den richtigen Beleg findet, den falschen zurückweist und bei fehlenden Daten keine zweite Transaktion auslöst. Ein Video hilft bei einem Netzausfall, ersetzt aber keinen funktionsfähigen Prototyp.

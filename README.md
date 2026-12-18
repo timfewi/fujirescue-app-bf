@@ -2,6 +2,8 @@
 
 An English-language, read-only receipt finder for the Avalanche Fuji testnet and [Team1 guestbook](https://github.com/avalancheteam1/workshops/blob/main/workshops/guestbook/en/README.md). This standalone prototype was built before the December 18, 2026 competition and stays outside the submission. An optional MetaMask connection can fill the sender filter. The Lab never requests a signature or sends a transaction.
 
+**Product roadmap:** [MetaMask workshop assistant](docs/08-wallet-assistant/README.md) · [Feature backlog and dependencies](docs/08-wallet-assistant/issues.md) · [GitHub Issues](https://github.com/timfewi/avax-workhub-bf/issues). The team plans to build wallet diagnostics, funds discovery, guided transactions and first-contract deployment on Fuji. The instructions below describe the current read-only Lab.
+
 ## Run locally
 
 Install [Bun 1.4.5](https://bun.sh/), [uv](https://docs.astral.sh/uv/) and Python 3.11–3.14. On NixOS the launcher resolves uv from nixpkgs if needed and uses the system Python. Bun manages frontend packages, runs Vite and checks TypeScript. No separate JavaScript runtime is required.

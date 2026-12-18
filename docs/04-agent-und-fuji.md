@@ -2,6 +2,8 @@
 
 [Übersicht](README.md) · [Plan A nur nach Klärung](02-regeln.md) · [Technische Quellen](07-quellen.md)
 
+Dieses Kapitel gilt für den **Wettbewerbsagenten**. Die [Produktversion](08-wallet-assistant/README.md) ergänzt im Browser einen separaten Freigabeablauf über MetaMask. Grok und Server erhalten auch dort keine Signatur- oder Senderechte.
+
 **Aufgabe für die Demo:** Finde den Eintrag mit dem exakten öffentlichen Text `WIEN-17` im vereinbarten Workshop-Guestbook. `WIEN-71` ist ein anderer Eintrag, auch wenn ihn dieselbe Adresse an denselben Vertrag geschickt hat. Beide Texte sind Platzhalter, keine bereits verifizierten Testdaten.
 
 ## Warum der Link fehlen kann
