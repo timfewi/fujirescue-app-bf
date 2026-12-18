@@ -17,6 +17,10 @@ def setting(name: str) -> str:
     return os.getenv(name, "")
 
 
+def grok_key() -> str:
+    return setting("XAI_API_KEY").strip()
+
+
 class FetchTransport(httpx.AsyncBaseTransport):
     """Send the Lab's JSON requests through Workers Fetch, with the original timeout."""
 

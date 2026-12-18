@@ -17,7 +17,7 @@ async function request(path: string, data?: object) {
 assert.match(await (await request("/")).text(), /<div id="root">/);
 assert.deepEqual(await (await request("/api/health")).json(), { status: "ok" });
 const config = await (await request("/api/config")).json();
-assert.equal(config.grok, false, "Anonymous access must use local rules");
+assert.equal(typeof config.grok, "boolean");
 
 const response = await request("/api/investigate?stream=true", { mode: "demo", code: "ALP-42" });
 const frames = (await response.text())

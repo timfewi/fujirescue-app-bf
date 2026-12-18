@@ -40,6 +40,6 @@ def test_approval_is_required_per_call_and_fails_closed(monkeypatch):
         "max_output_tokens": 512,
     }
     for _ in range(3):
-        with pytest.raises(ValueError, match="Jury quota"):
+        with pytest.raises(ValueError, match="Grok quota"):
             asyncio.run(quota.model_limits())
     assert reserve.await_count == 4

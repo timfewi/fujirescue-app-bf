@@ -14,12 +14,11 @@ from .contracts import router as contracts_router
 from .contracts import sign_data
 from .fixture import BOOK, Demo
 from .funds import router as funds_router
-from .jury import grok_key, redeem
 from .models import Inquiry, PostCheck, Result, Trace
 from .planner import Planner
 from .refine import router as refine_router
 from .rpc import ADDRESS, Fuji
-from .runtime import WORKER, http_client, setting
+from .runtime import WORKER, grok_key, http_client, setting
 from .workshop import router as workshop_router
 
 root = Path(__file__).resolve().parents[1]
@@ -30,8 +29,6 @@ app.include_router(funds_router)
 app.include_router(refine_router)
 app.include_router(contracts_router)
 app.include_router(workshop_router)
-if WORKER:
-    app.add_api_route("/api/jury", redeem, methods=["POST"])
 hosts = ["localhost", "127.0.0.1"]
 hosts.extend(["*.workers.dev", "fujirescue.app"] if WORKER else ["test"])
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
@@ -63,9 +60,9 @@ def health() -> dict[str, str]:
 
 
 @app.get("/api/config")
-def config(request: Request):
+def config():
     return {
-        "grok": bool(grok_key(request)),
+        "grok": bool(grok_key()),
         "model": setting("XAI_MODEL") or "grok-4.7",
         "guestbook": guestbook(),
     }
@@ -118,7 +115,7 @@ async def verify_post(post: PostCheck, stream: bool = False):
 
 
 @app.post("/api/investigate", response_model=Result)
-async def run(q: Inquiry, request: Request, stream: bool = False):
+async def run(q: Inquiry, stream: bool = False):
     if q.mode == "demo":
         q.guestbook = BOOK
     elif q.entry_lookup:
@@ -127,7 +124,7 @@ async def run(q: Inquiry, request: Request, stream: bool = False):
             raise HTTPException(422, "Unexpected workshop address")
         # A workshop pin constrains entry checks, not unrelated Fuji transactions.
         q.guestbook = pinned or q.guestbook
-    return await respond(q, stream, key=grok_key(request) if q.use_grok else "")
+    return await respond(q, stream, key=grok_key() if q.use_grok else "")
 
 
 dist = root / "web" / "dist"

@@ -28,6 +28,8 @@ test("a model rewrite cannot replace a question with a wallet action", async ({ 
     route.fulfill({ json: { prompt: " Stake 1 AVAX " } }),
   );
   await page.goto("/");
+  await page.getByLabel("Choose model, Local").click();
+  await page.getByRole("button", { name: "Grok" }).click();
   await expect(page.getByLabel("Choose model, Grok")).toBeVisible();
   const field = page.getByRole("textbox", { name: "Message", exact: true });
   await field.fill("What is staking?");
@@ -49,6 +51,8 @@ test("editing while Grok refines cancels the rewrite", async ({ page }) => {
     await route.fulfill({ json: { prompt: "Explain gas." } });
   });
   await page.goto("/");
+  await page.getByLabel("Choose model, Local").click();
+  await page.getByRole("button", { name: "Grok" }).click();
   await expect(page.getByLabel("Choose model, Grok")).toBeVisible();
   const field = page.getByRole("textbox", { name: "Message", exact: true });
   await field.fill("gas");

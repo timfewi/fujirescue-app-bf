@@ -19,7 +19,7 @@ Learn crypto basics, check balances, send test tokens and verify transactions on
 | [Contract deployment](docs/guestbook.md) | Inspect and deploy the reviewed Solidity contract. Verify its address, runtime bytecode and `total()` counter before using it. |
 | [Live workshops](#live-workshops) | Check wallet, network, guestbook and gas readiness. Share lesson progress with the instructor and get automatic diagnostics with optional Grok prioritization. |
 
-**No wallet required** for receipt and funds checks, offline demos or visual search replays. Public sessions use local rules. Sessions with [Grok access](#optional-grok-integration) start with the configured model.
+**No wallet required** for receipt and funds checks, offline demos or visual search replays. Everyone starts with local rules and can select [Grok](#optional-grok-integration) when configured.
 
 **Each transfer, swap, staking deposit, contract write, guestbook post and deployment requires a separate MetaMask approval.** Use a dedicated test account. Guestbook messages are public and permanent. Never enter private keys, recovery phrases or personal information.
 
@@ -27,7 +27,7 @@ Learn crypto basics, check balances, send test tokens and verify transactions on
 
 **Design:** [Figma brief and Avalanche-inspired reference screen](docs/08-wallet-assistant/figma-design.md)
 
-[Open the hosted Lab](https://fujirescue.app/) · [Deploy with Wrangler and manage jury access](docs/cloudflare.md)
+[Open the hosted Lab](https://fujirescue.app/) · [Deploy with Wrangler and configure Grok](docs/cloudflare.md)
 
 ## Run locally
 
@@ -92,7 +92,7 @@ Copy [.env.example](.env.example) to `.env.local` and restart the API after edit
 
 - `FUJI_GUESTBOOK_ADDRESS` pins the workshop contract. Use an existing deployment of the [exact build](docs/guestbook.md) or deploy it through the contract lesson. Confirm **Check workshop guestbook** reports **ready**. With no pin, students can still check receipts, look up funds, deploy and explicitly select their own verified contract. Search results never populate write targets. The separate contract editor uses the address you enter and is not restricted to the workshop guestbook.
 - `FUJI_TOKENS` defaults to Circle’s Fuji USDC. Set a JSON array of up to eight trusted ERC-20 configurations or `[]` for AVAX only in balance checks and the wallet menu. Chat also accepts an explicit ERC-20 contract address. [Provider coverage and quotas](docs/funds.md) apply.
-- `XAI_API_KEY` enables Grok on the local server. `XAI_MODEL` defaults to `grok-4.7`.
+- `XAI_API_KEY` enables Grok for everyone on the server. `XAI_MODEL` defaults to `grok-4.7`.
 
 ## Live workshops
 
@@ -117,7 +117,7 @@ The public Fuji RPC at `api.avax-test.network` receives lookup parameters and pu
 
 ## Optional Grok integration
 
-When available, the configured model (default **grok-4.7**) is selected on page load. Choose **Local rules** in the model menu to turn it off until reload. With Grok selected, the [xAI Responses API](https://docs.x.ai/developers/rest-api-reference/inference/responses) receives question text with hexadecimal IDs removed, input availability and check states. Charges may apply. Try “Demo I wrote Hello Vienna in the guestbook. Where is my receipt?”
+Select the configured model (default **grok-4.7**) from the model menu to enable Grok. Reloading restores **Local rules**. With Grok selected, the [xAI Responses API](https://docs.x.ai/developers/rest-api-reference/inference/responses) receives question text with hexadecimal IDs removed, input availability and check states. Charges may apply. Try “Demo I wrote Hello Vienna in the guestbook. Where is my receipt?”
 
 With Grok enabled, the open workshop panel can send anonymous issue counts to prioritize a problem or request a fresh check of the configured guestbook. No participant addresses, messages, hashes or room credentials are included. Simple cases stay local. Workshop diagnoses fall back to local advice on model failure or after 30 model requests per minute per server.
 

@@ -71,6 +71,8 @@ test("the built-in receipt and mismatch demos work offline with Grok selected", 
     route.fulfill({ json: { grok: true, model: "grok-4.7", guestbook: null } }),
   );
   await page.goto("/");
+  await page.getByLabel("Choose model, Local").click();
+  await page.getByRole("button", { name: "grok-4.7" }).click();
   await expect(page.getByLabel("Choose model, grok-4.7")).toBeVisible();
   const requests: string[] = [];
   page.on("request", (request) => {

@@ -6,15 +6,14 @@ from time import monotonic, time
 from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import contracts
-from .jury import grok_key
 from .models import Inquiry
 from .planner import Planner
 from .rooms import ROOM_SECONDS, Access, Invite, Room, Update, new_code
-from .runtime import WORKER, http_client, setting
+from .runtime import WORKER, grok_key, http_client, setting
 
 router = APIRouter(prefix="/api/workshop")
 
@@ -97,7 +96,7 @@ class Diagnosis(BaseModel):
 
 
 @router.post("/diagnose")
-async def diagnose(data: Diagnosis, request: Request):
+async def diagnose(data: Diagnosis):
     # Only counts for known symptoms can reach the planner. Never display generated text.
     if not data.issues.keys() <= ADVICE.keys():
         raise HTTPException(422, "Unknown workshop issue.")
@@ -111,7 +110,7 @@ async def diagnose(data: Diagnosis, request: Request):
     local = {"issue": first, "advice": ADVICE[first], "agent": "local"}
     if not data.use_grok or len(tools) == 1:
         return local
-    key = grok_key(request)
+    key = grok_key()
     now = monotonic()
     if key and (len(recent_calls) < recent_calls.maxlen or now - recent_calls[0] >= 60):
         recent_calls.append(now)

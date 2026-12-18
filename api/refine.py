@@ -2,13 +2,12 @@ import re
 from collections import Counter
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from .jury import grok_key
 from .planner import RESPONSES_URL
 from .quota import model_limits
-from .runtime import http_client, setting
+from .runtime import grok_key, http_client, setting
 
 router = APIRouter()
 # Keep identifiers, quoted entries and amounts out of the model's rewrite.
@@ -41,8 +40,8 @@ class Draft(BaseModel):
 
 
 @router.post("/api/refine")
-async def refine(draft: Draft, request: Request):
-    key = grok_key(request)
+async def refine(draft: Draft):
+    key = grok_key()
     if not key:
         raise HTTPException(403, "Grok is unavailable.")
     values = LITERAL.findall(draft.prompt)

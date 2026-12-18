@@ -209,7 +209,7 @@ test("deployment preview expires on network change and rejection stops submissio
   expect((await calls(page)).filter((m) => m === "eth_sendTransaction")).toHaveLength(1);
 });
 
-test("available Grok is the default and switching to local preserves drafts", async ({ page }) => {
+test("Grok is opt-in and switching to local preserves drafts", async ({ page }) => {
   const requests: boolean[] = [];
   await page.route("**/api/config", (route) =>
     route.fulfill({
@@ -226,7 +226,9 @@ test("available Grok is the default and switching to local preserves drafts", as
   });
   await page.goto("/");
   const menu = page.locator(".model-menu summary");
-  await expect(menu).toHaveText("grok-4.7");
+  await expect(menu).toHaveText("Local");
+  await menu.click();
+  await page.getByRole("button", { name: "grok-4.7" }).click();
   await ask(page, "What is a DEX?", /Test response/);
   const input = page.locator("textarea");
   await input.fill("How do I swap tokens?");
@@ -239,10 +241,8 @@ test("available Grok is the default and switching to local preserves drafts", as
   await page.getByRole("button", { name: "grok-4.7" }).click();
   await ask(page, "How do I send tokens?", /Test response/);
   expect(requests).toEqual([true, false, true]);
-  await menu.click();
-  await page.getByRole("button", { name: "Local rules" }).click();
   await page.reload();
-  await expect(menu).toHaveText("grok-4.7");
+  await expect(menu).toHaveText("Local");
 });
 
 test("mobile composer and missing wallet work with Grok disabled", async ({ page }) => {

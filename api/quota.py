@@ -22,7 +22,7 @@ async def model_limits() -> dict:
         allowed = await env.WORKSHOPS.getByName("lab").reserve_call()
     except Exception as exc:
         # A failed reservation must follow the same local fallback as a rejected call.
-        raise ValueError("Jury quota unavailable") from exc
+        raise ValueError("Grok quota unavailable") from exc
     if allowed is not True:
-        raise ValueError("Jury quota exhausted")
+        raise ValueError("Grok quota exhausted")
     return {"reasoning": {"effort": "low"}, "max_output_tokens": 512}
