@@ -2,6 +2,7 @@
 
 import asyncio
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from eth_abi import decode, encode
@@ -59,18 +60,29 @@ def entry(log: dict, book: str) -> Entry | None:
 
 
 class Inspector:
-    def __init__(self, reader: Reader, query: Inquiry, *, reviewed_data: str | None = None):
+    def __init__(
+        self,
+        reader: Reader,
+        query: Inquiry,
+        *,
+        reviewed_data: str | None = None,
+        on_step: Callable[[Trace], None] | None = None,
+    ):
         self.reader = reader
         self.query = query
         self.reviewed_data = reviewed_data
         self.book = (query.guestbook or "").lower()
         self.signer = (query.signer or "").lower()
         self.trace: list[Trace] = []
+        self.on_step = on_step
         self.ready = False
         self.path: SearchPath | None = None
 
     def record(self, action, status="ok", detail=""):
-        self.trace.append(Trace(action=action, status=status, detail=str(detail)))
+        step = Trace(action=action, status=status, detail=str(detail))
+        self.trace.append(step)
+        if self.on_step:
+            self.on_step(step)
 
     async def perform(self, action: str) -> Result:
         try:

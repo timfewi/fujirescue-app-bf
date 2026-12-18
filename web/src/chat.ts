@@ -1,9 +1,9 @@
-import { examples, messages, type Result } from "./data";
-import type { Discovery, Token } from "./Funds";
+import { examples, messages, type Result, type Step } from "./data";
+import type { Discovery, FundsResult, Token } from "./Funds";
 import { numberText } from "./playback";
 
 export type Agent = "auto" | "receipt" | "funds" | "post" | "deploy";
-export type Task = Agent | "transfer" | "discover";
+export type Task = Agent | "transfer" | "discover" | "health";
 export type Query = {
   task: Task;
   question?: string;
@@ -50,8 +50,56 @@ export type Answer = {
   next?: Detail;
   result?: Result;
   discovery?: Discovery;
+  health?: Health;
   failed?: boolean;
 };
+
+export type Health = {
+  chain?: number;
+  balance?: Extract<FundsResult, { kind: "balance" }>;
+  sample?: Discovery;
+  latest?: Query;
+  receipt?: Result;
+  steps: Step[];
+};
+
+export type Memory = { address?: string; check?: Query };
+
+// Keep only explicit lookup targets. Never infer a user's wallet from a receipt.
+export function remember(answer: Answer, prior?: Memory): Memory {
+  const { query, result, discovery, health } = answer;
+  if (answer.topic || result?.guidance) return prior ?? {};
+  if (answer.next === "address") return { address: prior?.address };
+  if (health) return { address: query.address, check: health.latest };
+  if (discovery) return { address: discovery.address, check: latestSent(discovery) };
+  if (result?.funds?.kind === "balance") return { address: result.funds.address };
+  if (result && (query.task === "receipt" || query.task === "transfer")) {
+    const tx_hash = query.tx_hash ?? result?.receipt?.tx_hash;
+    if (tx_hash && !answer.next && !result?.original_state)
+      return {
+        address: query.mode !== "demo" && query.signer === prior?.address ? prior?.address : undefined,
+        check: { ...query, tx_hash },
+      };
+  }
+  return {};
+}
+
+export function latestSent(data: Discovery): Query | undefined {
+  if (data.state !== "ok") return;
+  const sent = data.transactions.filter(
+    (tx) => tx.sender.toLowerCase() === data.address.toLowerCase(),
+  );
+  const block = Math.max(...sent.map((tx) => tx.block));
+  const latest = sent.filter((tx) => tx.block === block);
+  if (latest.length === 1)
+    return { task: "receipt", tx_hash: latest[0].tx_hash, signer: data.address };
+}
+
+export function withAddress(query: Query, address: string): Query {
+  if (query.task === "discover" && /\b(from|sent by|last|latest|most recent)\b/i.test(query.question ?? ""))
+    return { ...query, address, signer: address };
+  return { ...query, address };
+}
 
 export const basics = {
   guestbook: "A guestbook is a public message board on Fuji. You can practice posting a short note like “Hello Fuji!” and check that it arrived. Anyone can see your message, wallet address and posting time. You can’t edit or delete an entry, so leave out personal details.",
@@ -82,7 +130,7 @@ function definition(text: string) {
 }
 
 export const agentFor = (task: Task): Agent =>
-  task === "discover" || task === "transfer" ? "funds" : task;
+  task === "discover" || task === "transfer" || task === "health" ? "funds" : task;
 
 export function isEntryLookup(query: Query) {
   return (
@@ -121,6 +169,9 @@ const quoted = /["“]([^"”]+)["”]/u;
 // Classify instructions independently of the selected agent and the last prompt.
 // No task means this can be a detail, e.g. "here's the hash" or "0.1 AVAX".
 function instruction(text: string, tx?: string, addr?: string): Task | undefined {
+  if (!tx && /\b(wallet health|health check)\b/i.test(text))
+    return "health";
+  if (!tx && /\b(last|latest|most recent) (transaction|tx)\b/i.test(text)) return "discover";
   const entry = /\b(guestbook|entries|entry)\b/i.test(text);
   const receipt = /\b(receipts?|transactions?(?! (?:hash|id)\b)|txs?)\b/i.test(text);
   const past =
@@ -138,6 +189,12 @@ function instruction(text: string, tx?: string, addr?: string): Task | undefined
   )
     return "discover";
   if (!entry && transfer && !receipt && (past || tx || lookup)) return "transfer";
+  // Keep contract questions out of the selected topic's default address/hash lookup.
+  if (!entry && !transfer && /\b(contract|contarct)s?\b/i.test(text)) {
+    if (tx || (past && !addr)) return "receipt";
+    if (/\b(interact(?:ing|ions?)?|calls?|calling|invoke|execute|problems?|issues?|errors?|troubleshoot|debug)\b/i.test(text))
+      return "auto";
+  }
   if (past || ((tx || lookup) && (receipt || entry))) return "receipt";
   if (/\bbalances?\b/i.test(text) || /\bhow much (gas|avax|money)\b/i.test(text)) return "funds";
   if (entry && /\b(create|deploy|set up)\b/i.test(text)) return "deploy";
@@ -181,12 +238,26 @@ export function parseMessage(
   agent: Agent,
   tokens: Token[],
   previous?: Answer,
+  memory?: Memory,
 ): Query | Answer {
   const text = message.trim();
   const demo = /^demo\b/i.test(text) && previous?.next !== "code";
   const pending = previous?.next && !demo ? previous : undefined;
   // A requested literal is never interpreted as an instruction or identifier.
   if (pending?.next === "code") return { ...pending.query, code: message };
+  if (!pending && !demo) {
+    const follow = text.replace(/[?.!]+$/, "").trim();
+    const check = memory?.check;
+    if (/^(?:did (?:it|that|the transaction) (?:actually )?(?:work|succeed|go through)|check (?:it |that )?again|recheck(?: it)?|what happened to (?:it|that))$/i.test(follow))
+      return check ?? ask({ task: "receipt" }, "lookup");
+    if (check?.task === "receipt" && !check.reviewed &&
+        /^(?:verify|check|compare) (?:my |the |that )?(?:guestbook (?:entry|message)|message)$/i.test(follow))
+      return ask({ ...check, question: undefined }, "code");
+    if (memory?.address && /^(?:check |show )?(?:the )?balance (?:of|for) (?:that|this|the same) (?:address|wallet|account)$/i.test(follow))
+      return { task: "funds", address: memory.address };
+    if (memory?.address && /^(?:show )?(?:recent )?activity for (?:that|this|the same) (?:address|wallet|account)$/i.test(follow))
+      return { task: "discover", address: memory.address };
+  }
   if (!demo) {
     const answer = definition(text);
     if (answer) return pending ? { ...answer, query: pending.query, next: pending.next } : answer;
@@ -231,7 +302,7 @@ export function parseMessage(
   const missingId = /https?:\/\//i.test(text) && !tx && !addr;
   const detailReply =
     pending &&
-    ((tx && pending.query.task !== "funds" && pending.query.task !== "discover") ||
+    ((tx && !["funds", "discover", "health"].includes(pending.query.task)) ||
       addr ||
       code ||
       invalidId ||
@@ -257,7 +328,7 @@ export function parseMessage(
       "I couldn’t find a transaction in that link. Paste the transaction ID from your wallet’s activity.",
     );
   const fallback = tx
-    ? agent === "funds" && !pending
+    ? agent === "funds" && !pending && previous?.topic !== "contract"
       ? "transfer"
       : "receipt"
     : addr
@@ -301,11 +372,9 @@ export function parseMessage(
     if (value) q.amount = value;
     if (detail === "amount" && !value) return problem(prompts.amount);
     return transferQuery(q);
-  } else if (q.task === "funds" || q.task === "discover") {
+  } else if (q.task === "funds" || q.task === "discover" || q.task === "health") {
     if (addresses.length > 1) return problem("Please send one public wallet address at a time.");
-    if (addr) q.address = addr;
-    if (q.task === "discover" && /\b(from|sent by)\b/i.test(q.question ?? question))
-      q.signer = q.address;
+    if (addr) return withAddress(q, addr);
     if (!q.address) return ask(q, "address");
   }
   return q;
@@ -313,7 +382,13 @@ export function parseMessage(
 
 export function answerFor(query: Query, result: Result): Answer {
   const { state, funds, intent, receipt } = result;
-  if (result.guidance) return { query: { task: "auto" }, result, text: result.guidance };
+  if (result.guidance)
+    return {
+      query: { task: "auto" },
+      topic: result.next_step === "guide_contract" ? "contract" : undefined,
+      result,
+      text: result.guidance,
+    };
   if (state === "needs_activity") return ask({ task: "discover" }, "address");
   if (intent)
     return {
@@ -334,7 +409,7 @@ export function answerFor(query: Query, result: Result): Answer {
     return {
       query: { task: "auto" },
       result,
-      text: "I can check Fuji balances, receipts and recent activity, track a transfer, or explain wallets, fees and swaps. Choose an option below or ask “What’s a wallet?”",
+      text: "I can check Fuji balances, receipts and recent activity, track a transfer, or guide you through a guestbook smart contract interaction. Choose an option below or ask “What’s a wallet?”",
     };
   if (query.mode === "demo" && (state === "needs_address" || state === "needs_transfer"))
     return {
@@ -384,8 +459,11 @@ export async function investigate(
   query: Query,
   grok: boolean,
   signal: AbortSignal,
+  onStep?: (step: Step) => void,
+  chain?: number,
 ): Promise<Answer> {
   const { task, reviewed, ...fields } = query;
+  if (task === "health") return checkHealth(query, signal, onStep, chain);
   const discover = task === "discover";
   const route = discover ? "discover" : reviewed ? "verify-post" : "investigate";
   const body = discover
@@ -402,7 +480,8 @@ export async function investigate(
                 : fields.question,
           use_grok: grok && !!fields.question,
         };
-  const response = await fetch("/api/" + route, {
+  const streaming = !discover && onStep && typeof TextDecoderStream !== "undefined";
+  const response = await fetch("/api/" + route + (streaming ? "?stream=true" : ""), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     signal,
@@ -414,6 +493,8 @@ export async function investigate(
       text: "I couldn’t check those details. Please check the address, message or amount and try again.",
     };
   if (!response.ok) throw Error();
+  if (streaming && response.headers.get("content-type")?.includes("application/x-ndjson"))
+    return answerFor(query, await readInvestigation(response, onStep));
   const data = await response.json();
   if (discover)
     return {
@@ -423,5 +504,69 @@ export async function investigate(
         ? "Here are recent transactions sent by this address. Choose a hash to check its receipt."
         : "Here’s the recent activity search. Check a receipt or transfer to confirm it.",
     };
+  data.trace.forEach((step: Step) => onStep?.(step));
   return answerFor(query, data);
+}
+
+export async function readInvestigation(response: Response, onStep: (step: Step) => void) {
+  if (!response.body) throw Error("Missing investigation");
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) throw Error("Investigation interrupted");
+      const lines = (buffer + value).split("\n");
+      buffer = lines.pop()!;
+      for (const line of lines) {
+        const event: { step?: Step; result?: Result } = JSON.parse(line);
+        if (event.result) return event.result;
+        if (event.step) onStep(event.step);
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+async function checkHealth(
+  query: Query,
+  signal: AbortSignal,
+  onStep?: (step: Step) => void,
+  chain?: number,
+): Promise<Answer> {
+  const { address } = query;
+  if (!address) return ask(query, "address");
+  const health: Health = { chain, steps: [] };
+  function record(step: Step) {
+    health.steps.push(step);
+    onStep?.(step);
+  }
+  const [balances, activity] = await Promise.allSettled([
+    investigate({ task: "funds", address }, false, signal, record),
+    investigate({ task: "discover", address }, false, signal),
+  ]);
+  if (signal.aborted) throw Error("Stopped");
+  const funds = balances.status === "fulfilled" && balances.value.result?.funds;
+  if (funds && funds.kind === "balance") health.balance = funds;
+  else record({ action: "balances_unavailable", status: "warning", detail: "" });
+  if (activity.status === "fulfilled") health.sample = activity.value.discovery;
+  const sample = health.sample;
+  record({
+    action: "activity",
+    status: sample?.state === "ok" ? "ok" : "warning",
+    detail: sample ? `${sample.pages} pages · ${sample.state}` : "Unavailable",
+  });
+  health.latest = sample && latestSent(sample);
+  if (health.latest) {
+    record({ action: "latest", status: "info", detail: "" });
+    try {
+      health.receipt = (await investigate(health.latest, false, signal, record)).result;
+    } catch {
+      if (signal.aborted) throw Error("Stopped");
+    }
+    if (!health.receipt)
+      record({ action: "receipt_unavailable", status: "warning", detail: "" });
+  }
+  return { query, health, text: "" };
 }

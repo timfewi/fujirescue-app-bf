@@ -10,6 +10,12 @@ Start a chat with **Check a transaction** to check an existing attempt or **Bala
 
 You can also leave **All topics** on and ask a question. Try “Check my balance” and reply with a public wallet address, or “My first transaction” to review a suggested tutorial. The assistant works locally without an API key. [Opting in to Grok](../../README.md#optional-grok-integration) enables model routing with a maximum of three tool calls per question. A model outage falls back to local rules. Neither mode can sign for you.
 
+## Quick Lab walkthrough
+
+1. **Try a demo without a wallet → Try a wrong message.** Ask the learner which transaction proves `ALP-42`. Both executed successfully. The **Intent vs. reality** cards show which one recorded the assigned message.
+2. Expand **Investigation** to inspect the recorded steps. Ask **“Did it actually work?”** to recheck the same simulated receipt. [More follow-ups](../receipt-lookup.md#follow-up-in-the-same-chat).
+3. For a live, read-only exercise, choose **Balances & transfers → Wallet health check**. Explain [which services receive the public address](../funds.md#wallet-health-check). Compare the gas balance with a later simulation and inspect the newest outgoing receipt if available.
+
 ## What belongs in the competition?
 
 The [event rules](https://hub.team1.network/events/grok-build-hackathon-vienna-3o0w) accept testnet projects and require a working prototype, meaningful Avalanche integration, an agentic workflow and core development during the event. **Read-only is our [design decision](../04-agent-and-fuji.md)**. Neither competition plan needs a wallet connection, a network switch or a signature.

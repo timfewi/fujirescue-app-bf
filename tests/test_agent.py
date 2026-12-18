@@ -6,8 +6,8 @@ import pytest
 
 from api.agent import RESPONSES_URL, Planner, investigate
 from api.fixture import BOOK, CASES, Demo
-from api.main import app
-from api.models import Inquiry
+from api.main import app, stream_check
+from api.models import Inquiry, Trace
 from api.rpc import Fuji, RateLimited
 
 TX, WRONG, *_ = CASES
@@ -75,6 +75,46 @@ def test_clarify():
 def test_failed_summary_keeps_proof():
     result, _ = agent_case(["inspect_receipt", 500], tx_hash=TX, code="ALP-42")
     assert result.agent == "fallback" and result.receipt.signed
+
+
+def test_stream_matches_json_and_keeps_mismatch_separate_from_execution():
+    async def run():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            query = {"mode": "demo", "tx_hash": "0x" + "66" * 32, "code": "ALP-42"}
+            expected = (await client.post("/api/investigate", json=query)).json()
+            response = await client.post("/api/investigate?stream=true", json=query)
+            assert response.headers["content-type"] == "application/x-ndjson"
+            assert response.headers["cache-control"] == "no-store"
+            events = [json.loads(line) for line in response.text.splitlines()]
+            assert events[:-1] == [{"step": item} for item in expected["trace"]]
+            assert events[-1] == {"result": expected}
+            assert expected["state"] == "wrong_code" and expected["receipt"]["success"]
+            invalid = await client.post("/api/investigate?stream=true", json={"tx_hash": "bad"})
+            assert invalid.status_code == 422
+
+    asyncio.run(run())
+
+
+def test_closing_progress_stream_stops_unfinished_lookup():
+    async def run():
+        stopped = asyncio.Event()
+
+        async def check(record):
+            record(Trace(action="network", detail="43113"))
+            try:
+                await asyncio.Event().wait()
+            finally:
+                stopped.set()
+
+        stream = stream_check(check)
+        first = await asyncio.wait_for(anext(stream), timeout=1)
+        assert json.loads(first)["step"]["action"] == "network"
+        await stream.aclose()
+        assert stopped.is_set()
+
+    asyncio.run(run())
 
 
 def test_api_is_local_and_no_credentials_in_config(monkeypatch):

@@ -153,6 +153,33 @@ def test_only_offer_tutorial_for_new_task():
 
 
 @pytest.mark.parametrize(
+    "question",
+    [
+        "could you initiate a smart contarct interaction?",
+        "How can I interact with a smart contract on Fuji?",
+        f"Call contract {OTHER}",
+    ],
+)
+def test_contract_interaction_explains_supported_choices(question):
+    result, _ = ask("", consent=False, question=question)
+    assert result.next_step == "guide_contract" and "guestbook" in result.guidance
+    assert not result.intent and not result.funds and not result.receipt
+
+
+def test_contract_problems_check_existing_calls_before_offering_lessons():
+    for question in [
+        "My contract interaction reverted",
+        "Problem deploying a smart contract",
+        "Did my contract call work?",
+        "Check my contract interaction",
+    ]:
+        result, _ = ask("first_contract", question=question)
+        assert result.next_step == "ask_hash" and not result.intent
+    result, _ = ask("", consent=False, question=f"Check this contract interaction {TX}")
+    assert result.receipt.tx_hash == TX and not result.intent
+
+
+@pytest.mark.parametrize(
     "question, topic",
     [
         ("can you initatte a token transfer on a well avax dex", "guide_swap"),

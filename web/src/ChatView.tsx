@@ -24,8 +24,13 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { agentFor, ask, explain, isEntryLookup, transferQuery, type Agent, type Answer, type Query } from "./chat";
+import {
+  agentFor, ask, demoQuery, explain, isEntryLookup, latestSent, transferQuery, withAddress,
+  type Agent, type Answer, type Memory, type Query,
+} from "./chat";
+import type { Step } from "./data";
 import { FundsReport, Indexed, type Token } from "./Funds";
+import { IntentComparison, Investigation, Steps, WalletHealth } from "./Investigation";
 import { compact } from "./playback";
 
 export const agents = {
@@ -72,7 +77,7 @@ const groups = [
 ] as const;
 
 export type Turn = { message: string; answer: Answer };
-export type Thread = { id: number; turns: Turn[]; agent: Agent; followUp?: Answer };
+export type Thread = { id: number; turns: Turn[]; agent: Agent; followUp?: Answer; memory?: Memory };
 export type Send = (message: string, input: Query | Answer) => void;
 
 export function Badge({ agent }: { agent: Agent }) {
@@ -166,6 +171,7 @@ export function Sidebar({
 const receipt = ["Check a transaction", ReceiptText, ask({ task: "receipt" }, "lookup")] as const;
 const entry = ["Find my guestbook entry", BookOpen, ask({ task: "receipt" }, "code")] as const;
 const balance = ["Check my balance", Wallet, ask({ task: "funds" }, "address")] as const;
+const healthCheck = ["Wallet health check", ShieldCheck, ask({ task: "health" }, "address")] as const;
 const transfer = ["Track a transfer", ArrowRightLeft, ask({ task: "transfer" }, "hash")] as const;
 const guestbook = ["What’s a guestbook?", BookOpen, explain("guestbook")] as const;
 const write = ["How to post a message", PenLine, { task: "post" }] as const;
@@ -182,7 +188,7 @@ type Suggestion = readonly [string, LucideIcon, Query | Answer];
 const starters: Record<Agent, Suggestion[]> = {
   auto: [receipt, balance, transfer, basics, guestbook],
   receipt: [receipt, ["Recent transactions", History, ask({ task: "discover" }, "address")], entry],
-  funds: [balance, transfer, ["Recent activity", History, ask({ task: "discover" }, "address")]],
+  funds: [healthCheck, balance, transfer, ["Recent activity", History, ask({ task: "discover" }, "address")]],
   post: [write, entry],
   deploy: [create, guestbook],
 };
@@ -355,6 +361,7 @@ export function Reply({
   lesson,
   tokens,
   account,
+  remembered,
   latest,
   demo,
   noGuestbook,
@@ -366,16 +373,19 @@ export function Reply({
   lesson: (mode: "post" | "deploy") => void;
   tokens: Token[];
   account?: string;
+  remembered?: string;
   latest: boolean;
   demo: () => void;
   noGuestbook: boolean;
 }) {
-  const { query, text, next, result, discovery, failed } = answer;
+  const { query, text, next, result, discovery, failed, health } = answer;
   const agent = agentFor(query.task);
   const funds = result?.funds;
   const intent = result?.intent;
-  const needsGuestbook = noGuestbook && (answer.topic === "guestbook" || intent?.lesson === "post");
-  const receipt =
+  const contractGuide = answer.topic === "contract";
+  const needsGuestbook =
+    noGuestbook && (contractGuide || answer.topic === "guestbook" || intent?.lesson === "post");
+  const showReceipt =
     result &&
     !intent &&
     !funds &&
@@ -384,6 +394,9 @@ export function Reply({
     ) &&
     (result.state !== "needs_contract" || result.receipt);
   const possibleAccount = next && ["recipient", "address", "signer"].includes(next);
+  const newest = health?.latest ?? (discovery && latestSent(discovery));
+  const newestHash = newest?.tx_hash;
+  const healthAddress = health && query.address;
   return (
     <article className="reply">
       <Badge agent={agent} />
@@ -403,7 +416,32 @@ export function Reply({
         {next === "address" && query.task === "discover" && (
           <p className="hint">This shares the address with the Avalanche Data API.</p>
         )}
+        {next === "address" && query.task === "health" && (
+          <p className="hint">
+            This shares the address with Fuji RPC and the Avalanche Data API to check balances,
+            activity and the newest sent transaction in the sample.
+          </p>
+        )}
+        {health && query.address && (
+          <>
+            <WalletHealth health={health} address={query.address} />
+            <Investigation steps={health.steps} agent="local" />
+          </>
+        )}
+        {result && (showReceipt || funds) && (
+          <>
+            <IntentComparison result={result} />
+            <Investigation steps={result.trace} agent={result.agent} />
+          </>
+        )}
         {funds && <FundsReport result={funds} />}
+        {newest && newestHash && (
+          <div className="chips">
+            <button onClick={() => send("Check newest sent receipt · " + compact(newestHash), newest)}>
+              <ReceiptText size={15} /> Check newest sent receipt · {compact(newestHash)}
+            </button>
+          </div>
+        )}
         {discovery && (
           <Indexed
             data={discovery}
@@ -429,6 +467,16 @@ export function Reply({
         )}
         {result?.state === "needs_topic" && <Starters agent="auto" send={send} demo={demo} />}
         <div className="chips">
+          {healthAddress && (
+            <>
+              <button onClick={() => send("Refresh wallet health · " + compact(healthAddress), query)}>
+                Refresh health check
+              </button>
+              <button onClick={() => send("Recent activity", { task: "discover", address: query.address })}>
+                Recent activity
+              </button>
+            </>
+          )}
           {(answer.topic || needsGuestbook) && (
             <button onClick={demo}>
               <CirclePlay size={16} /> Try a demo
@@ -441,7 +489,13 @@ export function Reply({
             </>
           )}
           {needsGuestbook && intent && <SuggestionButton item={create} send={send} />}
-          {result?.guidance && (
+          {contractGuide ? (
+            <>
+              {!noGuestbook && <SuggestionButton item={write} send={send} />}
+              <SuggestionButton item={create} send={send} />
+              <SuggestionButton item={receipt} send={send} />
+            </>
+          ) : result?.guidance && (
             <>
               {Object.entries(guideQuestions).map(
                 ([topic, question]) =>
@@ -469,8 +523,13 @@ export function Reply({
               <ArrowRight size={15} />
             </button>
           )}
-          {receipt && (
+          {showReceipt && (
             <>
+              {query.mode === "demo" && result.state === "verified" && result.expected_message === "ALP-42" && (
+                <button onClick={() => send("Demo · Compare a successful transaction with the wrong message", demoQuery(5))}>
+                  <ArrowRightLeft size={15} /> Try a wrong message
+                </button>
+              )}
               <button onClick={report}>
                 <ReceiptText size={15} />
                 View report
@@ -481,12 +540,11 @@ export function Reply({
                   Replay check
                 </button>
               )}
-              {result.state === "confirmed" &&
-                /\b(guestbook|entry)\b/i.test(query.question ?? "") && (
-                  <button onClick={() => send("Verify guestbook entry", ask(query, "guestbook"))}>
-                    Verify guestbook entry
-                  </button>
-                )}
+              {result.state === "confirmed" && (
+                <button onClick={() => send("Verify guestbook entry", ask(query, "code"))}>
+                  Verify guestbook entry
+                </button>
+              )}
               {!query.signer && !query.reviewed && !next && result.receipt && (
                 <button onClick={() => send("Check the sender", ask(query, "signer"))}>
                   Check sender
@@ -516,11 +574,18 @@ export function Reply({
                       "Use " + account,
                       next === "recipient"
                         ? transferQuery({ ...query, address: account })
-                        : { ...query, [next === "signer" ? "signer" : "address"]: account },
+                        : next === "signer"
+                          ? { ...query, signer: account }
+                          : withAddress(query, account),
                     )
                   }
                 >
                   Use connected account · {compact(account)}
+                </button>
+              )}
+              {next === "address" && remembered && remembered.toLowerCase() !== account?.toLowerCase() && (
+                <button onClick={() => send("Use " + remembered, withAddress(query, remembered))}>
+                  Use last address · {compact(remembered)}
                 </button>
               )}
               {next === "asset" &&
@@ -535,9 +600,10 @@ export function Reply({
                 ))}
               {funds?.kind === "balance" && (
                 <button
-                  onClick={() => send("Find recent activity", ask({ task: "discover" }, "address"))}
+                  title="Share this address with the Avalanche Data API"
+                  onClick={() => send("Recent activity · " + compact(funds.address), { task: "discover", address: funds.address })}
                 >
-                  Recent activity
+                  Recent activity · {compact(funds.address)}
                 </button>
               )}
               {funds?.kind === "transfer" && (
@@ -562,14 +628,17 @@ export function Reply({
   );
 }
 
-export function Pending({ message }: { message: string }) {
+export function Pending({ message, steps }: { message: string; steps: Step[] }) {
   return (
     <>
       <p className="user-message">{message}</p>
-      <p className="pending" role="status">
-        <LoaderCircle size={16} className="animate-spin" />
-        Checking…
-      </p>
+      <div className="trace live-check" role="status">
+        <p className="pending">
+          <LoaderCircle size={16} className="animate-spin" />
+          Investigating…
+        </p>
+        <Steps steps={steps} />
+      </div>
     </>
   );
 }

@@ -1,0 +1,139 @@
+.intent-card,
+.reply .trace,
+.live-check {
+  --pass: light-dark(#087354, #69d6af);
+  margin: 12px 0;
+  font-size: 13px;
+}
+.intent-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.case-heading,
+.case-status,
+.case-status span,
+.health-card dl > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.case-heading,
+.health-card dl > div {
+  justify-content: space-between;
+}
+.case-heading {
+  padding: 14px 16px 8px;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+.case-heading small,
+.health-card details {
+  font-size: 12px;
+  color: var(--muted);
+}
+.case-status {
+  padding: 0 16px 14px;
+}
+.case-status span {
+  border-radius: 7px;
+  background: var(--field);
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.intent-card [data-check="true"],
+.trace li[data-status="ok"] svg {
+  color: var(--pass, light-dark(#087354, #69d6af));
+}
+.intent-card [data-check="false"],
+.trace li:is([data-status="warning"], [data-status="error"]) svg {
+  color: var(--accent);
+}
+.case-status span[data-check] {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.intent-card table {
+  table-layout: fixed;
+  width: 100%;
+  text-align: left;
+  font-size: 12px;
+}
+.intent-card th,
+.intent-card td {
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.intent-card th {
+  font-weight: 550;
+}
+.intent-card th:first-child {
+  width: 22%;
+  padding-left: 16px;
+}
+.intent-card thead th {
+  background: var(--field);
+  padding-block: 6px;
+  color: var(--muted);
+}
+.intent-card td bdi {
+  white-space: pre-wrap;
+  font-family: var(--mono);
+}
+.intent-card td small {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+}
+.intent-card td[data-check="false"] {
+  background: var(--accent-soft);
+}
+.health-card dl,
+.health-card details,
+.health-card p {
+  padding: 10px 16px;
+}
+.health-card dl > div {
+  padding: 4px 0;
+}
+.health-card p {
+  background: var(--field);
+}
+.health-card a {
+  text-decoration: underline;
+}
+.health-card code {
+  user-select: all;
+}
+.reply .trace,
+.trace.live-check {
+  border: 0;
+  padding: 0;
+}
+.trace summary {
+  cursor: pointer;
+}
+.trace[open] summary svg {
+  transform: rotate(180deg);
+}
+.trace li span {
+  text-align: right;
+}
+.trace.live-check {
+  max-width: 460px;
+}
+@media (max-width: 520px) {
+  .intent-card th,
+  .intent-card td,
+  .intent-card th:first-child {
+    padding: 8px 6px;
+    font-size: 11px;
+  }
+  .intent-card th:first-child {
+    width: 26%;
+  }
+}

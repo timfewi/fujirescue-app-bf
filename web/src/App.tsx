@@ -17,12 +17,13 @@ import {
   investigate,
   isEntryLookup,
   parseMessage,
+  remember,
   replyLabels,
   type Agent,
   type Answer,
   type Query,
 } from "./chat";
-import { examples, type Config } from "./data";
+import { examples, type Config, type Step } from "./data";
 import type { Token } from "./Funds";
 import { Lesson } from "./Lesson";
 import type { RequestInput } from "./LessonReceipt";
@@ -87,6 +88,7 @@ export function App() {
   const [current, setCurrent] = useState(blank);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState("");
+  const [steps, setSteps] = useState<Step[]>([]);
   const [error, setError] = useState("");
   const [panel, setPanel] = useState<Panel>();
   const [selected, setSelected] = useState<Answer>();
@@ -129,7 +131,7 @@ export function App() {
     else if (!pending)
       list.querySelector(".reply:last-of-type")?.scrollIntoView({ block: "nearest" });
     else list.scrollTop = list.scrollHeight;
-  }, [turns, pending, lesson]);
+  }, [turns, pending, steps, lesson]);
   useEffect(() => {
     function keyboard(e: KeyboardEvent) {
       if (dialog.current?.open) return;
@@ -178,7 +180,7 @@ export function App() {
     select({ ...blank, agent });
   }
   function changeContext(id: Agent) {
-    const next = { ...current, agent: id, followUp: undefined };
+    const next = { ...current, agent: id, followUp: undefined, memory: undefined };
     setCurrent(next);
     setThreads((list) => list.map((t) => (t.id === next.id ? next : t)));
   }
@@ -194,6 +196,7 @@ export function App() {
       ...current,
       id: current.id || ++counter.current,
       followUp: answer,
+      memory: remember(answer, current.memory),
       turns: [...turns, { message, answer }],
     };
     setThreads((list) => [next, ...list.filter((t) => t.id !== next.id)]);
@@ -216,9 +219,18 @@ export function App() {
     }
     const controller = new AbortController();
     request.current = controller;
+    setSteps([]);
     setPending(message);
     try {
-      const answer = await investigate(value, grok, controller.signal);
+      const answer = await investigate(
+        value,
+        grok,
+        controller.signal,
+        (step) => {
+          if (!controller.signal.aborted) setSteps((list) => [...list, step]);
+        },
+        value.address?.toLowerCase() === wallet.account?.toLowerCase() ? wallet.chain : undefined,
+      );
       if (!controller.signal.aborted) append(message, answer);
     } catch {
       if (!controller.signal.aborted)
@@ -257,7 +269,7 @@ export function App() {
       return;
     }
     if (draft.length > 400) return setError("Please keep your question under 400 characters.");
-    void send(draft, parseMessage(draft, agent, tokens, followUp));
+    void send(draft, parseMessage(draft, agent, tokens, followUp, current.memory));
   }
   function example(index = 1) {
     const [name, input] = examples()[index];
@@ -335,6 +347,7 @@ export function App() {
                     send={send}
                     lesson={openLesson}
                     account={wallet.account}
+                    remembered={current.memory?.address}
                     tokens={tokens}
                     demo={() => example()}
                     report={() => {
@@ -348,7 +361,7 @@ export function App() {
                   />
                 </Fragment>
               ))}
-              {pending && <Pending message={pending} />}
+              {pending && <Pending message={pending} steps={steps} />}
             </div>
             <div className="column live-lesson" hidden={!lesson}>
               <div className="panel-title">
@@ -462,6 +475,14 @@ export function App() {
               {panel === "wallet" && (
                 <WalletPanel
                   wallet={wallet}
+                  busy={!!pending}
+                  health={() => {
+                    if (wallet.account)
+                      void send("Wallet health check · " + compact(wallet.account), {
+                        task: "health",
+                        address: wallet.account,
+                      });
+                  }}
                   search={() => {
                     if (wallet.account)
                       void send("Find receipts from " + wallet.account, {

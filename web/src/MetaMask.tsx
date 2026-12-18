@@ -54,7 +54,17 @@ export function WalletButton({ wallet, open }: { wallet: WalletState; open: () =
   );
 }
 
-export function WalletPanel({ wallet, search }: { wallet: WalletState; search: () => void }) {
+export function WalletPanel({
+  wallet,
+  search,
+  health,
+  busy,
+}: {
+  wallet: WalletState;
+  search: () => void;
+  health: () => void;
+  busy: boolean;
+}) {
   const { account, chain, pending, notice } = wallet;
   return (
     <div className="wallet-panel">
@@ -82,7 +92,7 @@ export function WalletPanel({ wallet, search }: { wallet: WalletState; search: (
       )}
       <p>
         {account
-          ? "Search sends this public address to the Avalanche Data API to find recent transactions sent by this account."
+          ? "Search shares this address with the Avalanche Data API. Wallet health also checks balances and the newest sent transaction in the sample on Fuji RPC. No signature needed."
           : "You can try a demo or check any public address without connecting. To publish a message or create a guestbook, use a separate test account in the MetaMask wallet app."}
       </p>
       {!account && (
@@ -109,7 +119,10 @@ export function WalletPanel({ wallet, search }: { wallet: WalletState; search: (
           )}
           {account ? (
             <>
-              <button className="primary" onClick={search}>
+              <button className="primary" onClick={health} disabled={busy}>
+                Wallet health check <ArrowRight size={17} />
+              </button>
+              <button className="outline" onClick={search} disabled={busy}>
                 Search with this account <ArrowRight size={17} />
               </button>
               <button className="ghost" onClick={wallet.disconnect}>
