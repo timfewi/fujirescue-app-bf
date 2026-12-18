@@ -10,7 +10,7 @@ const current = () => true;
 function setup(overrides: Record<string, unknown> = {}) {
   const sent: unknown[] = [];
   const replies: Record<string, unknown> = {
-    eth_accounts: [account], eth_chainId: toHex(fujiId), eth_estimateGas: "0x5208",
+    eth_accounts: [account], eth_chainId: toHex(fujiId), eth_estimateGas: "0x5208", eth_getCode: "0x1234",
     eth_gasPrice: "0x1", eth_getBalance: toHex(10n ** 18n),
     eth_sendTransaction: "0x" + "b".repeat(64),
     "0x313ce567": 6, "0x70a08231": 2000000, "0xa9059cbb": 1, ...overrides,
@@ -21,6 +21,7 @@ function setup(overrides: Record<string, unknown> = {}) {
       if (method === "eth_sendTransaction") sent.push(params![0]);
       if (method === "eth_call") {
         const { data } = params![0] as { data: string };
+        if (data === "0x") return "0x";
         return toHex(replies[data.slice(0, 10)] as number, { size: 32 });
       }
       if (replies[method] instanceof Error) throw replies[method];
@@ -42,7 +43,7 @@ test("only the reviewed AVAX transfer can be sent once", async () => {
   expect(sent).toHaveLength(0);
   await submitTransfer(review, current);
   await expect(submitTransfer(review, current)).rejects.toThrow();
-  expect(sent).toEqual([{ from: account, to: recipient, value: toHex(10n ** 16n), chainId: "0xa869" }]);
+  expect(sent).toEqual([{ from: account, to: recipient, data: "0x", value: toHex(10n ** 16n), chainId: "0xa869" }]);
 });
 
 test("ERC-20 transfer targets the configured token with zero AVAX and exact units", async () => {

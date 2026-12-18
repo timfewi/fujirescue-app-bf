@@ -8,6 +8,8 @@
 
 Start a chat with **Check a transaction** to check an existing attempt or **Balances & transfers** to diagnose gas or transfer problems. **Guestbook entry** and **Create a guestbook** offer live Fuji lessons. Each send requires its own preview and a deliberate MetaMask approval.
 
+For **Send tokens** and **Interact with a contract**, see the [chat command examples](../wallet-actions.md). These editors use your explicit inputs, independently of the guided guestbook deployment.
+
 You can also leave **All topics** on and ask a question. Try “Check my balance” and reply with a public wallet address, or “My first transaction” to review a suggested tutorial. The assistant works locally without an API key. [Opting in to Grok](../../README.md#optional-grok-integration) enables model routing with a maximum of three tool calls per question. A model outage falls back to local rules. Neither mode can sign for you.
 
 ## Quick Lab walkthrough

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import {
   ArrowRight,
   ArrowRightLeft,
@@ -26,10 +26,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
-  agentFor, ask, demoQuery, explain, isEntryLookup, latestSent, transferQuery, withAddress,
+  agentFor, ask, demoQuery, editAction, explain, isEntryLookup, latestSent, transferQuery, withAddress,
   type Agent, type Answer, type Memory, type Query,
 } from "./chat";
 import type { Step } from "./data";
+import type { Submission } from "./walletActions";
 import { FundsReport, Indexed, type Token } from "./Funds";
 import { IntentComparison, Investigation, Steps, WalletHealth } from "./Investigation";
 import { compact } from "./playback";
@@ -77,7 +78,7 @@ const groups = [
   ["Public guestbook", ["post", "deploy"]],
 ] as const;
 
-export type Turn = { message: string; answer: Answer };
+export type Turn = { message: string; answer: Answer; submission?: Submission };
 export type Thread = { id: number; turns: Turn[]; agent: Agent; followUp?: Answer; memory?: Memory };
 export type Send = (message: string, input: Query | Answer) => void;
 
@@ -180,6 +181,12 @@ const entry = ["Find my guestbook entry", BookOpen, ask({ task: "receipt" }, "co
 const balance = ["Check my balance", Wallet, ask({ task: "funds" }, "address")] as const;
 const healthCheck = ["Wallet health check", ShieldCheck, ask({ task: "health" }, "address")] as const;
 const transfer = ["Track a transfer", ArrowRightLeft, ask({ task: "transfer" }, "hash")] as const;
+const sendTokens = ["Send tokens", ArrowRight, editAction({
+  kind: "send", asset: "", amount: "", recipient: "",
+})] as const;
+const interact = ["Interact with a contract", Blocks, editAction({
+  kind: "read", contract: "", signature: "", args: "[]",
+})] as const;
 const guestbook = ["What’s a guestbook?", BookOpen, explain("guestbook")] as const;
 const write = ["How to post a message", PenLine, { task: "post" }] as const;
 const create = ["How to create a guestbook", Blocks, { task: "deploy" }] as const;
@@ -193,9 +200,9 @@ const guideQuestions = {
 
 type Suggestion = readonly [string, LucideIcon, Query | Answer];
 const starters: Record<Agent, Suggestion[]> = {
-  auto: [receipt, balance, transfer, basics, guestbook],
+  auto: [receipt, balance, sendTokens, interact, transfer, basics, guestbook],
   receipt: [receipt, ["Recent transactions", History, ask({ task: "discover" }, "address")], entry],
-  funds: [healthCheck, balance, transfer, ["Recent activity", History, ask({ task: "discover" }, "address")]],
+  funds: [sendTokens, healthCheck, balance, transfer, ["Recent activity", History, ask({ task: "discover" }, "address")]],
   post: [write, entry],
   deploy: [create, guestbook],
 };
@@ -214,7 +221,7 @@ export function Starters({ agent, send, demo, welcome }: {
   agent: Agent; send: Send; demo?: () => void; welcome?: boolean;
 }) {
   const simple = welcome && agent === "auto";
-  const items = simple ? [receipt, balance] : starters[agent];
+  const items = simple ? [receipt, balance, sendTokens, interact] : starters[agent];
   return (
     <div className="chips starters">
       {items.map((item) => (
@@ -406,6 +413,7 @@ export function Composer({
 
 export function Reply({
   answer,
+  children,
   send,
   report,
   play,
@@ -418,6 +426,7 @@ export function Reply({
   noGuestbook,
 }: {
   answer: Answer;
+  children?: ReactNode;
   send: Send;
   report: () => void;
   play: () => void;
@@ -434,6 +443,7 @@ export function Reply({
   const funds = result?.funds;
   const intent = result?.intent;
   const contractGuide = answer.topic === "contract";
+  const purchaseGuide = ["guide_buy", "guide_usd", "guide_usdc"].includes(result?.next_step ?? "");
   const needsGuestbook =
     noGuestbook && (contractGuide || answer.topic === "guestbook" || intent?.lesson === "post");
   const showReceipt =
@@ -459,6 +469,7 @@ export function Reply({
           {result?.agent === "grok" && <small>Grok</small>}
         </h3>
         {text && <p>{text}</p>}
+        {children}
         {needsGuestbook && (
           <p className="hint">
             This lab has no shared guestbook yet. Try a demo or create your own guestbook.
@@ -542,8 +553,37 @@ export function Reply({
           {needsGuestbook && intent && <SuggestionButton item={create} send={send} />}
           {contractGuide ? (
             <>
+              <SuggestionButton item={interact} send={send} />
               {!noGuestbook && <SuggestionButton item={write} send={send} />}
               <SuggestionButton item={create} send={send} />
+              <SuggestionButton item={receipt} send={send} />
+            </>
+          ) : result?.next_step === "guide_send" ? (
+            <>
+              <SuggestionButton item={sendTokens} send={send} />
+              <SuggestionButton item={transfer} send={send} />
+            </>
+          ) : purchaseGuide ? (
+            <>
+              {result?.next_step === "guide_usd" && (
+                <button onClick={() => send("I meant USDC", { task: "auto", question: "I meant USDC" })}>
+                  I meant USDC
+                </button>
+              )}
+              <SuggestionButton item={balance} send={send} />
+              {result?.next_step === "guide_usdc" ? (
+                <SuggestionButton item={transfer} send={send} />
+              ) : (
+                <button onClick={() => send(guideQuestions.guide_swap, {
+                  task: "auto", question: guideQuestions.guide_swap,
+                })}>
+                  {guideQuestions.guide_swap}
+                </button>
+              )}
+            </>
+          ) : answer.action && (!result || result.next_step === "guide_swap") ? (
+            <>
+              <SuggestionButton item={balance} send={send} />
               <SuggestionButton item={receipt} send={send} />
             </>
           ) : result?.guidance && (

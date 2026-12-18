@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { App } from "./App";
-import { ask, demoQuery, explain, parseMessage, type Answer } from "./chat";
+import { answerFor, ask, demoQuery, explain, parseMessage, remember, type Answer } from "./chat";
 import { sampleHash } from "./data";
 
 const address = "0x" + "12".repeat(20);
@@ -240,6 +240,38 @@ test("a generic lookup accepts an address, but never treats prose as an entry", 
   expect(parseMessage("Track a transfer", "auto", [], lookup)).toMatchObject({
     next: "hash",
     query: { task: "transfer" },
+  });
+});
+
+test("a misspelled request to initiate keeps the swap target and never reuses a previous hash", () => {
+  const question = "can you swap to 1 usdc";
+  const guide = answerFor({ task: "auto", question }, {
+    state: "guide", guidance: "Swap explanation", next_step: "guide_swap", agent: "local",
+    receipt: null, scan: null, path: null, original_state: null, retry_after: null,
+    extracted: null, candidates: [], trace: [],
+  });
+  const memory = remember(guide, { address, check: { task: "receipt", tx_hash: sampleHash } });
+  expect(memory).toEqual({ address });
+  for (const message of ["pleas einitate for me", "please initiate it", "Can you do it for me?"]) {
+    const reply = parseMessage(message, "auto", [token], guide, memory);
+    if (!("text" in reply)) throw Error("Expected local advice");
+    expect(reply.text).toContain("can’t initiate a swap for 1 USDC");
+    expect(reply.text).toContain("Nothing was submitted");
+    expect(reply.query).toEqual({ task: "auto" });
+  }
+  expect(parseMessage("please initiate it", "auto", [])).not.toHaveProperty("action", "a swap for 1 USDC");
+  expect(parseMessage("Check " + sampleHash, "auto", [], guide)).toMatchObject({ tx_hash: sampleHash });
+  expect(parseMessage("please initiate it", "auto", [], ask({ task: "receipt" }, "code")))
+    .toMatchObject({ code: "please initiate it" });
+});
+
+test("purchase requests do not fill an outstanding transfer amount or token", () => {
+  const pending = ask({ task: "transfer", tx_hash: sampleHash, address }, "asset");
+  for (const question of ["ould you please buy me USD for 1 dollar?", "Buy 1 USDC"]) {
+    expect(parseMessage(question, "funds", [token], pending)).toEqual({ task: "auto", question });
+  }
+  expect(parseMessage("1 USDC", "funds", [token], pending)).toMatchObject({
+    task: "transfer", tx_hash: sampleHash, amount: "1", asset: token.address,
   });
 });
 

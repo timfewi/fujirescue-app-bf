@@ -65,7 +65,8 @@ const calls = (page: Page) => page.evaluate<string[]>("window.calls");
 test("chat switches topics, handles incomplete IDs and opens an offline demo", async ({ page }) => {
   await page.goto("/");
   await ask(page, "What is a wallet?", /managing an account/);
-  await ask(page, "How do I send tokens?", /can’t initiate/);
+  await ask(page, "How do I send tokens?", /Send AVAX or tokens/);
+  await expect(page.getByRole("button", { name: "Send tokens", exact: true })).toBeVisible();
   await ask(page, "What is a DEX?", /decentralized exchange/i);
   await ask(page, "Check my balance", /public address/);
   await ask(page, "What is gas?", /Gas measures/);

@@ -187,6 +187,10 @@ def test_contract_problems_check_existing_calls_before_offering_lessons():
         ("What is gas?", "guide_gas"),
         ("What is ERC-20?", "guide_token"),
         ("Swap AVAX-USDC", "guide_swap"),
+        ("Buy $1 of AVAX", "guide_buy"),
+        ("Could you purchase USDC for me?", "guide_usdc"),
+        ("I meant USDC", "guide_usdc"),
+        ("Sell my AVAX for USD", "guide_buy"),
         ("Can you bridge AVAX?", "guide_bridge"),
         ("Explain transaction receipts", "guide_receipt"),
         ("What is a wallet?", "guide_wallet"),
@@ -199,6 +203,16 @@ def test_beginner_questions_are_guidance_not_checks_or_writes(question, topic):
     assert result.state == "guide" and result.next_step == topic and result.guidance
     if topic != "guide_basics":
         assert "guestbook" not in result.guidance.lower()
+
+
+@pytest.mark.parametrize("consent", [False, True])
+def test_usd_purchase_gets_a_specific_answer_even_if_model_asks_for_topic(consent):
+    result, _ = ask(
+        "ask_topic", consent=consent, question="ould you please buy me USD for 1 dollar?"
+    )
+    assert result.state == "guide" and result.next_step == "guide_usd"
+    assert "1 USD" in result.guidance and "USDC" in result.guidance
+    assert not result.intent and not result.funds and not result.receipt
 
 
 def test_a_swap_request_cannot_be_routed_to_a_wallet_action_or_lesson():

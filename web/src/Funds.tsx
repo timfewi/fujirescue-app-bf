@@ -8,7 +8,7 @@ type Snapshot = {
   block: number | null;
   retry_after: number | null;
 };
-export type Token = { address: string; symbol: string };
+export type Token = { address: string; symbol: string; decimals?: number };
 type BalanceResult = Snapshot & {
   kind: "balance";
   assets: { asset: string; symbol: string; amount: string | null; state: string }[];

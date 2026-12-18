@@ -36,6 +36,8 @@ import { WelcomeBlocks } from "./Visual";
 import { Replay } from "./Replay";
 import { fujiId } from "./wallet";
 import { useMetaMask, WalletButton, WalletPanel } from "./MetaMask";
+import { WalletAction } from "./WalletAction";
+import type { Submission } from "./walletActions";
 import { compact, normalizeLookup } from "./playback";
 
 const panels = {
@@ -240,6 +242,21 @@ export function App() {
     setThreads((list) => [next, ...list.filter((t) => t.id !== next.id)]);
     setCurrent(next);
   }
+  function recordSubmission(answer: Answer, submission?: Submission) {
+    // The user may change chats while the MetaMask prompt is open.
+    const update = (chat: Thread): Thread => {
+      if (chat.id !== current.id) return chat;
+      return {
+        ...chat,
+        turns: chat.turns.map((turn) => turn.answer === answer ? { ...turn, submission } : turn),
+        memory: chat.followUp === answer && submission?.state === "submitted"
+          ? { check: { task: "receipt", tx_hash: submission.hash, signer: submission.sender } }
+          : chat.memory,
+      };
+    };
+    setCurrent(update);
+    setThreads((list) => list.map(update));
+  }
   async function send(message: string, value: Query | Answer) {
     if (request.current) return;
     setPanel(undefined);
@@ -252,7 +269,8 @@ export function App() {
     openLesson();
     focus();
     if ("text" in value) {
-      append(message, value);
+      // Starter buttons reuse a template. Each wallet turn needs its own identity.
+      append(message, value.draft ? { ...value } : value);
       return;
     }
     const controller = new AbortController();
@@ -396,7 +414,7 @@ export function App() {
           )}
           <div className="thread" ref={thread} hidden={empty}>
             <div className="column" role="log" aria-label="Conversation">
-              {turns.map(({ message, answer }, i) => (
+              {turns.map(({ message, answer, submission }, i) => (
                 <Fragment key={current.id + "-" + i}>
                   <p className="user-message">{message}</p>
                   <Reply
@@ -417,7 +435,18 @@ export function App() {
                       setSelected(answer);
                       setPanel("replay");
                     }}
-                  />
+                  >
+                    {answer.draft && (submission || (followUp === answer && !pending)) && (
+                      <WalletAction
+                        initial={answer.draft}
+                        submission={submission}
+                        record={(status) => recordSubmission(answer, status)}
+                        tokens={tokens}
+                        wallet={wallet}
+                        send={send}
+                      />
+                    )}
+                  </Reply>
                 </Fragment>
               ))}
               {watching && (
@@ -610,8 +639,8 @@ export function App() {
                   <p>
                     Ask a new question to change topics. Use × to cancel an exact guestbook message
                     reply first. Press Shift + Enter for a new line. Reloading clears chats, but
-                    public posts are permanent. Local guides explain transfers and swaps.
-                    Chat can’t initiate them.
+                    public posts are permanent. Use Send tokens or Interact with a contract to
+                    prepare a Fuji transaction. MetaMask handles signing. Swaps are guidance only.
                   </p>
                   {config?.grok && (
                     <>

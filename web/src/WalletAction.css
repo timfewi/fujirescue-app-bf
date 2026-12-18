@@ -1,0 +1,55 @@
+.wallet-action {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  margin-top: 12px;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.wallet-action fieldset,
+.wallet-action label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.wallet-action label,
+.wallet-action p,
+.wallet-action dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.wallet-action input {
+  font: 13px/1.6 var(--mono);
+  background: var(--field);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+}
+.wallet-action .chips {
+  margin-top: 0;
+}
+.wallet-action [aria-pressed="true"],
+.wallet-action .chips .primary {
+  background: var(--text);
+  color: var(--canvas);
+}
+.wallet-action dl {
+  display: grid;
+  grid-template-columns: minmax(75px, 24%) minmax(0, 1fr);
+  gap: 8px;
+}
+.wallet-action dd,
+.wallet-action code {
+  line-height: 1.6;
+  user-select: all;
+  white-space: pre-wrap;
+}
+.wallet-action [role="alert"] {
+  color: var(--accent);
+}

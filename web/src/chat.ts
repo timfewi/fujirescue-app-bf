@@ -1,6 +1,7 @@
 import { examples, messages, type Result, type Step } from "./data";
 import type { Discovery, FundsResult, Token } from "./Funds";
 import { numberText } from "./playback";
+import { parseDraft, type Draft } from "./walletActions";
 
 export type Agent = "auto" | "receipt" | "funds" | "post" | "deploy";
 export type Task = Agent | "transfer" | "discover" | "health";
@@ -46,6 +47,8 @@ export const replyLabels: Record<Detail, string> = {
 export type Answer = {
   query: Query;
   text: string;
+  action?: string;
+  draft?: Draft;
   topic?: keyof typeof basics;
   next?: Detail;
   result?: Result;
@@ -68,6 +71,7 @@ export type Memory = { address?: string; check?: Query };
 // Keep only explicit lookup targets. Never infer a user's wallet from a receipt.
 export function remember(answer: Answer, prior?: Memory): Memory {
   const { query, result, discovery, health } = answer;
+  if (answer.action) return { address: prior?.address };
   if (answer.topic || result?.guidance) return prior ?? {};
   if (answer.next === "address") return { address: prior?.address };
   if (health) return { address: query.address, check: health.latest };
@@ -108,7 +112,7 @@ export const basics = {
   fuji: "Fuji is Avalanche’s practice network, also called a testnet. You use test tokens here. Your real Avalanche balance is separate.",
   hash: "A transaction is an action sent to the network. Its ID, called a hash, works like a tracking number. Copy it from your wallet’s activity to check the result, called a receipt.",
   fee: "Gas measures the work a transaction requires. On Fuji, you pay the network fee in test AVAX, even when sending another token. Looking things up is free.",
-  contract: "A smart contract is a program on the network. The guestbook program saves public messages. You only need to create a new guestbook if you want a separate message board.",
+  contract: "A smart contract is a program on the network. Choose Interact with a contract to read a function or simulate a write with MetaMask on Fuji. The guestbook is a guided example.",
 };
 
 export function explain(topic: keyof typeof basics): Answer {
@@ -204,7 +208,7 @@ function instruction(text: string, tx?: string, addr?: string): Task | undefined
   // based solely on words like "token", "sign" or "AVAX".
   if (
     !tx &&
-    /\b(dex|swap\w*|trad(e|ing)|send|bridge|faucet|explain|learn|what|how|can you|could you|teach|basics|first transaction)\b/i.test(
+    /\b(dex|swap\w*|trad(e|ing)|buy(?:ing)?|purchas(?:e|ing)|sell(?:ing)?|send|bridge|faucet|explain|learn|what|how|can you|could you|teach|basics|first transaction)\b/i.test(
       text,
     )
   )
@@ -234,6 +238,39 @@ export function transferQuery(q: Query): Query | Answer {
   return q;
 }
 
+// Keep a description for follow-ups, never a wallet request or signing parameters.
+function guidedAction(step: Result["next_step"], question = "") {
+  switch (step) {
+    case "guide_swap": {
+      const target = question.match(/\b(?:to|for|into)\s+(\d+(?:\.\d+)?)\s*(USDC|AVAX)\b/i);
+      return target ? `a swap for ${target[1]} ${target[2].toUpperCase()}` : "a swap";
+    }
+    case "guide_send": return "a token transfer";
+    case "guide_bridge": return "a bridge transfer";
+    case "guide_buy": return "a trade";
+    case "guide_usd":
+    case "guide_usdc": return "a purchase";
+  }
+}
+
+function isActionFollowUp(text: string) {
+  // Ignore misplaced spaces in short requests such as “pleas einitate for me”.
+  const words = text.toLowerCase().replace(/[\s,]+/g, "")
+    .replace(/^(?:(?:can|could|would)you)?(?:please|pls|plz)?/, "")
+    .replace(/(?:forme)?(?:please|pls|now)?$/, "");
+  return /^(?:(?:initi?ate|start|execute|proceed|goahead|do)(?:it|this|that)?)$/.test(words);
+}
+
+export function editAction(draft: Draft): Answer {
+  return {
+    query: { task: draft.kind === "send" ? "funds" : "auto" },
+    draft,
+    text: draft.kind === "send"
+      ? "Review the recipient and amount. Simulate on Fuji before opening MetaMask."
+      : "Enter a Fuji contract address, function signature and JSON arguments. Read runs without a signature.",
+  };
+}
+
 export function parseMessage(
   message: string,
   agent: Agent,
@@ -246,8 +283,24 @@ export function parseMessage(
   const pending = previous?.next && !demo ? previous : undefined;
   // A requested literal is never interpreted as an instruction or identifier.
   if (pending?.next === "code") return { ...pending.query, code: message };
+  const draft = !demo && parseDraft(text);
+  if (draft) return editAction(draft);
   if (!pending && !demo) {
     const follow = text.replace(/[?.!]+$/, "").trim();
+    if (isActionFollowUp(follow)) {
+      const action = previous?.action;
+      if (action === "a token transfer")
+        return editAction({ kind: "send", asset: "", recipient: "", amount: "" });
+      if (previous?.topic === "contract")
+        return editAction({ kind: "read", contract: "", signature: "", args: "[]" });
+      return {
+        query: { task: "auto" },
+        action,
+        text: action
+          ? `I can’t initiate ${action} for you. Nothing was submitted. I can check your Fuji test balances or verify a transaction you’ve already made.`
+          : "What would you like to initiate? Tell me the action, such as a token swap or a guestbook post.",
+      };
+    }
     const check = memory?.check;
     if (/^(?:did (?:it|that|the transaction) (?:actually )?(?:work|succeed|go through)|check (?:it |that )?again|recheck(?: it)?|what happened to (?:it|that))$/i.test(follow))
       return check ?? ask({ task: "receipt" }, "lookup");
@@ -383,13 +436,18 @@ export function parseMessage(
 
 export function answerFor(query: Query, result: Result): Answer {
   const { state, funds, intent, receipt } = result;
-  if (result.guidance)
+  if (result.guidance) {
+    const action = guidedAction(result.next_step, query.question);
     return {
       query: { task: "auto" },
       topic: result.next_step === "guide_contract" ? "contract" : undefined,
+      action,
       result,
-      text: result.guidance,
+      text: result.next_step === "guide_swap" && action !== "a swap"
+        ? `I can’t initiate ${action}. On Fuji, you can practice with test tokens on a supported exchange. Check the input token, minimum output and fee before approving in your wallet.`
+        : result.guidance,
     };
+  }
   if (state === "needs_activity") return ask({ task: "discover" }, "address");
   if (intent)
     return {
@@ -410,7 +468,7 @@ export function answerFor(query: Query, result: Result): Answer {
     return {
       query: { task: "auto" },
       result,
-      text: "I can check Fuji balances, receipts and recent activity, track a transfer, or guide you through a guestbook smart contract interaction. Choose an option below or ask “What’s a wallet?”",
+      text: "I can check Fuji balances and receipts, prepare a token transfer or help you interact with a contract. Choose an option below or ask “What’s a wallet?”",
     };
   if (query.mode === "demo" && (state === "needs_address" || state === "needs_transfer"))
     return {

@@ -11,14 +11,16 @@ Learn crypto basics, check balances, find transaction receipts and track transfe
 | [Entry verification](docs/verification.md) | Check the guestbook address, signer and exact text against the `Signed` event. A successful transaction alone doesn't prove the message was posted. |
 | [Balances](docs/funds.md) | Read AVAX and up to eight configured ERC-20 tokens at the same block. Fuji USDC is included by default. |
 | [Transfer tracking](docs/funds.md) | Compare recipient, asset and optional amount for direct AVAX and supported ERC-20 transfers. Without a hash, browse up to 20 recent transactions and 20 token contracts. |
-| MetaMask & gas | Switch to Fuji, simulate a post or deployment and compare the estimated fee with available test AVAX before approval. |
+| [Send tokens](docs/wallet-actions.md) | Send test AVAX or ERC-20 tokens from chat or the wallet menu. Preview the amount, recipient and fee before approval. |
+| [Contract calls](docs/wallet-actions.md#call-a-contract) | Read a function or simulate a zero-value write using the contract address, function signature and arguments. |
+| MetaMask & gas | Switch to Fuji, simulate a transaction and compare the estimated fee with available test AVAX before approval. |
 | [Guestbook posts](docs/guestbook.md) | Publish 1–280 UTF-8 bytes to a verified guestbook and check the resulting receipt. |
 | [Contract deployment](docs/guestbook.md) | Inspect and deploy the reviewed Solidity contract. Verify its address, runtime bytecode and `total()` counter before using it. |
 | [Live workshops](#live-workshops) | Check wallet, network, guestbook and gas readiness. Share lesson progress with the instructor and get automatic diagnostics with optional Grok prioritization. |
 
 **No wallet required** for receipt and funds checks, offline demos or visual search replays. The chat uses local rules by default. [Grok](#optional-grok-integration) is optional.
 
-**Posting and deploying each require separate MetaMask approval.** Use a dedicated test account. Guestbook messages are public and permanent. Never enter private keys, recovery phrases or personal information.
+**Each transfer, contract write, guestbook post and deployment requires a separate MetaMask approval.** Use a dedicated test account. Guestbook messages are public and permanent. Never enter private keys, recovery phrases or personal information.
 
 [Workshop walkthrough](docs/08-wallet-assistant/README.md) · [Issue briefs](docs/08-wallet-assistant/issues.md) · [Checks and pilot status](docs/08-wallet-assistant/pilot.md)
 
@@ -56,9 +58,10 @@ Start with a question or choose a topic from the sidebar. **All topics** routes 
 
 Try **“Did it actually work?”** after checking a transaction. The Lab rechecks the same hash and expectations in that chat. **“Verify my guestbook entry”** keeps the hash and asks for the exact message. After a balance lookup, try **“Activity for that wallet”** to send the same public address to the Avalanche Data API. Demo receipts stay in demo mode.
 
-- **Wallet → Send AVAX or tokens** sends test AVAX or a configured ERC-20 on Fuji. Connect MetaMask, select Fuji, choose the asset and enter the recipient and amount. Preview checks balances, token precision, simulation and estimated fees via the wallet. Verify the full address, token contract and final fee in MetaMask. Save the hash and choose **Track transfer** to check confirmation.
+- **Send tokens** or type `Send 1 USDC to <recipient>` to [prepare a transfer in chat](docs/wallet-actions.md). You can also use **Wallet → Send AVAX or tokens** for AVAX and configured tokens. Verify the full address, token contract and final fee in MetaMask. Save the hash and choose **Verify transfer** in chat or **Track transfer** in the wallet.
+- **Interact with a contract** or type `read <contract> total() returns (uint256)` to [call a function](docs/wallet-actions.md#call-a-contract). Reads require no signature. Writes attach zero AVAX and require approval.
 - [Wallet health check](docs/funds.md#wallet-health-check) under **Balances & transfers** checks test AVAX, recent activity and the latest unambiguous outgoing receipt.
-- **Crypto basics** explains sending tokens and swaps without initiating them.
+- **Crypto basics** explains transfers and swaps. Swaps are guidance only.
 - Type `Find receipts from` followed by a public wallet address to browse recent transactions.
 - **Check a transaction** accepts a hash, explorer link or exact guestbook message.
 - **Balances & transfers** accepts a public address or transfer link.
@@ -75,8 +78,8 @@ If a submission is uncertain, check MetaMask activity and use the original hash.
 
 Copy [.env.example](.env.example) to `.env.local` and restart the API after edits. Keep keys on the server. Never prefix them with `VITE_`.
 
-- `FUJI_GUESTBOOK_ADDRESS` pins the workshop contract. Use an existing deployment of the [exact build](docs/guestbook.md) or deploy it through the contract lesson. Confirm **Check workshop guestbook** reports **ready**. With no pin, students can still check receipts, look up funds, deploy and explicitly select their own verified contract. A pasted search address cannot become a write target.
-- `FUJI_TOKENS` defaults to Circle’s Fuji USDC. Set a JSON array of up to eight trusted ERC-20 configurations or `[]` for AVAX only. [Provider coverage and quotas](docs/funds.md) apply.
+- `FUJI_GUESTBOOK_ADDRESS` pins the workshop contract. Use an existing deployment of the [exact build](docs/guestbook.md) or deploy it through the contract lesson. Confirm **Check workshop guestbook** reports **ready**. With no pin, students can still check receipts, look up funds, deploy and explicitly select their own verified contract. Search results never populate write targets. The separate contract editor uses the address you enter and is not restricted to the workshop guestbook.
+- `FUJI_TOKENS` defaults to Circle’s Fuji USDC. Set a JSON array of up to eight trusted ERC-20 configurations or `[]` for AVAX only in balance checks and the wallet menu. Chat also accepts an explicit ERC-20 contract address. [Provider coverage and quotas](docs/funds.md) apply.
 - `XAI_API_KEY` enables the optional consent control. `XAI_MODEL` defaults to `grok-4.7`.
 
 ## Live workshops
@@ -87,6 +90,12 @@ Copy [.env.example](.env.example) to `.env.local` and restart the API after edit
 4. **Stop sharing** removes one seat. **End workshop** closes the room. The board polls every four seconds. Reports older than 45 seconds are excluded from live counts. Inactive seats expire after five minutes. Rooms hold up to 64 participants in memory for four hours or until server restart.
 
 For separate devices, use a single `./lab start` process behind an authenticated HTTPS reverse proxy. Serve the UI and API on the same origin, forward to `127.0.0.1:8010` with that upstream Host, restrict access to the class and configure request limits. Keep request bodies out of logs. Room codes control joining only. The rest of the Lab has no public access controls.
+
+## Buying tokens
+
+Try “Can you swap to 1 USDC?” followed by “Please initiate it for me.” The chat remembers the requested output for that follow-up and offers balance and receipt checks. It cannot initiate a swap. No order or wallet request is created.
+
+Try “Could you buy me USD for 1 dollar?” The Lab explains that USD means US dollars. Choose **I meant USDC** for the difference between dollars and test USDC, then **Check my balance** or **Track a transfer**. Fuji test tokens have no cash value. The Lab cannot spend money or place buy or sell orders.
 
 ## Optional MetaMask connection
 
