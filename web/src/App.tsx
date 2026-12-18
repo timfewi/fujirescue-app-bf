@@ -1,3 +1,4 @@
+import { rememberVerification } from "./recipients";
 import { useChatHistory, type ChatHistory } from "./chatHistory";
 import { MessageText } from "./CopyValue";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -168,6 +169,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
       (s) => investigate(query, false, s),
       (answer) => {
         if ((answer.result?.funds?.state ?? answer.result?.state) === "pending") return true;
+        rememberVerification(answer);
         const updated = turns.map((t) => (t.answer === followUp ? { ...t, answer } : t));
         const next = {
           ...current,
@@ -211,7 +213,11 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         start("auto");
-      } else if (e.key === "/" && e.target !== input.current) {
+      } else if (
+        e.key === "/" &&
+        !(e.target instanceof HTMLInputElement) &&
+        e.target !== input.current
+      ) {
         e.preventDefault();
         input.current?.focus();
       } else if (
@@ -275,15 +281,20 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
     const state = answer.result?.funds?.state ?? answer.result?.state;
     const live = answer.query.mode !== "demo" && answer.query.tx_hash;
     setTracking(live && state === "pending" ? answer : undefined);
-    const next = {
-      ...current,
-      id: current.id || Date.now() * 1024 + Math.floor(Math.random() * 1024),
+    const id = current.id || Date.now() * 1024 + Math.floor(Math.random() * 1024);
+    // Keep renames and wallet updates that arrived while waiting for the reply.
+    const addTurn = (chat: Thread): Thread => ({
+      ...chat,
+      id,
       followUp: answer,
-      memory: remember(answer, current.memory),
-      turns: [...turns, { message, answer }],
-    };
-    setThreads((list) => [next, ...list.filter((t) => t.id !== next.id)]);
-    setCurrent(next);
+      memory: remember(answer, chat.memory),
+      turns: [...chat.turns, { message, answer }],
+    });
+    setThreads((list) => [
+      addTurn(list.find((t) => t.id === id) ?? current),
+      ...list.filter((t) => t.id !== id),
+    ]);
+    setCurrent(addTurn);
   }
   function recordSubmission(answer: Answer, submission?: Submission) {
     // The user may change chats while the MetaMask prompt is open.
@@ -336,7 +347,10 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
         },
         value.address?.toLowerCase() === wallet.account?.toLowerCase() ? wallet.chain : undefined,
       );
-      if (!controller.signal.aborted) append(message, answer);
+      if (!controller.signal.aborted) {
+        rememberVerification(answer);
+        append(message, answer);
+      }
     } catch {
       if (!controller.signal.aborted)
         append(message, {
@@ -385,6 +399,11 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
     current,
     select,
     start,
+    rename: (id: number, title: string) => {
+      const update = (chat: Thread) => (chat.id === id ? { ...chat, title } : chat);
+      setCurrent(update);
+      setThreads((list) => list.map(update));
+    },
     remove: (chat: Thread) => {
       if (chat.id === current.id) start("auto");
       setThreads((list) => list.filter((t) => t !== chat));
@@ -399,7 +418,8 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
   function inspect(hash: string) {
     if (selected) void send("Check " + compact(hash), { ...selected.query, tx_hash: hash });
   }
-  const title = turns[0]?.message ?? (agent === "auto" ? "New chat" : agents[agent].name);
+  const title =
+    current.title ?? turns[0]?.message ?? (agent === "auto" ? "New chat" : agents[agent].name);
   return (
     <div className={"workspace" + (collapsed ? " collapsed" : "")}>
       {!collapsed && <Sidebar {...sidebar} />}

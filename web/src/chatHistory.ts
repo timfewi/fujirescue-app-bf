@@ -1,3 +1,4 @@
+import { importRecipients } from "./recipients";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Thread } from "./ChatView";
 
@@ -59,7 +60,18 @@ export async function loadChats(): Promise<ChatHistory> {
       read.onsuccess = () => resolve(read.result);
       read.onerror = () => reject(read.error);
     });
-    const threads = records.sort((a, b) => b.updated - a.updated).flatMap(restore);
+    records.sort((a, b) => b.updated - a.updated);
+    importRecipients(
+      records.flatMap(({ thread }) =>
+        Array.isArray(thread?.turns)
+          ? thread.turns
+              .slice()
+              .reverse()
+              .flatMap((turn) => turn?.answer?.sent ?? [])
+          : [],
+      ),
+    );
+    const threads = records.flatMap(restore);
     let active: Thread | undefined;
     try {
       const id = Number(sessionStorage.getItem(activeKey));

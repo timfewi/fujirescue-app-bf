@@ -47,3 +47,24 @@ test("unavailable local storage does not prevent chatting", async ({ page }) => 
   await page.getByRole("button", { name: "Try a demo without a wallet" }).click();
   await expect(page.locator(".reply")).toContainText("Entry verified");
 });
+
+test("renaming preserves the conversation and survives reload", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Try a demo without a wallet" }).click();
+  await expect(page.locator(".reply")).toContainText("Entry verified");
+  await page.getByLabel("Toggle sidebar").click();
+  const rename = page.getByRole("button", { name: /^Rename chat Demo/ });
+  const title = page.getByRole("textbox", { name: "Chat title" });
+  await rename.click();
+  await title.fill("Discard me");
+  await title.press("Escape");
+  await rename.click();
+  await title.fill("  My receipt  ");
+  await title.press("Enter");
+  await expect(page.locator(".thread-title")).toHaveText("My receipt");
+  await page.reload();
+  await expect(page.locator(".thread-title")).toHaveText("My receipt");
+  await expect(page.locator(".reply")).toContainText("Entry verified");
+  await page.getByLabel("Toggle sidebar").click();
+  await expect(page.getByRole("button", { name: "My receipt", exact: true })).toBeVisible();
+});

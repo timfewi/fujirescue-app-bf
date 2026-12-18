@@ -1,3 +1,4 @@
+import { AddressBook } from "./AddressBook";
 import { CopyValue } from "./CopyValue";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { formatEther, formatUnits, keccak256 } from "viem";
@@ -51,6 +52,7 @@ function Submitted({ status, send }: { status: Submission; send: Send }) {
               send("Verify submitted transfer", {
                 task: "transfer",
                 tx_hash: hash,
+                signer: sender,
                 address: draft.recipient,
                 amount: draft.amount,
                 asset: draft.asset.toUpperCase() === "AVAX" ? "AVAX" : target,
@@ -272,6 +274,13 @@ export function WalletAction({ initial, submission, record, tokens, wallet, send
                     onChange={(e) => setDraft({ ...draft, recipient: e.target.value.trim() })}
                   />
                 </label>
+                {session && (
+                  <AddressBook
+                    key={session.account}
+                    account={session.account}
+                    select={(recipient) => setDraft({ ...draft, recipient })}
+                  />
+                )}
                 <label>
                   Asset or ERC-20 contract address
                   <input

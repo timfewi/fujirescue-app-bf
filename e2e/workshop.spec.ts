@@ -44,11 +44,14 @@ test("only opted-in statuses reach the live instructor board", async ({ page, co
 });
 
 test("a pending chat receipt updates in place with a read-only poll", async ({ page }) => {
+  await page.route("**/api/config", (route) =>
+    route.fulfill({ json: { grok: true, model: "grok-4.7", guestbook: null } }),
+  );
   let reads = 0;
   await page.route("**/api/investigate*", (route) => {
     const input = route.request().postDataJSON();
     expect(input.tx_hash).toBe(hash);
-    expect(input.use_grok).toBe(false);
+    expect(input.use_grok).toBe(reads === 0);
     return route.fulfill({
       json: {
         state: ++reads === 1 ? "pending" : "confirmed",
@@ -59,6 +62,7 @@ test("a pending chat receipt updates in place with a read-only poll", async ({ p
     });
   });
   await page.goto("/");
+  await expect(page.getByLabel("Choose model, grok-4.7")).toBeVisible();
   await page.getByLabel("Message", { exact: true }).fill(hash);
   await page.getByLabel("Message", { exact: true }).press("Enter");
   await expect(page.getByText(/Stop monitoring/)).toBeVisible();

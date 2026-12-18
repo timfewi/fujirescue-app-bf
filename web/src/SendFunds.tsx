@@ -1,3 +1,5 @@
+import { AddressBook } from "./AddressBook";
+import { rememberTransfer } from "./recipients";
 import { CopyValue } from "./CopyValue";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight, CircleCheck, LoaderCircle } from "lucide-react";
@@ -30,6 +32,10 @@ export function useTransfer() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
+
+  useEffect(() => {
+    if (result) rememberTransfer(result);
+  }, [result]);
 
   useEffect(() => {
     if (result?.status !== "checking") return;
@@ -487,6 +493,17 @@ function Editor({ wallet, tokens, transfer, draft, cancel }: Props) {
               }}
             />
           </label>
+          {session && (
+            <AddressBook
+              key={session.account}
+              account={session.account}
+              disabled={checking}
+              select={(address) => {
+                edit();
+                setRecipient(address);
+              }}
+            />
+          )}
           {problem && (
             <p role="alert">
               {problem}

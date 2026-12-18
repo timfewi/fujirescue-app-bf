@@ -220,6 +220,14 @@ kbd {
   align-items: center;
   border-radius: 8px;
 }
+.history-item input {
+  min-width: 0;
+  flex: 1;
+  padding: 8px;
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
 .history-item button:first-child {
   min-width: 0;
   flex: 1;
@@ -237,7 +245,7 @@ kbd {
   color: var(--muted);
 }
 @media (hover: hover) {
-  .history-item:not(:hover, :focus-within) .icon-btn {
+  div.history-item:not(:hover, :focus-within) .icon-btn {
     opacity: 0;
   }
 }
@@ -1271,4 +1279,54 @@ button.clipboard:focus-visible {
   .agent-menu:not(.model-menu) summary span {
     display: none;
   }
+}
+
+.address-book {
+  font-size: 14px;
+}
+.address-book summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 550;
+  padding: 5px 0;
+}
+.address-book summary::after {
+  content: "⌄";
+}
+.address-book[open] summary::after {
+  transform: rotate(180deg);
+}
+.address-book p {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.contacts {
+  max-height: 240px;
+  overflow: auto;
+}
+.contacts > div,
+.contacts > form {
+  display: flex;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.contacts button:first-child {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  border-radius: 8px;
+  padding: 6px;
+  overflow-wrap: anywhere;
+}
+.contacts button:first-child:hover {
+  background: var(--hover);
+}
+.contacts button code {
+  display: block;
+  white-space: normal;
+  user-select: text;
+  font: 12px/1.5 var(--mono);
+  color: var(--muted);
 }

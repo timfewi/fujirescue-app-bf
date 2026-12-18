@@ -100,6 +100,7 @@ const groups = [
 export type Turn = { message: string; answer: Answer; submission?: Submission };
 export type Thread = {
   id: number;
+  title?: string;
   turns: Turn[];
   agent: Agent;
   followUp?: Answer;
@@ -120,6 +121,7 @@ export function Sidebar({
   threads,
   current,
   select,
+  rename,
   remove,
   start,
   help,
@@ -130,6 +132,7 @@ export function Sidebar({
   threads: Thread[];
   current: Thread;
   select: (thread: Thread) => void;
+  rename: (id: number, title: string) => void;
   remove: (thread: Thread) => void;
   start: (agent: Agent) => void;
   help: () => void;
@@ -137,6 +140,7 @@ export function Sidebar({
   workshop: () => void;
   close?: () => void;
 }) {
+  const [editing, setEditing] = useState<number>();
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -166,24 +170,74 @@ export function Sidebar({
           Recent chats <small>On this device</small>
         </h2>
         {!threads.length && <p>No chats yet</p>}
-        {threads.map((thread) => (
-          <div className="history-item" key={thread.id}>
-            <button
-              onClick={() => select(thread)}
-              aria-current={thread.id === current.id ? "page" : undefined}
-            >
-              <MessageSquare size={16} />
-              <span>{thread.turns[0].message}</span>
-            </button>
-            <button
-              className="icon-btn"
-              aria-label={"Delete chat " + thread.turns[0].message}
-              onClick={() => remove(thread)}
-            >
-              <Trash2 size={15} />
-            </button>
-          </div>
-        ))}
+        {threads.map((thread) => {
+          const title = thread.title ?? thread.turns[0].message;
+          if (editing === thread.id)
+            return (
+              <form
+                key={thread.id}
+                className="history-item"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const name = String(new FormData(event.currentTarget).get("title")).trim();
+                  if (name && name !== title) rename(thread.id, name);
+                  setEditing(undefined);
+                }}
+              >
+                <input
+                  name="title"
+                  aria-label="Chat title"
+                  defaultValue={title}
+                  autoFocus
+                  onFocus={(event) => event.currentTarget.select()}
+                  onKeyDown={(event) => {
+                    event.stopPropagation();
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      setEditing(undefined);
+                    }
+                  }}
+                />
+                <button className="icon-btn" type="submit" aria-label="Save chat title">
+                  <Check size={16} />
+                </button>
+                <button
+                  className="icon-btn"
+                  type="button"
+                  aria-label="Cancel rename"
+                  onClick={() => setEditing(undefined)}
+                >
+                  <X size={16} />
+                </button>
+              </form>
+            );
+          return (
+            <div className="history-item" key={thread.id}>
+              <button
+                onClick={() => select(thread)}
+                aria-current={thread.id === current.id ? "page" : undefined}
+              >
+                <MessageSquare size={16} />
+                <span title={title}>{title}</span>
+              </button>
+              <button
+                className="icon-btn"
+                aria-label={"Rename chat " + title}
+                title="Rename chat"
+                onClick={() => setEditing(thread.id)}
+              >
+                <PenLine size={15} />
+              </button>
+              <button
+                className="icon-btn"
+                aria-label={"Delete chat " + title}
+                onClick={() => remove(thread)}
+              >
+                <Trash2 size={15} />
+              </button>
+            </div>
+          );
+        })}
       </nav>
       <div className="utilities">
         <button onClick={demos}>
