@@ -201,7 +201,13 @@ export function App() {
   });
 
   function focus() {
-    requestAnimationFrame(() => input.current?.focus());
+    const previous = document.activeElement;
+    requestAnimationFrame(() => {
+      // A user may already be typing in a newly opened wallet form.
+      if (document.activeElement === previous || document.activeElement === document.body) {
+        input.current?.focus();
+      }
+    });
   }
   function stop() {
     setTracking(undefined);
