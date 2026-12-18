@@ -20,3 +20,10 @@ playwright-report/
 test-results/
 .playwright-mcp/
 .tools/
+.wrangler/
+.dev.vars
+.dev.vars.*
+.venv-workers/
+python_modules/
+/cloudflare/api/
+/cloudflare/contracts/

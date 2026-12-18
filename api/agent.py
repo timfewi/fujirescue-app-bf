@@ -12,6 +12,7 @@ from .funds import balances, transfer
 from .funds_models import BalanceQuery, TransferQuery
 from .models import Inquiry, LessonIntent, Result, Trace
 from .rpc import Reader
+from .runtime import WORKER
 
 RESPONSES_URL = "https://api.x.ai/v1/responses"
 INSTRUCTIONS = """You help beginners use Avalanche Fuji. Distinguish questions about crypto,
@@ -187,10 +188,18 @@ class Planner:
             }
             for name in options
         ]
+        limits = {}
+        if WORKER:
+            from workers import env
+
+            if not await env.WORKSHOPS.getByName("lab").reserve_call():
+                raise ValueError("Jury quota exhausted")
+            limits = {"reasoning": {"effort": "low"}, "max_output_tokens": 512}
         response = await self.client.post(
             RESPONSES_URL,
             headers={"Authorization": f"Bearer {self.api_key}"},
             json={
+                **limits,
                 "model": self.model,
                 "instructions": INSTRUCTIONS,
                 "input": self.history,

@@ -1,0 +1,23 @@
+{
+  "name": "fuji-rescue-lab",
+  "main": "cloudflare/worker.py",
+  "build": {
+    "command": "bun run build && uv pip sync --python cpython-3.14.2-emscripten-wasm32-musl --target python_modules --only-binary :all: --preview-features pylock pylock.toml && bun scripts/build-worker.ts",
+    "watch_dir": ["api", "contracts"]
+  },
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["python_workers"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./web/dist" },
+  "rules": [{ "type": "Data", "globs": ["contracts/Guestbook.json"], "fallthrough": true }],
+  "python_modules": { "exclude": ["**/*.pyc", ".lock", "bin/*"] },
+  "durable_objects": {
+    "bindings": [{ "name": "WORKSHOPS", "class_name": "Workshops" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Workshops"] }],
+  "ratelimits": [
+    { "name": "API_LIMIT", "namespace_id": "4311301", "simple": { "limit": 240, "period": 60 } },
+    { "name": "ROOM_LIMIT", "namespace_id": "4311302", "simple": { "limit": 4, "period": 60 } }
+  ]
+}

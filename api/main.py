@@ -1,10 +1,8 @@
 import asyncio
 import json
-import os
 import re
 from pathlib import Path
 
-import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -16,31 +14,38 @@ from .contracts import router as contracts_router
 from .contracts import sign_data
 from .fixture import BOOK, Demo
 from .funds import router as funds_router
+from .jury import grok_key, redeem
 from .models import Inquiry, PostCheck, Result, Trace
 from .rpc import ADDRESS, Fuji
+from .runtime import WORKER, http_client, setting
 from .workshop import router as workshop_router
 
 root = Path(__file__).resolve().parents[1]
-load_dotenv(root / ".env.local")
-app = FastAPI(title="Fuji Rescue Lab")
+if not WORKER:
+    load_dotenv(root / ".env.local")
+app = FastAPI(title="Fuji Rescue Lab", openapi_url=None if WORKER else "/openapi.json")
 app.include_router(funds_router)
 app.include_router(contracts_router)
 app.include_router(workshop_router)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "test"])
+if WORKER:
+    app.add_api_route("/api/jury", redeem, methods=["POST"])
+hosts = ["localhost", "127.0.0.1"]
+hosts.append("*.workers.dev" if WORKER else "test")
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 
 
 def guestbook():
-    value = os.getenv("FUJI_GUESTBOOK_ADDRESS", "").strip()
+    value = setting("FUJI_GUESTBOOK_ADDRESS").strip()
     if value and not re.fullmatch(ADDRESS, value):
         raise HTTPException(503, "Invalid FUJI_GUESTBOOK_ADDRESS")
     return value or None
 
 
 @app.middleware("http")
-async def local_only(request: Request, call_next):
+async def guard_request(request: Request, call_next):
     if request.method == "POST":
         if request.headers.get("sec-fetch-site", "same-origin") not in {"same-origin", "none"}:
-            return JSONResponse({"error": "Local use only"}, status_code=403)
+            return JSONResponse({"error": "Same-origin requests only"}, status_code=403)
         if request.headers.get("content-type", "").split(";")[0] != "application/json":
             return JSONResponse({"error": "JSON required"}, status_code=415)
     response = await call_next(request)
@@ -55,10 +60,10 @@ def health() -> dict[str, str]:
 
 
 @app.get("/api/config")
-def config():
+def config(request: Request):
     return {
-        "grok": bool(os.getenv("XAI_API_KEY", "").strip()),
-        "model": os.getenv("XAI_MODEL") or "grok-4.7",
+        "grok": bool(grok_key(request)),
+        "model": setting("XAI_MODEL") or "grok-4.7",
         "guestbook": guestbook(),
     }
 
@@ -84,13 +89,12 @@ async def stream_check(check):
         await asyncio.gather(task, return_exceptions=True)
 
 
-async def respond(q: Inquiry, stream: bool, reviewed_data: str | None = None):
+async def respond(q: Inquiry, stream: bool, reviewed_data: str | None = None, *, key: str = ""):
     async def check(on_step=None):
-        async with httpx.AsyncClient() as client:
+        async with http_client() as client:
             reader = Demo(interrupted=q.code == "GAP-10") if q.mode == "demo" else Fuji(client)
-            key = os.getenv("XAI_API_KEY", "").strip()
             planner = (
-                Planner(client, key, os.getenv("XAI_MODEL") or "grok-4.7", q)
+                Planner(client, key, setting("XAI_MODEL") or "grok-4.7", q)
                 if q.use_grok and key
                 else None
             )
@@ -111,7 +115,7 @@ async def verify_post(post: PostCheck, stream: bool = False):
 
 
 @app.post("/api/investigate", response_model=Result)
-async def run(q: Inquiry, stream: bool = False):
+async def run(q: Inquiry, request: Request, stream: bool = False):
     if q.mode == "demo":
         q.guestbook = BOOK
     else:
@@ -121,9 +125,9 @@ async def run(q: Inquiry, stream: bool = False):
         # A workshop pin constrains entry checks, not unrelated Fuji transactions.
         if q.code or re.search(r"\b(guestbook|entry|entries)\b", q.question, re.I):
             q.guestbook = pinned or q.guestbook
-    return await respond(q, stream)
+    return await respond(q, stream, key=grok_key(request) if q.use_grok else "")
 
 
 dist = root / "web" / "dist"
-if dist.is_dir():
+if not WORKER and dist.is_dir():
     app.mount("/", StaticFiles(directory=dist, html=True))

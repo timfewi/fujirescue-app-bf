@@ -1,10 +1,8 @@
 """Read-only Fuji snapshots and receipt-backed transfer comparisons."""
 
 import asyncio
-import os
 from typing import Annotated
 
-import httpx
 from eth_hash.auto import keccak
 from fastapi import APIRouter, HTTPException
 from pydantic import Field, TypeAdapter
@@ -22,6 +20,7 @@ from .funds_models import (
     units,
 )
 from .rpc import ADDRESS, CHAIN_ID, HASH, Fuji, RateLimited, Reader, Unavailable, checked, quantity
+from .runtime import http_client, setting
 
 router = APIRouter(prefix="/api")
 TRANSFER = "0x" + keccak(b"Transfer(address,address,uint256)").hex()
@@ -31,7 +30,7 @@ TOKENS = TypeAdapter(Annotated[list[Token], Field(max_length=8)])
 
 @router.get("/tokens")
 def tokens() -> list[Token]:
-    raw = os.getenv("FUJI_TOKENS", "").strip()
+    raw = setting("FUJI_TOKENS").strip()
     try:
         items = TOKENS.validate_json(raw) if raw else [FUJI_USDC]
         if len({item.address.lower() for item in items}) != len(items):
@@ -217,17 +216,17 @@ async def transfer(reader: Reader, query: TransferQuery) -> TransferResult:
 
 @router.post("/balances")
 async def lookup(query: BalanceQuery) -> BalanceResult:
-    async with httpx.AsyncClient() as client:
+    async with http_client() as client:
         return await balances(Fuji(client), query)
 
 
 @router.post("/transfer")
 async def trace(query: TransferQuery) -> TransferResult:
-    async with httpx.AsyncClient() as client:
+    async with http_client() as client:
         return await transfer(Fuji(client), query)
 
 
 @router.post("/discover")
 async def discovery(query: BalanceQuery) -> DiscoveryResult:
-    async with httpx.AsyncClient() as client:
+    async with http_client() as client:
         return await discover(client, query)

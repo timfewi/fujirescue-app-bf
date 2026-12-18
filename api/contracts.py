@@ -2,12 +2,10 @@
 
 import asyncio
 import json
-import os
 import re
 from pathlib import Path
 from typing import Annotated, Literal
 
-import httpx
 from eth_abi import encode
 from eth_hash.auto import keccak
 from fastapi import APIRouter, HTTPException
@@ -25,6 +23,7 @@ from .rpc import (
     checked,
     quantity,
 )
+from .runtime import http_client, setting
 
 router = APIRouter(prefix="/api/contracts")
 ARTIFACT = json.loads((Path(__file__).parents[1] / "contracts/Guestbook.json").read_text())
@@ -114,7 +113,7 @@ async def fuji(reader: Reader):
 
 
 def configured_address() -> str:
-    address = os.getenv("FUJI_GUESTBOOK_ADDRESS", "").strip()
+    address = setting("FUJI_GUESTBOOK_ADDRESS").strip()
     if not re.fullmatch(ADDRESS, address) or not int(address, 16):
         raise ContractMismatch(
             "Ask the facilitator to set FUJI_GUESTBOOK_ADDRESS to a valid deployment."
@@ -271,13 +270,13 @@ async def estimate(reader: Reader, request: Sign | Create) -> Estimate:
 
 @router.get("/readiness", response_model_exclude_none=True)
 async def readiness() -> Check:
-    async with httpx.AsyncClient() as client:
+    async with http_client() as client:
         return await check(Fuji(client))
 
 
 @router.post("/verify", response_model_exclude_none=True)
 async def verify(deployment: Deployment) -> Check:
-    async with httpx.AsyncClient() as client:
+    async with http_client() as client:
         return await check(Fuji(client), deployment)
 
 
@@ -285,7 +284,7 @@ async def verify(deployment: Deployment) -> Check:
 async def preflight(request: Request):
     """Read-only readiness for a fixed sample post. This cannot produce a wallet preview."""
     try:
-        async with asyncio.timeout(18), httpx.AsyncClient() as client:
+        async with asyncio.timeout(18), http_client() as client:
             sample = Sign(kind="sign", sender=request.sender, message="Hello Fuji")
             result = await estimate(Fuji(client), sample)
             return {
@@ -304,7 +303,7 @@ async def preflight(request: Request):
 @router.post("/simulate", response_model_exclude_none=True)
 async def simulate(request: Sign | Create) -> Estimate:
     try:
-        async with asyncio.timeout(18), httpx.AsyncClient() as client:
+        async with asyncio.timeout(18), http_client() as client:
             return await estimate(Fuji(client), request)
     except Mismatch as error:
         raise HTTPException(422, str(error)) from error
