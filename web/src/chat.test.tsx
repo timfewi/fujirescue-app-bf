@@ -345,3 +345,27 @@ test("a hash can interrupt a balance check and plain questions can interrupt tra
     question,
   });
 });
+
+test("quoted identifiers stay usable outside guestbook searches", () => {
+  expect(parseMessage(`Check transaction "${sampleHash}"`, "auto", [])).toMatchObject({
+    task: "receipt",
+    tx_hash: sampleHash,
+  });
+  expect(parseMessage(`Check my balance “${address}”`, "auto", [])).toMatchObject({
+    task: "funds",
+    address,
+  });
+  expect(parseMessage(`Find guestbook entry "${address}"`, "auto", [])).toEqual({
+    task: "receipt",
+    code: address,
+  });
+});
+
+test("a missing hash does not discard a supplied guestbook message", () => {
+  for (const message of ["ALP-42", '"hello"']) {
+    expect(parseMessage(`Find guestbook entry ${message}, no hash`, "auto", [])).toMatchObject({
+      task: "receipt",
+      code: message.replaceAll('"', ""),
+    });
+  }
+});

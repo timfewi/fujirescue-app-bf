@@ -298,6 +298,7 @@ test("inconclusive wallet result survives reload without opening another prompt"
   await button(page, "Review in MetaMask").click();
   await expect(page.getByText("Submission uncertain")).toBeVisible();
   await page.reload();
+  await expect(page.getByText(/Check MetaMask activity before sending again/)).toBeVisible();
   await command(page, "Send 0.5 AVAX to " + recipient);
   await expect(page.getByText("Submission uncertain")).toBeVisible();
   await expect(button(page, "Review in MetaMask")).toHaveCount(0);

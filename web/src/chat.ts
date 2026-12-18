@@ -414,19 +414,13 @@ export function parseMessage(
     const answer = definition(text);
     if (answer) return pending ? { ...answer, query: pending.query, next: pending.next } : answer;
   }
-  if (
-    !demo &&
-    /\b(no |lost |missing |don[’']t have |can[’']t find )(my |the |a |an )?(guestbook )?(?:transaction |tx )?(link|hash|id)\b/i.test(
-      text,
-    ) &&
-    !/0x/i.test(text)
-  ) {
-    if (pending?.next === "lookup" && isEntryLookup(pending.query))
-      return ask(pending.query, "code");
-    if (guestbook.test(text)) return ask({ task: "receipt" }, "code");
-    return ask({ task: "discover" }, "address");
-  }
-  const ids = text.replace(quoted, "").match(/\b0x\w*/gi) ?? [];
+  const quotedValue = text.match(quoted)?.[1];
+  const identifier =
+    quotedValue &&
+    (hash.test(quotedValue) || address.test(quotedValue)) &&
+    !guestbook.test(text) &&
+    !(pending && isEntryLookup(pending.query));
+  const ids = (identifier ? text : text.replace(quoted, "")).match(/\b0x\w*/gi) ?? [];
   const hashes = [...new Set(ids.filter((id) => hash.test(id)).map((id) => id.toLowerCase()))];
   const addresses = ids.filter((id) => address.test(id)).map((id) => id.toLowerCase());
   const tx = hashes[0];
@@ -434,10 +428,10 @@ export function parseMessage(
   // Don't classify explorer hostnames, IDs or quoted entry text as instructions.
   const question = text.replace(/https?:\/\/\S+/gi, "").trim();
   const words = question
-    .replace(/\b0x\w*/gi, "")
     .replace(quoted, "")
+    .replace(/\b0x\w*/gi, "")
     .trim();
-  const literal = question.match(quoted)?.[1];
+  const literal = identifier ? undefined : question.match(quoted)?.[1];
   const entry =
     guestbook.test(words) ||
     (agent === "post" &&
@@ -450,6 +444,19 @@ export function parseMessage(
       : demo || entry || (pending?.next === "lookup" && isEntryLookup(pending.query))
         ? label
         : undefined;
+  if (
+    !demo &&
+    !code &&
+    /\b(no |lost |missing |don[’']t have |can[’']t find )(my |the |a |an )?(guestbook )?(?:transaction |tx )?(link|hash|id)\b/i.test(
+      text,
+    ) &&
+    !/0x/i.test(text)
+  ) {
+    if (pending?.next === "lookup" && isEntryLookup(pending.query))
+      return ask(pending.query, "code");
+    if (guestbook.test(text)) return ask({ task: "receipt" }, "code");
+    return ask({ task: "discover" }, "address");
+  }
   const fresh = code ? "receipt" : instruction(words, entry, tx, addr);
   const asset = readAsset(question, tokens);
   const value = text.split(/\s+/).find((part) => amount.test(part));

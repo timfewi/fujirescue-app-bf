@@ -27,6 +27,7 @@ function restore({ thread }: ChatRecord): Thread[] {
   for (const turn of thread.turns) {
     const { answer, submission } = turn;
     if (submission?.state === "prompt") turn.submission = { state: "uncertain" };
+    const attempted = !!answer.sent;
     if (answer.sent) {
       // A stored status is not a fresh verification.
       if (answer.sent.hash) answer.sent.status = "saved";
@@ -37,7 +38,7 @@ function restore({ thread }: ChatRecord): Thread[] {
       }
     }
     if (!submission && (answer.outgoing || answer.draft)) {
-      if (!answer.sent) answer.text = "Draft closed. Start a new draft to continue.";
+      if (!attempted) answer.text = "Draft closed. Start a new draft to continue.";
       delete answer.outgoing;
       delete answer.draft;
     }
