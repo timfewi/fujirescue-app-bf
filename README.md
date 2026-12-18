@@ -63,7 +63,7 @@ Expand **See a sample swap without a wallet** or **See a sample stake without a 
 
 ## Choose a task
 
-Start with a question or choose a topic from the sidebar. **All topics** routes your message. Ask a new question to change topics. When entering an exact guestbook message, use **×** first because the Lab preserves that text literally. Send with Enter, add a line with Shift + Enter and focus the composer with `/`. **New chat** starts over. Recent chats stay in memory until you delete them or reload the page.
+Start with a question or choose a topic from the sidebar. **All topics** routes your message. Ask a new question to change topics. When entering an exact guestbook message, use **×** first because the Lab preserves that text literally. Send with Enter, add a line with Shift + Enter and focus the composer with `/`. **New chat** starts over. Chats, including messages, public addresses and receipts, are saved in this browser using IndexedDB. Reloading the tab restores the active conversation. Open **Recent chats** in the sidebar to return to a conversation or delete it. Clearing site data removes local history. On a shared computer, other people using the same browser profile can see these chats.
 
 Try **“Did it actually work?”** after checking a transaction. The Lab rechecks the same hash and expectations in that chat. **“Verify my guestbook entry”** keeps the hash and asks for the exact message. After a balance lookup, try **“Activity for that wallet”** to send the same public address to the Avalanche Data API. Demo receipts stay in demo mode.
 

@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { loadChats } from "./chatHistory";
 import { App } from "./App";
 import "./style.css";
 
@@ -16,7 +17,8 @@ async function start() {
       window.alert("The jury link could not be activated. Local checks are still available.");
     }
   }
-  createRoot(document.getElementById("root")!).render(<App />);
+  const savedChats = await loadChats();
+  createRoot(document.getElementById("root")!).render(<App savedChats={savedChats} />);
 }
 
 void start();

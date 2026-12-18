@@ -29,7 +29,7 @@ The animation replays the backend’s comparisons. Playback speed does not refle
 - **“Did it work?”** rechecks the most recent unambiguous transaction in context. A transfer keeps its recipient, asset and amount. If the Lab needs a hash, choose a receipt or paste one.
 - **“Verify my guestbook entry”** after a receipt check keeps the hash and asks for the expected message. When prompted for the literal message, even a question is treated as message text. Cancel with **×** to ask something else.
 
-The chat remembers lookup targets in the current thread. Switching topics clears follow-up context. A new chat starts empty; reopening an earlier chat restores its context. Reloading clears all chats.
+The chat remembers lookup targets in the current thread. Switching topics clears follow-up context. A new chat starts empty; reopening an earlier chat restores its context. Chats persist in this browser until deleted or site data is cleared. After a reload, use a fresh lookup to check the latest status.
 
 ## Check a real transaction
 

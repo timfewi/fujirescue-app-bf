@@ -1,3 +1,4 @@
+import { useChatHistory, type ChatHistory } from "./chatHistory";
 import { MessageText } from "./CopyValue";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight, Moon, PanelLeft, Plus, Sun, Users, X } from "lucide-react";
@@ -73,7 +74,7 @@ function initialDarkMode() {
   return window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
-export function App() {
+export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory }) {
   const [dark, setDark] = useState(initialDarkMode);
   const themeLabel = dark ? "Switch to light mode" : "Switch to dark mode";
   useLayoutEffect(() => {
@@ -98,8 +99,9 @@ export function App() {
   const transfer = useTransfer();
   const [useLocal, setUseLocal] = useState(false);
   const grok = !!config?.grok && !useLocal;
-  const [threads, setThreads] = useState<Thread[]>([]);
-  const [current, setCurrent] = useState(blank);
+  const [threads, setThreads] = useState(savedChats.threads);
+  const [current, setCurrent] = useState(savedChats.active ?? blank);
+  const historyUnavailable = useChatHistory(savedChats, threads, current.id);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState("");
   const [steps, setSteps] = useState<Step[]>([]);
@@ -116,7 +118,6 @@ export function App() {
   const input = useRef<HTMLTextAreaElement>(null);
   const thread = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
-  const counter = useRef(0);
   const { agent, turns } = current;
   const empty = !turns.length && !pending;
 
@@ -276,7 +277,7 @@ export function App() {
     setTracking(live && state === "pending" ? answer : undefined);
     const next = {
       ...current,
-      id: current.id || ++counter.current,
+      id: current.id || Date.now() * 1024 + Math.floor(Math.random() * 1024),
       followUp: answer,
       memory: remember(answer, current.memory),
       turns: [...turns, { message, answer }],
@@ -629,6 +630,11 @@ export function App() {
             )}
           </div>
         </div>
+        {historyUnavailable && (
+          <p className="history-warning" role="status">
+            Chat storage unavailable. Changes may not survive a reload.
+          </p>
+        )}
         <Safety grok={grok} />
       </main>
       <dialog
@@ -761,10 +767,11 @@ export function App() {
                   <h3>Using the chat</h3>
                   <p>
                     Ask a new question to change topics. Use × to cancel an exact guestbook message
-                    reply first. Press Shift + Enter for a new line. Reloading clears chats, but
-                    public posts are permanent. To prepare a transfer, type “Send 0.1 AVAX to”
-                    followed by a public Fuji address. Try “Swap 0.1 AVAX to USDC” or “Stake 0.1
-                    AVAX” to simulate a Fuji transaction. Review the fee and confirm in MetaMask.
+                    reply first. Press Shift + Enter for a new line. Chats and public receipts are
+                    saved in this browser. Delete chats in the sidebar. Public posts are permanent.
+                    To prepare a transfer, type “Send 0.1 AVAX to” followed by a public Fuji
+                    address. Try “Swap 0.1 AVAX to USDC” or “Stake 0.1 AVAX” to simulate a Fuji
+                    transaction. Review the fee and confirm in MetaMask.
                   </p>
                   {config?.grok && (
                     <>

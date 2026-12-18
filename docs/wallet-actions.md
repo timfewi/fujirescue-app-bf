@@ -68,4 +68,4 @@ call <guestbook> sign(string) ["Hello Fuji"]
 
 The browser builds drafts from your command or editor input. The AI cannot select a destination, submit calldata or sign. Simulation sends the inputs to the connected wallet’s RPC. A write preview is single-use, expires after 60 seconds and requires the same MetaMask session. Changed code, a changed simulation result or an increased fee requires a new preview. MetaMask shows the final fee and handles signing and broadcast.
 
-After submission, ask **“Did it work?”** in the same chat to check the hash. Submission is not confirmation. Chats clear on reload. If the wallet response is uncertain, check MetaMask activity for the original hash before doing anything else. The Lab never retries a send automatically.
+After submission, ask **“Did it work?”** in the same chat to check the hash. Submission is not confirmation. Chat history is stored in this browser. Reloading closes unsubmitted drafts and never resumes wallet approvals. If the wallet response is uncertain, check MetaMask activity for the original hash before doing anything else. The Lab never retries a send automatically.

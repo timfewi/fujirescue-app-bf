@@ -162,7 +162,9 @@ export function Sidebar({
         </nav>
       ))}
       <nav className="recent" aria-label="Recent chats">
-        <h2>Recent chats</h2>
+        <h2>
+          Recent chats <small>On this device</small>
+        </h2>
         {!threads.length && <p>No chats yet</p>}
         {threads.map((thread) => (
           <div className="history-item" key={thread.id}>

@@ -200,6 +200,16 @@ kbd {
   margin-bottom: 24px;
   flex: 1;
 }
+.recent h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.history-warning {
+  text-align: center;
+  color: var(--accent);
+  font-size: 13px;
+}
 .recent p {
   margin: 14px 10px;
   font-size: 13px;
