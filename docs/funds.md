@@ -8,6 +8,20 @@ Open **Balances & transfers**. Paste a public address or choose **Use connected 
 | Where did a transfer go? | **Track a transfer** | Send the transaction link, expected recipient and token when asked. Include the amount with the token, such as `0.1 AVAX`, or choose **Compare amount** later. The public RPC receives the hash. An omitted amount leaves the amount comparison open. |
 | I have no hash | **Recent activity** | The Avalanche Data API receives the address. Choose **Check this transfer** to check a candidate hash and asset. For outgoing transfers, reply with the expected recipient. Compare the recipient, contract and amount independently with the sender. |
 
+## Send test tokens
+
+Use a dedicated MetaMask test account on **Avalanche Fuji C-Chain (43113)**. You need test AVAX for fees even when sending an ERC-20. The default token is Fuji USDC. The host can configure up to eight contracts with `FUJI_TOKENS`. Tokens found through **Recent activity** do not become available for sending automatically.
+
+1. Type `Send 0.1 AVAX to` or `Send 1 USDC to` followed by the full recipient address. The chat also accepts German commands and a decimal comma. To fill out the fields yourself, choose **Send AVAX or tokens** under **Balances & transfers** or in the connected wallet menu.
+2. Connect MetaMask and switch to Fuji if prompted. A complete command starts a read-only preview through the wallet. For a partial request, fill in the missing fields and choose **Preview transfer**. If multiple assets share a symbol, choose the exact contract.
+3. Check both addresses, the amount, token contract and estimated fee. Use **Edit transfer** to correct any detail. A preview expires after one minute. An account or network change also requires a fresh preview.
+4. Choose **Review in MetaMask**. The Lab checks balances, simulation and fees again. Verify the network, recipient, amount and final fee in MetaMask before approving. ERC-20 transfers call the configured contract’s `transfer` function directly and require no spending allowance.
+5. Save the transaction ID. The Lab checks the receipt and compares the sender, recipient, asset and amount against your preview. The check continues if you switch chats. Choose **Stop monitoring** to stop checking or **Track transfer** to inspect the receipt.
+
+The browser prepares the draft locally. Neither the draft nor automatic receipt checks use Grok. The wallet’s RPC receives simulation data. After submission the Lab sends the hash, expected recipient, asset and amount to `/api/transfer` for verification against Fuji.
+
+When session storage is available, **Wallet** retains the latest attempt’s public details across reloads in the same tab. Reloading never resubmits a transfer. If no hash came back, check **MetaMask → Activity** for the original transaction before continuing. **Do not send again while the result is unclear.**
+
 ## Wallet health check
 
 Choose **Balances & transfers → Wallet health check** and provide a public address, or open the connected wallet menu and select **Wallet health check**. Connecting by itself starts no check. The Lab runs this read-only workflow locally, even when Grok is enabled.

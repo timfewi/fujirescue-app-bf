@@ -1,5 +1,7 @@
 import { examples, messages, type Result, type Step } from "./data";
 import type { Discovery, FundsResult, Token } from "./Funds";
+import { sendRequest, type SendDraft } from "./sendRequest";
+import { transferStatus, type SentTransfer } from "./transferReceipt";
 import { numberText } from "./playback";
 import { parseDraft, type Draft } from "./walletActions";
 
@@ -55,6 +57,8 @@ export type Answer = {
   discovery?: Discovery;
   health?: Health;
   failed?: boolean;
+  outgoing?: SendDraft;
+  sent?: SentTransfer;
 };
 
 export type Health = {
@@ -291,8 +295,14 @@ export function parseMessage(
   const pending = previous?.next && !demo ? previous : undefined;
   // A requested literal is never interpreted as an instruction or identifier.
   if (pending?.next === "code") return { ...pending.query, code: message };
-  const draft = !demo && parseDraft(text);
-  if (draft) return editAction(draft);
+  if (!demo) {
+    const draft = parseDraft(text);
+    // Explicit contract addresses use the contract-aware editor. Symbol sends can track receipts automatically.
+    if (draft && (draft.kind !== "send" || draft.asset.startsWith("0x"))) return editAction(draft);
+    const outgoing = sendRequest(text);
+    if (outgoing) return outgoing;
+    if (draft) return editAction(draft);
+  }
   if (!demo && !/0x|https?:|["“”]|\b(guestbook|receipts?|history|transactions?|transfers?|failed|pending|balances?)\b/i.test(text)) {
     const discovery = /\b(discover|find|show|list|compare|which|where|available|best|supported)\b/i.test(text);
     if (/\b(defi|staking|stake|gogopool|lfj|pangolin|trader joe)\b/i.test(text) ||
@@ -479,12 +489,24 @@ export function answerFor(query: Query, result: Result): Answer {
           ? "The guestbook is a public message board. Your note and wallet address will stay visible to everyone. I’ll show you a preview before you decide whether to publish in MetaMask."
           : "This creates a new public message board on Fuji. Anyone can add a note. You’ll see the fee in test AVAX before you decide whether to approve in MetaMask.",
     };
-  if (funds)
+  if (funds) {
+    // Generic transfer searches can match a payment from any sender. Rechecks
+    // of our own submission must also match the wallet and direct transaction.
+    if (funds.kind === "transfer" && query.signer && query.tx_hash && query.address && query.asset && query.amount) {
+      const expected = { from: query.signer, hash: query.tx_hash, recipient: query.address,
+        asset: query.asset, amount: query.amount };
+      const mismatch = funds.state === "matched" && transferStatus(expected, funds) !== "confirmed";
+      result = {
+        ...result, expected_signer: query.signer,
+        funds: mismatch ? { ...funds, state: "review_mismatch" } : funds,
+      };
+    }
     return {
       query: { ...query, task: funds.kind === "balance" ? "funds" : "transfer" },
       result,
       text: "",
     };
+  }
   if (state === "needs_topic")
     return {
       query: { task: "auto" },

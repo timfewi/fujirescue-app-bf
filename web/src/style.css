@@ -173,7 +173,7 @@ kbd {
 }
 .badge,
 .icon-btn,
-.paste,
+.composer-action,
 .send,
 .panel-title button {
   display: grid;
@@ -304,7 +304,7 @@ header .icon-btn {
 .wallet-button:hover,
 .outline:hover,
 .chips button:hover,
-.paste:hover {
+.composer-action:enabled:hover {
   background: var(--field);
   border-color: var(--muted);
 }
@@ -440,7 +440,7 @@ h1 {
 .toolbar {
   margin-top: 8px;
 }
-.paste {
+.composer-action {
   border: 1px solid var(--line);
   border-radius: 50%;
   color: var(--muted);
@@ -1031,14 +1031,87 @@ dd,
   }
 }
 
-.wallet-panel .transfer {
+.transfer {
   display: grid;
   gap: 12px;
   min-width: 0;
+  max-width: 680px;
   overflow-wrap: anywhere;
+  container-type: inline-size;
+  font-size: 15px;
+}
+.transfer > strong {
+  font-weight: 600;
+}
+.transfer > .transfer-amount {
+  font-size: 24px;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+.transfer [role="status"],
+.transfer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.transfer code {
+  display: block;
+  font: 500 13px/1.6 var(--mono);
+  user-select: all;
+}
+.transfer p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.transfer dl {
+  display: grid;
+  gap: 7px;
+}
+.transfer dl > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: baseline;
+}
+.transfer dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.transfer dd {
+  font: inherit;
+}
+.transfer-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+}
+@container (max-width: 470px) {
+  .transfer dl > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 12px;
+  }
+  .transfer code {
+    font-size: 12px;
+  }
+  .transfer-actions {
+    column-gap: 12px;
+  }
+}
+.transfer-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 10px;
+}
+.transfer-actions .ghost {
+  min-height: 36px;
+  font-weight: 500;
 }
 .transfer label {
   display: grid;
+  min-width: 0;
   gap: 5px;
   font-size: 13px;
   font-weight: 600;

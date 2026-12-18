@@ -45,7 +45,9 @@ function setup() {
 
 test("only explicit commands open a draft, never a lookup or an output target", () => {
   expect(parseMessage(`Please send 0.01 AVAX to ${recipient}`, "auto", []))
-    .toMatchObject({ draft: native });
+    .toMatchObject({ outgoing: { recipient, amount: "0.01", symbol: "AVAX" } });
+  expect(parseMessage("send 1 " + usdc + " to " + recipient, "auto", tokens))
+    .toMatchObject({ draft: { kind: "send", recipient, amount: "1", asset: usdc } });
   expect(parseDraft(`send 1.000001 USDC to ${recipient}`)).toEqual(token);
   expect(parseDraft(`send 1 ${usdc} to ${recipient}`)).toMatchObject({ asset: usdc });
   for (const msg of [
@@ -170,7 +172,7 @@ test("ERC-20 sends use on-chain decimals, zero value and the exact recipient", a
   answers.eth_call = word(0);
   await expect(preview(token)).rejects.toThrow("did not return success");
   answers.tokenBalance = word(1000000);
-  await expect(preview(token)).rejects.toThrow("Insufficient token balance");
+  await expect(preview(token)).rejects.toThrow("Insufficient USDC");
 });
 
 test("contract reads cannot be submitted; writes require typed arguments and simulation", async () => {

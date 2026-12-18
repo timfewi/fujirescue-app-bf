@@ -3,7 +3,7 @@ import type { Session } from "./wallet";
 import { previewAction, submitAction, transferAmount } from "./walletActions";
 import type { Token } from "./Funds";
 
-export { transferAmount };
+export { transferAmount, lowGas } from "./walletActions";
 export type Asset = Token & { decimals: number };
 export const native: Asset = { address: "AVAX", symbol: "AVAX", decimals: 18 };
 
@@ -16,20 +16,25 @@ export async function previewTransfer(session: Session, current: () => boolean,
   const quote = await previewAction({
     kind: "send", recipient: recipient.trim(), asset: asset.address, amount,
   }, [asset], session, current);
-  return Object.freeze({
+  const review = Object.freeze({
     quote, session, tx: quote.tx, recipient: getAddress(recipient.trim()),
     token: asset.address === "AVAX" ? undefined : quote.tx.to,
     asset: asset.address, amount, symbol: asset.symbol, decimals: asset.decimals,
     balance: quote.balance, fee: formatEther(quote.fee), expires: quote.expires,
   });
+  previews.add(review);
+  return review;
 }
 
 export type Transfer = Awaited<ReturnType<typeof previewTransfer>>;
 
-export async function submitTransfer(review: Transfer, current: () => boolean) {
-  if (!current() || Date.now() >= review.expires) throw Error("Preview expired. Preview again.");
+const previews = new WeakSet<Transfer>();
+
+export async function submitTransfer(review: Transfer, current: () => boolean, onPrompt = () => {}) {
+  if (!previews.delete(review) || !current() || Date.now() >= review.expires)
+    throw Error("Preview expired or already used. Preview again.");
   const asset = { address: review.asset, symbol: review.symbol, decimals: review.decimals };
-  const status = await submitAction(review.quote, [asset], current, () => {});
+  const status = await submitAction(review.quote, [asset], current, onPrompt);
   if (!status) throw Error("Request declined in MetaMask.");
   return status.state === "submitted" ? status.hash : null;
 }

@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   ArrowRight,
   ArrowRightLeft,
   ArrowUp,
+  ArrowUpRight,
   Blocks,
   BookOpen,
   Check,
@@ -20,6 +21,8 @@ import {
   Sparkles,
   Square,
   Trash2,
+  Undo2,
+  WandSparkles,
   Users,
   Wallet,
   X,
@@ -29,6 +32,8 @@ import {
   agentFor, ask, demoQuery, editAction, explain, isEntryLookup, latestSent, transferQuery, withAddress,
   type Agent, type Answer, type Memory, type Query,
 } from "./chat";
+import { refinePrompt } from "./refine";
+import { startTransfer } from "./sendRequest";
 import type { Step } from "./data";
 import type { Submission } from "./walletActions";
 import { FundsReport, Indexed, type Token } from "./Funds";
@@ -39,7 +44,7 @@ export const agents = {
   auto: {
     name: "All topics",
     icon: Sparkles,
-    title: "What would you like to check?",
+    title: "What would you like to do?",
     description: "Fuji is Avalanche’s practice network.",
     prompt: "Ask a question or paste a transaction link…",
   },
@@ -54,7 +59,7 @@ export const agents = {
     name: "Balances & transfers",
     icon: Wallet,
     title: "Where are my test funds?",
-    description: "Check a balance or trace a transfer on Fuji without connecting your wallet.",
+    description: "Check a balance or trace a transfer. Connect MetaMask to send test tokens.",
     prompt: "Paste a public wallet address or a transfer link…",
   },
   post: {
@@ -212,6 +217,14 @@ const starters: Record<Agent, Suggestion[]> = {
   deploy: [create, guestbook],
 };
 
+function SendButton({ send }: { send: Send }) {
+  return (
+    <button onClick={() => send("Send AVAX or tokens", startTransfer())}>
+      <ArrowUpRight size={16} /> Send AVAX or tokens
+    </button>
+  );
+}
+
 function SuggestionButton({ item, send }: { item: Suggestion; send: Send }) {
   const [label, Icon, request] = item;
   return (
@@ -222,17 +235,19 @@ function SuggestionButton({ item, send }: { item: Suggestion; send: Send }) {
   );
 }
 
-export function Starters({ agent, send, demo, welcome }: {
-  agent: Agent; send: Send; demo?: () => void; welcome?: boolean;
+export function Starters({ agent, send, demo, welcome, connected }: {
+  agent: Agent; send: Send; demo?: () => void; welcome?: boolean; connected?: boolean;
 }) {
   const simple = welcome && agent === "auto";
   const items = simple ? [receipt, balance, sendTokens, defi, interact] : starters[agent];
   return (
     <div className="chips starters">
-      {items.map((item) => (
+      {items.map((item) => item === sendTokens && (agent === "funds" || (simple && connected)) ? (
+        <SendButton key={item[0]} send={send} />
+      ) : (
         <SuggestionButton key={item[0]} item={item} send={send} />
       ))}
-      {demo && (
+      {demo && !(simple && connected) && (
         <button onClick={demo}>
           <CirclePlay size={16} />
           {simple ? "Try a demo without a wallet" : "Try a demo"}
@@ -294,6 +309,44 @@ export function Composer({
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const modelMenu = useRef<HTMLDetailsElement>(null);
+  const [undo, setUndo] = useState<{ original: string; revised: string }>();
+  const [refining, setRefining] = useState(false);
+  const [notice, setNotice] = useState("");
+  const request = useRef<AbortController | null>(null);
+  useLayoutEffect(() => {
+    setNotice("");
+    setRefining(false);
+    setUndo((last) => last?.revised === draft ? last : undefined);
+    return () => request.current?.abort();
+  }, [draft, agent, grok, busy, prompt]);
+
+  async function refine() {
+    if (undo) {
+      change(undo.original);
+      input.current?.focus();
+      return;
+    }
+    const controller = new AbortController();
+    request.current = controller;
+    setRefining(true);
+    setNotice("");
+    try {
+      const revised = await refinePrompt(draft, agent, grok, controller.signal);
+      if (controller.signal.aborted) return;
+      if (revised === draft || revised.length > 400) {
+        setNotice("No improvement available within the 400-character limit.");
+        return;
+      }
+      setUndo({ original: draft, revised });
+      change(revised);
+      input.current?.focus();
+    } catch {
+      if (!controller.signal.aborted) setNotice("Couldn’t refine the prompt. Your draft is unchanged.");
+    } finally {
+      if (!controller.signal.aborted) setRefining(false);
+    }
+  }
+  const refineLabel = undo ? "Undo refinement" : refining ? "Refining prompt…" : "Refine prompt";
   const currentModel = grok ? model : "Local";
   function chooseModel(enabled: boolean) {
     modelMenu.current!.open = false;
@@ -313,6 +366,7 @@ export function Composer({
           {error}
         </p>
       )}
+      {notice && <p className="error" role="status">{notice}</p>}
       <div className="composer">
         {prompt && (
           <div className="replying">
@@ -332,19 +386,31 @@ export function Composer({
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
-              if (!busy && draft.trim()) send();
+              if (!busy && !refining && draft.trim()) send();
             }
           }}
         />
         <div className="toolbar">
           <button
-            className="paste"
+            className="composer-action"
             aria-label="Paste from clipboard"
             title="Paste from clipboard"
             onClick={paste}
           >
             <ClipboardPaste size={18} />
           </button>
+          {!prompt && (
+            <button
+              className="composer-action"
+              aria-label={refineLabel}
+              title={refineLabel}
+              disabled={busy || refining || !draft.trim() || draft.length > 400}
+              onClick={refine}
+            >
+              {refining ? <LoaderCircle size={18} className="animate-spin" />
+                : undo ? <Undo2 size={18} /> : <WandSparkles size={18} />}
+            </button>
+          )}
           <details
             className="agent-menu"
             ref={menu}
@@ -404,7 +470,7 @@ export function Composer({
             <button
               className="send"
               onClick={send}
-              disabled={!draft.trim()}
+              disabled={refining || !draft.trim()}
               aria-label="Send message"
             >
               <ArrowUp size={22} />
@@ -700,6 +766,7 @@ export function Reply({
                     {token.symbol}
                   </button>
                 ))}
+              {funds?.kind === "balance" && <SendButton send={send} />}
               {funds?.kind === "balance" && (
                 <>
                   <button

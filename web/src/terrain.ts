@@ -292,7 +292,7 @@ export function drawTerrain(
         ctx.fill();
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "#111";
+        ctx.fillStyle = state.lightBackground ? "#fff" : "#111";
         ctx.fillText(mark.label, x, ty + 0.5);
       }
     }

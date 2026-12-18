@@ -115,12 +115,31 @@ function quantity(value: unknown) {
   return BigInt(value);
 }
 
+export const lowGas = "You need more test AVAX for the network fee.";
+
+// Bound reads only. A signing request can still be approved after a timeout.
+async function walletRead(session: Session, method: string, ...params: unknown[]) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      session.provider.request({ method, params }),
+      new Promise<never>((_, reject) => { timer = setTimeout(reject, 15000); }),
+    ]);
+  } catch {
+    throw Error(method === "eth_estimateGas" || method === "eth_call"
+      ? "Fuji couldn’t simulate this action. Check the asset, destination and network."
+      : "Couldn’t read the wallet on Fuji. Check the connection and preview again.");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function checkSession(session: Session, current: () => boolean) {
-  const { provider, account, chain } = session;
+  const { account, chain } = session;
   if (chain !== fujiId || !current()) throw Error("Connect your Fuji test account.");
   const [accounts, network] = await Promise.all([
-    provider.request({ method: "eth_accounts" }),
-    provider.request({ method: "eth_chainId" }),
+    walletRead(session, "eth_accounts"),
+    walletRead(session, "eth_chainId"),
   ]);
   if (!current() || firstAccount(accounts)?.toLowerCase() !== account.toLowerCase() ||
       quantity(network) !== BigInt(fujiId))
@@ -154,7 +173,7 @@ async function simulate(
 ): Promise<Quote> {
   const draft = Object.freeze({ ...input });
   const from = address(session.account);
-  const rpc = (method: string, ...params: unknown[]) => session.provider.request({ method, params });
+  const rpc = (method: string, ...params: unknown[]) => walletRead(session, method, ...params);
   await checkSession(session, current);
   let tx: Tx;
   let assetBalance: string | undefined;
@@ -202,8 +221,9 @@ async function simulate(
       const balanceData = encodeFunctionData({ abi: erc20Abi, functionName: "balanceOf", args: [from] });
       const balance = hex(await rpc("eth_call", { from, to, data: balanceData }, "latest"));
       if (balance.length !== 66) throw Error("Could not verify the ERC-20 balance.");
-      if (BigInt(balance) < amount) throw Error("Insufficient token balance for this transfer.");
       assetBalance = formatUnits(BigInt(balance), decimals);
+      if (BigInt(balance) < amount)
+        throw Error(`Insufficient ${known?.symbol ?? "token balance"}. Your balance is ${assetBalance}.`);
       const data = encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [recipient, amount] });
       tx = { from, to, data, value: "0x0" };
     }
@@ -212,6 +232,14 @@ async function simulate(
     method = contractData(draft.signature, draft.args);
     code = await codeAt(to);
     tx = { from, to, value: "0x0", data: method.data };
+  }
+  // Check funding before simulation. Some providers revert immediately on low balances.
+  const [price, balance] = draft.kind === "read" ? [0n, 0n] : (await Promise.all([
+    rpc("eth_gasPrice"), rpc("eth_getBalance", from, "latest"),
+  ])).map(quantity);
+  if (draft.kind === "send") {
+    if (balance < BigInt(tx.value)) throw Error(`Insufficient AVAX. Your balance is ${formatEther(balance)}.`);
+    if (balance < BigInt(tx.value) + 21000n * price) throw Error(lowGas);
   }
   const response = hex(await rpc("eth_call", tx, "latest"));
   if (draft.kind === "send" && tx.data !== "0x" &&
@@ -229,13 +257,13 @@ async function simulate(
   }
   let fee = 0n;
   if (draft.kind !== "read") {
-    const [gas, price, balance] = (await Promise.all([
-      rpc("eth_estimateGas", tx), rpc("eth_gasPrice"), rpc("eth_getBalance", from, "latest"),
-    ])).map(quantity);
+    const gas = quantity(await rpc("eth_estimateGas", tx));
     if (gas < 21000n || price === 0n) throw Error("Fee estimate unavailable.");
     fee = gas * price;
-    if (balance < fee + BigInt(tx.value))
+    if (balance < fee + BigInt(tx.value)) {
+      if (draft.kind === "send") throw Error(lowGas);
       throw Error(`Insufficient test AVAX for the amount and ${formatEther(fee)} AVAX estimated fee.`);
+    }
     if (tx.value !== "0x0") assetBalance = formatEther(balance);
   }
   if (!current() || Date.now() >= expires) throw Error("Session or preview expired.");

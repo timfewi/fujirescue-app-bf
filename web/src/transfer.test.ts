@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, setSystemTime, test } from "bun:test";
 import { toHex } from "viem";
 import { native, previewTransfer, submitTransfer, transferAmount } from "./transfer";
 import { fujiId, type Session } from "./wallet";
@@ -71,6 +71,15 @@ test("wallet changes invalidate a review even before the provider event", async 
   expect(sent).toHaveLength(0);
 });
 
+test("low balances give actionable errors before a reverting estimate can hide the reason", async () => {
+  const { session, sent } = setup({ eth_estimateGas: Error("long provider error") });
+  await expect(previewTransfer(session, current, token, recipient, "2.1")).rejects.toThrow("Insufficient USDC");
+  await expect(previewTransfer(session, current, native, recipient, "1.1")).rejects.toThrow("Insufficient AVAX");
+  await expect(previewTransfer(session, current, native, recipient, "1")).rejects.toThrow("network fee");
+  await expect(previewTransfer(session, current, native, recipient, "0.5")).rejects.toThrow("couldn’t simulate");
+  expect(sent).toHaveLength(0);
+});
+
 test("decline and ambiguous result never trigger a retry", async () => {
   for (const response of [Object.assign(Error(), { code: 4001 }), null]) {
     const { session, sent } = setup({ eth_sendTransaction: response });
@@ -92,6 +101,33 @@ test("reject malformed, zero, sender and token contract recipients", async () =>
 test("expired previews cannot prompt the wallet", async () => {
   const { session, sent } = setup();
   const review = await previewTransfer(session, current, native, recipient, "0.5");
-  await expect(submitTransfer({ ...review, expires: 0 }, current)).rejects.toThrow("expired");
+  try {
+    setSystemTime(new Date(review.expires));
+    await expect(submitTransfer(review, current)).rejects.toThrow("expired");
+  } finally {
+    setSystemTime();
+  }
   expect(sent).toHaveLength(0);
+});
+
+test("only the original estimate can be used, with fresh balances and fees", async () => {
+  for (const change of [{ eth_gasPrice: "0x2" }, { eth_getBalance: "0x1" }, { "0xa9059cbb": 0 }]) {
+    const { session, replies, sent } = setup();
+    const review = await previewTransfer(session, current, token, recipient, "1");
+    await expect(submitTransfer({ ...review, recipient: review.tx.from }, current)).rejects.toThrow();
+    Object.assign(replies, change);
+    await expect(submitTransfer(review, current)).rejects.toThrow();
+    await expect(submitTransfer(review, current)).rejects.toThrow("already used");
+    expect(sent).toHaveLength(0);
+  }
+});
+
+test("a double click has only one wallet prompt and cannot reuse a preview", async () => {
+  const { session, sent } = setup();
+  const review = await previewTransfer(session, current, native, recipient, "0.1");
+  let prompts = 0;
+  const results = await Promise.allSettled([1, 2].map(() => submitTransfer(review, current, () => prompts++)));
+  expect(results.map(r => r.status)).toEqual(["fulfilled", "rejected"]);
+  expect(prompts).toBe(1);
+  expect(sent).toHaveLength(1);
 });

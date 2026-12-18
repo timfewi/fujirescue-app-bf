@@ -1,0 +1,42 @@
+import asyncio
+import json
+
+import httpx
+
+from api import refine
+from api.main import app
+
+
+def test_refine_preserves_literals_and_rejects_changed_values(monkeypatch):
+    address = "0x" + "a" * 40
+    draft = {"prompt": f"received 0.1 AVAX at {address}?"}
+    reply = "Did [VALUE_1] receive [VALUE_0] AVAX?"
+
+    def respond(request):
+        body = json.loads(request.content)
+        assert body["input"] == "received [VALUE_0] AVAX at [VALUE_1]?"
+        assert body["store"] is False
+        part = {"type": "output_text", "text": reply}
+        message = {"type": "message", "content": [part]}
+        return httpx.Response(200, json={"status": "completed", "output": [message]})
+
+    monkeypatch.setattr(
+        refine, "http_client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    )
+
+    async def run():
+        nonlocal reply
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="https://test"
+        ) as client:
+            monkeypatch.setenv("XAI_API_KEY", "")
+            assert (await client.post("/api/refine", json=draft)).status_code == 403
+            monkeypatch.setenv("XAI_API_KEY", "test")
+            assert (await client.post("/api/refine", json=draft)).status_code == 502
+            reply = "Was [VALUE_0] AVAX received at [VALUE_1]?"
+            result = await client.post("/api/refine", json=draft)
+            assert result.json() == {"prompt": f"Was 0.1 AVAX received at {address}?"}
+            reply = "Send 50 AVAX to [VALUE_1]"
+            assert (await client.post("/api/refine", json=draft)).status_code == 502
+
+    asyncio.run(run())

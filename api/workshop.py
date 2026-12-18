@@ -1,20 +1,20 @@
-"""Private, short-lived rooms for one Lab process. No wallet data in room records."""
+"""Private, short-lived rooms for local and hosted workshops. No wallet data in room records."""
 
 import asyncio
-import os
 import secrets
 from collections import deque
-from dataclasses import dataclass, field
-from time import monotonic
+from time import monotonic, time
 from typing import Annotated, Literal
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import contracts
 from .agent import Planner
+from .jury import grok_key
 from .models import Inquiry
+from .runtime import WORKER, http_client, setting
 
 router = APIRouter(prefix="/api/workshop")
 Code = Annotated[str, Field(pattern=r"^[0-9a-f]{12}$")]
@@ -45,95 +45,112 @@ class Update(Access):
     sequence: int = Field(strict=True, ge=1, le=2**53 - 1)
 
 
-@dataclass
-class Seat:
+class Seat(BaseModel):
     number: int
-    progress: Progress = field(default_factory=Progress)
-    seen: float = field(default_factory=monotonic)
+    progress: Progress = Field(default_factory=Progress)
+    seen: float = Field(default_factory=time)
     sequence: int = 0
 
 
-@dataclass
-class Room:
-    host: str
-    expires: float
-    seats: dict[str, Seat] = field(default_factory=dict)
+class Room(BaseModel):
+    host: str = Field(default_factory=lambda: secrets.token_hex(24))
+    expires: float = Field(default_factory=lambda: time() + 4 * 3600)
+    seats: dict[str, Seat] = Field(default_factory=dict)
     issued: int = 0
-    timer: asyncio.TimerHandle | None = None
+
+    def apply(self, action: str, data: Invite):
+        now = time()
+        self.seats = {k: v for k, v in self.seats.items() if now - v.seen < 300}
+        if action == "join":
+            if len(self.seats) >= 64:
+                raise HTTPException(409, "Workshop full.")
+            self.issued += 1
+            key = secrets.token_hex(24)
+            self.seats[key] = Seat(number=self.issued)
+            return {"code": data.code, "key": key, "number": self.issued}
+        if action == "update":
+            seat = self.seats.get(data.key)
+            if not seat:
+                raise HTTPException(403, "Join the workshop again.")
+            if data.sequence > seat.sequence:
+                seat.progress, seat.sequence, seat.seen = data.progress, data.sequence, now
+            return {"number": seat.number}
+        host = secrets.compare_digest(self.host, data.key)
+        if action == "leave":
+            if host:
+                self.expires = 0
+            else:
+                self.seats.pop(data.key, None)
+            return {"left": True}
+        if action != "board" or not host:
+            raise HTTPException(403, "Instructor access required.")
+        return [
+            {"number": s.number, "age": int(now - s.seen), **s.progress.model_dump()}
+            for s in self.seats.values()
+        ]
 
 
-# Room mutations run without awaits on the ASGI event loop.
+def new_code(active):
+    if len(active) >= 64:
+        raise HTTPException(429, "Too many active workshops.")
+    code = secrets.token_hex(6)
+    while code in active:
+        code = secrets.token_hex(6)
+    return code
+
+
 rooms: dict[str, Room] = {}
 
 
-def get_room(code: str) -> Room:
-    now = monotonic()
-    room = rooms.get(code)
-    if not room or now >= room.expires:
-        if room and room.timer:
-            room.timer.cancel()
-        rooms.pop(code, None)
+async def dispatch(action: str, data: Invite | None = None):
+    if WORKER:
+        from workers import env
+
+        service = env.WORKSHOPS.getByName("lab")
+        reply = await service.operate(action, data.model_dump() if data else {})
+        if "error" in reply:
+            raise HTTPException(reply["status"], reply["error"])
+        return reply["result"]
+
+    # Local room operations run without awaits on the ASGI event loop.
+    if action == "create":
+        code = new_code(rooms)
+        room = rooms[code] = Room()
+        asyncio.get_running_loop().call_later(4 * 3600, rooms.pop, code, None)
+        return Access(code=code, key=room.host)
+    room = rooms.get(data.code)
+    if not room or time() >= room.expires:
+        rooms.pop(data.code, None)
         raise HTTPException(404, "Workshop not found or expired.")
-    room.seats = {k: v for k, v in room.seats.items() if now - v.seen < 300}
-    return room
+    result = room.apply(action, data)
+    if not room.expires:
+        del rooms[data.code]
+    return result
 
 
 @router.post("/create")
 async def create():
-    if len(rooms) >= 64:
-        raise HTTPException(429, "Too many active workshops.")
-    code = secrets.token_hex(6)
-    while code in rooms:
-        code = secrets.token_hex(6)
-    room = rooms[code] = Room(secrets.token_hex(24), monotonic() + 4 * 3600)
-
-    room.timer = asyncio.get_running_loop().call_later(4 * 3600, rooms.pop, code, None)
-    return Access(code=code, key=room.host)
+    return await dispatch("create")
 
 
 @router.post("/join")
 async def join(invite: Invite):
-    room = get_room(invite.code)
-    if len(room.seats) >= 64:
-        raise HTTPException(409, "Workshop full.")
-    room.issued += 1
-    key = secrets.token_hex(24)
-    room.seats[key] = Seat(room.issued)
-    return {"code": invite.code, "key": key, "number": room.issued}
+    return await dispatch("join", invite)
 
 
 @router.post("/update")
 async def update(data: Update):
-    seat = get_room(data.code).seats.get(data.key)
-    if not seat:
-        raise HTTPException(403, "Join the workshop again.")
-    if data.sequence > seat.sequence:
-        seat.progress, seat.sequence, seat.seen = data.progress, data.sequence, monotonic()
-    return {"number": seat.number}
+    return await dispatch("update", data)
 
 
 @router.post("/board")
 async def board(access: Access):
-    room = get_room(access.code)
-    if not secrets.compare_digest(room.host, access.key):
-        raise HTTPException(403, "Instructor access required.")
-    now = monotonic()
-    return [
-        {"number": s.number, "age": int(now - s.seen), **s.progress.model_dump()}
-        for s in room.seats.values()
-    ]
+    return await dispatch("board", access)
 
 
 @router.post("/leave")
 async def leave(access: Access):
-    room = get_room(access.code)
-    if secrets.compare_digest(room.host, access.key):
-        if room.timer:
-            room.timer.cancel()
-        del rooms[access.code]
-    else:
-        room.seats.pop(access.key, None)
-    return {"left": True}
+    return await dispatch("leave", access)
 
 
 ADVICE = {
@@ -161,7 +178,7 @@ class Diagnosis(BaseModel):
 
 
 @router.post("/diagnose")
-async def diagnose(data: Diagnosis):
+async def diagnose(data: Diagnosis, request: Request):
     # Only counts for known symptoms can reach the planner. Never display generated text.
     if not data.issues.keys() <= ADVICE.keys():
         raise HTTPException(422, "Unknown workshop issue.")
@@ -175,7 +192,7 @@ async def diagnose(data: Diagnosis):
     local = {"issue": first, "advice": ADVICE[first], "agent": "local"}
     if not data.use_grok or len(tools) == 1:
         return local
-    key = os.getenv("XAI_API_KEY", "").strip()
+    key = grok_key(request)
     now = monotonic()
     if key and (len(recent_calls) < recent_calls.maxlen or now - recent_calls[0] >= 60):
         recent_calls.append(now)
@@ -183,9 +200,9 @@ async def diagnose(data: Diagnosis):
             f"Prioritize one actionable Fuji workshop problem. Affected counts: {data.issues}"
         )
         try:
-            async with asyncio.timeout(12), httpx.AsyncClient() as client:
+            async with asyncio.timeout(12), http_client() as client:
                 planner = Planner(
-                    client, key, os.getenv("XAI_MODEL") or "grok-4.7", Inquiry(question=question)
+                    client, key, setting("XAI_MODEL") or "grok-4.7", Inquiry(question=question)
                 )
                 name = await planner.choose(list(tools), descriptions=tools)
                 if name == "inspect_guestbook":

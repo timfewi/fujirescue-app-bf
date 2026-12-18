@@ -61,6 +61,7 @@ const outcomes: Record<string, string> = {
   config_error: "Ask the workshop host to check the list of supported tokens.",
   limited: "Fuji is handling too many requests. Please try again later.",
   matched: "I found a transfer with the expected recipient, token and amount.",
+  review_mismatch: "The transaction differs from your wallet preview. Check the sender, destination and token movements in Transfer details.",
   observed: "The recipient and token match. Choose Compare amount to check the amount too.",
   wrong_recipient:
     "This asset went to a different address. Ask the sender to check the destination.",

@@ -21,6 +21,7 @@ import { compact, type Frame, numberText, previewRanges } from "./playback";
 import { drawTerrain, type FieldState } from "./terrain";
 
 type Props = {
+  dark: boolean;
   result: Result | null;
   frame?: Frame;
   input: string;
@@ -258,6 +259,7 @@ export function Visual(props: Props) {
     moving: playing,
     reduced,
     hover,
+    lightBackground: !props.dark,
   };
   const bgLabel = "Block terrain. Height is decorative. " + (frame?.title || "");
   const hoverRange = hover !== null ? ranges[hover] : undefined;

@@ -103,17 +103,19 @@ function Comparison({ result, source }: { result: Result; source?: string }) {
     success = funds.success;
     block = funds.block;
     match = funds.state === "matched" ? true
-      : ["wrong_amount", "wrong_recipient", "wrong_asset", "reverted"].includes(funds.state)
+      : ["wrong_amount", "wrong_recipient", "wrong_asset", "review_mismatch", "reverted"].includes(funds.state)
         ? false : undefined;
     verdict = match ? "Transfer verified" : match === false ? "Transfer mismatch" : "Transfer unverified";
     if (!success) verdict = "Execution reverted";
+    if (expected_signer && funds.sender) rows.push(addressRow("Sender", expected_signer, funds.sender));
     // Never combine fields from different events to manufacture a match.
     if (funds.movements.length === 1 && (match !== undefined || funds.state === "observed")) {
       const move = funds.movements[0];
       rows.push(addressRow("Asset", funds.asset, move.asset));
       rows.push(addressRow("Recipient", funds.address, move.recipient));
       if (funds.amount != null && move.asset === funds.asset && move.recipient === funds.address)
-        rows.push({ name: "Amount", expected: funds.amount, observed: move.amount, match });
+        rows.push({ name: "Amount", expected: funds.amount, observed: move.amount,
+          match: funds.state === "review_mismatch" ? funds.amount === move.amount : match });
     }
   } else return null;
   return (

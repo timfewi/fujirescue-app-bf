@@ -6,10 +6,12 @@ import type { Result } from "./data";
 import "./Replay.css";
 
 export function Replay({
+  dark,
   result,
   input,
   inspect,
 }: {
+  dark: boolean;
   result: Result;
   input: string;
   inspect: (hash: string) => void;
@@ -55,6 +57,7 @@ export function Replay({
       <h3>{frame.title}</h3>
       <p>{frame.body}</p>
       <Visual
+        dark={dark}
         result={result}
         input={input}
         pending={false}

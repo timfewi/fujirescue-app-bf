@@ -1,6 +1,6 @@
 # Fuji Rescue Lab
 
-Learn crypto basics, check balances, find transaction receipts and track transfers on **Avalanche Fuji C-Chain (43113)**. The [Team1 guestbook](https://github.com/avalancheteam1/workshops/blob/main/workshops/guestbook/en/README.md) is an optional practice exercise for posting a message or deploying a first contract. The Lab is separate from the [competition record](docs/README.md).
+Learn crypto basics, check balances, send test tokens and verify transactions on **Avalanche Fuji C-Chain (43113)**. The [Team1 guestbook](https://github.com/avalancheteam1/workshops/blob/main/workshops/guestbook/en/README.md) is an optional practice exercise for posting a message or deploying a first contract. The Lab is separate from the [competition record](docs/README.md).
 
 ## Blockchain features
 
@@ -10,8 +10,8 @@ Learn crypto basics, check balances, find transaction receipts and track transfe
 | [Receipt search](docs/receipt-lookup.md) | Find an exact guestbook message across up to 2,000 recent blocks and 128 entries. Filter by sender or inspect duplicate matches. |
 | [Entry verification](docs/verification.md) | Check the guestbook address, signer and exact text against the `Signed` event. A successful transaction alone doesn't prove the message was posted. |
 | [Balances](docs/funds.md) | Read AVAX and up to eight configured ERC-20 tokens at the same block. Fuji USDC is included by default. |
+| [Send test tokens](docs/funds.md#send-test-tokens) | Send AVAX or ERC-20 tokens in chat or from the wallet. Preview the fee, approve in MetaMask and check the receipt. Chat also supports [custom token addresses](docs/wallet-actions.md#send-an-asset). |
 | [Transfer tracking](docs/funds.md) | Compare recipient, asset and optional amount for direct AVAX and supported ERC-20 transfers. Without a hash, browse up to 20 recent transactions and 20 token contracts. |
-| [Send tokens](docs/wallet-actions.md) | Send test AVAX or ERC-20 tokens from chat or the wallet menu. Preview the amount, recipient and fee before approval. |
 | [Swap or stake AVAX](docs/wallet-actions.md#swap-or-stake-avax) | Compare LFJ and Pangolin quotes for native AVAX → Circle test USDC, or preview a GoGoPool liquid staking deposit for stAVAX. |
 | [Contract calls](docs/wallet-actions.md#call-a-contract) | Read a function or simulate a zero-value write using the contract address, function signature and arguments. |
 | MetaMask & gas | Switch to Fuji, simulate a transaction and compare the estimated fee with available test AVAX before approval. |
@@ -26,6 +26,8 @@ Learn crypto basics, check balances, find transaction receipts and track transfe
 [Workshop walkthrough](docs/08-wallet-assistant/README.md) · [Issue briefs](docs/08-wallet-assistant/issues.md) · [Checks and pilot status](docs/08-wallet-assistant/pilot.md)
 
 **Design:** [Figma brief and Avalanche-inspired reference screen](docs/08-wallet-assistant/figma-design.md)
+
+[Open the hosted Lab](https://fujirescue.app/) · [Deploy with Wrangler and manage jury access](docs/cloudflare.md)
 
 ## Run locally
 
@@ -59,7 +61,8 @@ Start with a question or choose a topic from the sidebar. **All topics** routes 
 
 Try **“Did it actually work?”** after checking a transaction. The Lab rechecks the same hash and expectations in that chat. **“Verify my guestbook entry”** keeps the hash and asks for the exact message. After a balance lookup, try **“Activity for that wallet”** to send the same public address to the Avalanche Data API. Demo receipts stay in demo mode.
 
-- **Send tokens** or type `Send 1 USDC to <recipient>` to [prepare a transfer in chat](docs/wallet-actions.md). You can also use **Wallet → Send AVAX or tokens** for AVAX and configured tokens. Verify the full address, token contract and final fee in MetaMask. Save the hash and choose **Verify transfer** in chat or **Track transfer** in the wallet.
+- [Send test tokens](docs/funds.md#send-test-tokens) by typing `Send 0.1 AVAX to` or `Send 1 USDC to` followed by the full recipient address. You can also choose **Wallet → Send AVAX or tokens**. Review the amount, address, token contract and fee before approving in MetaMask.
+- Choose **Send tokens** to [send by ERC-20 contract address](docs/wallet-actions.md#send-an-asset). Use **Verify transfer** to compare the submitted transaction with your draft.
 - **Interact with a contract** or type `read <contract> total() returns (uint256)` to [call a function](docs/wallet-actions.md#call-a-contract). Reads require no signature. Writes attach zero AVAX and require approval.
 - [Wallet health check](docs/funds.md#wallet-health-check) under **Balances & transfers** checks test AVAX, recent activity and the latest unambiguous outgoing receipt.
 - **Swap or stake AVAX** or type `Discover DEXes`, `Swap 0.01 AVAX to USDC` or `Stake 0.01 AVAX`. [Review quotes, minimum output and fees in chat](docs/wallet-actions.md#swap-or-stake-avax).

@@ -25,7 +25,8 @@ import {
 } from "./chat";
 import { examples, type Config, type Step } from "./data";
 import type { Asset } from "./transfer";
-import { SendFunds, useTransfer } from "./SendFunds";
+import { SendFunds, TransferReceipt, useTransfer } from "./SendFunds";
+import { transferLookup } from "./transferReceipt";
 import { Lesson } from "./Lesson";
 import type { RequestInput } from "./LessonReceipt";
 import { useWorkshop } from "./useWorkshop";
@@ -130,6 +131,26 @@ export function App() {
       .catch(() => setTokens([]));
     return () => request.current?.abort();
   }, []);
+  // Store the receipt on its originating turn even if the user switched chats
+  // while MetaMask was open. Old messages can only open a read-only check.
+  useEffect(() => {
+    const { source, result } = transfer;
+    if (!source || !result) return;
+    function record(chat: Thread): Thread {
+      const turn = chat.turns.find(t => t.answer.outgoing === source);
+      if (!turn || !result || turn.answer.sent === result) return chat;
+      const answer = { ...turn.answer, sent: result };
+      const last = turn.answer === chat.followUp;
+      return {
+        ...chat,
+        turns: chat.turns.map(t => t === turn ? { ...turn, answer } : t),
+        followUp: last ? answer : chat.followUp,
+        memory: last ? { check: transferLookup(result) } : chat.memory,
+      };
+    }
+    setCurrent(record);
+    setThreads(list => list.map(record));
+  }, [transfer.source, transfer.result, turns]);
   useEffect(() => {
     if (!watching || !followUp) return;
     const controller = new AbortController();
@@ -189,7 +210,13 @@ export function App() {
   });
 
   function focus() {
-    requestAnimationFrame(() => input.current?.focus());
+    const previous = document.activeElement;
+    requestAnimationFrame(() => {
+      // A user may already be typing in a newly opened wallet form.
+      if (document.activeElement === previous || document.activeElement === document.body) {
+        input.current?.focus();
+      }
+    });
   }
   function stop() {
     setTracking(undefined);
@@ -269,6 +296,8 @@ export function App() {
     openLesson();
     focus();
     if ("text" in value) {
+      if (value.outgoing && (transfer.result?.status === "confirmed" || transfer.result?.status === "reverted"))
+        transfer.clear();
       // Starter buttons reuse a template. Each wallet turn needs its own identity.
       append(message, value.draft ? { ...value } : value);
       return;
@@ -344,6 +373,9 @@ export function App() {
     demos: () => setPanel("examples"),
     workshop: () => setPanel("workshop"),
   };
+  function trackTransfer(query: Query) {
+    void send("Track transfer " + compact(query.tx_hash!), query);
+  }
   function inspect(hash: string) {
     if (selected) void send("Check " + compact(hash), { ...selected.query, tx_hash: hash });
   }
@@ -405,7 +437,7 @@ export function App() {
               <h1>{agents[agent].title}</h1>
               {agent === "auto" ? (
                 <ol className="quick-guide" aria-label="How to get started">
-                  <li>Choose a check</li>
+                  <li>Choose a task</li>
                   <li>Paste an address or ID</li>
                   <li>Review the result</li>
                 </ol>
@@ -436,6 +468,16 @@ export function App() {
                       setPanel("replay");
                     }}
                   >
+                    {answer.sent ? (
+                      <section className="transfer">
+                        <TransferReceipt sent={answer.sent} track={trackTransfer} stop={transfer.stop} />
+                      </section>
+                    ) : answer.outgoing && (
+                      followUp === answer && !pending ? (
+                        <SendFunds draft={answer.outgoing} wallet={wallet} tokens={tokens}
+                          transfer={transfer} track={trackTransfer} cancel={() => changeContext(agent)} />
+                      ) : <p>Draft closed.</p>
+                    )}
                     {answer.draft && (submission || (followUp === answer && !pending)) && (
                       <WalletAction
                         initial={answer.draft}
@@ -541,6 +583,7 @@ export function App() {
                 agent={agent}
                 send={send}
                 welcome
+                connected={!!wallet.account}
                 demo={agent === "funds" || agent === "deploy" ? undefined : () => example()}
               />
             )}
@@ -577,7 +620,7 @@ export function App() {
                 <WalletPanel
                   transfer={(wallet.chain === fujiId || transfer.pending || transfer.result) &&
                     <SendFunds wallet={wallet} tokens={tokens} transfer={transfer}
-                      track={query => void send("Track transfer " + compact(query.tx_hash!), query)} />}
+                      track={trackTransfer} />}
                   wallet={wallet}
                   busy={!!pending}
                   health={() => {
@@ -639,8 +682,9 @@ export function App() {
                   <p>
                     Ask a new question to change topics. Use × to cancel an exact guestbook message
                     reply first. Press Shift + Enter for a new line. Reloading clears chats, but
-                    public posts are permanent. Try “Swap 0.1 AVAX to USDC” or “Stake 0.1 AVAX”
-                    to simulate a Fuji transaction. MetaMask handles signing.
+                    public posts are permanent. To prepare a transfer, type “Send 0.1 AVAX to”
+                    followed by a public Fuji address. Try “Swap 0.1 AVAX to USDC” or “Stake 0.1 AVAX”
+                    to simulate a Fuji transaction. Review the fee and confirm in MetaMask.
                   </p>
                   {config?.grok && (
                     <>
@@ -676,6 +720,7 @@ export function App() {
               )}
               {panel === "replay" && selected?.result && (
                 <Replay
+                  dark={dark}
                   result={selected.result}
                   inspect={inspect}
                   input={selected.query.tx_hash || selected.query.code || ""}

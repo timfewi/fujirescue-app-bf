@@ -34,8 +34,8 @@
   padding: 3px;
   gap: 2px;
   border-radius: 10px;
-  border: 1px solid #ffffff25;
-  background: #090909e6;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--canvas) 90%, transparent);
   backdrop-filter: blur(8px);
 }
 .view-tabs button {
@@ -47,12 +47,12 @@
   color: var(--muted);
 }
 .view-tabs button[aria-pressed="true"] {
-  color: white;
-  background: #353535;
-  box-shadow: 0 1px 5px #00000066;
+  color: var(--text);
+  background: var(--hover);
+  box-shadow: 0 1px 5px light-dark(#0001, #0006);
 }
 .view-tabs button:hover {
-  color: white;
+  color: var(--text);
 }
 .windows {
   position: absolute;
@@ -71,7 +71,7 @@
 .segments span {
   height: 5px;
   flex: 1;
-  background: #777;
+  background: var(--muted);
   border-radius: 2px;
   transition:
     background 0.35s,
@@ -79,21 +79,18 @@
     box-shadow 0.2s;
 }
 .segments .excluded {
-  background: #343434;
-}
-.segments .included {
-  background: #aaa;
+  background: var(--line);
 }
 .segments .pivot,
 .segments .hit {
-  background: #fff;
-  box-shadow: 0 0 10px #ffffff80;
+  background: var(--text);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--text) 30%, transparent);
 }
 .segments .gap {
-  background: repeating-linear-gradient(45deg, #fff 0 2px, #333 2px 4px);
+  background: repeating-linear-gradient(45deg, var(--text) 0 2px, var(--line) 2px 4px);
 }
 .segments .over {
-  background: #fff;
+  background: var(--text);
   transform: scaleY(1.65);
 }
 .axis {
@@ -101,12 +98,12 @@
   gap: 8px;
 }
 .axis span:nth-child(2) {
-  color: #d0d0d0;
+  color: var(--text);
 }
 .network-plot {
   position: absolute;
   inset: 13% 3% 6% 1%;
-  background-image: radial-gradient(circle, #ffffff14 1px, transparent 1px);
+  background-image: radial-gradient(circle, var(--line) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 .network-plot > svg {
@@ -118,23 +115,23 @@
   vector-effect: non-scaling-stroke;
 }
 .route-back {
-  stroke: #555;
+  stroke: var(--border);
   stroke-width: 1.5;
 }
 .route-flow {
-  stroke: var(--accent);
+  stroke: var(--text);
   stroke-width: 2.6;
   stroke-linecap: round;
   stroke-dasharray: 12 290;
   animation: flow 1.65s linear infinite;
-  filter: drop-shadow(0 0 3px var(--accent));
+  filter: drop-shadow(0 0 3px var(--text));
 }
 .danger .route-back,
 .danger .route-flow {
   stroke: var(--warning);
 }
 .lit .route-back {
-  stroke: #9a9a9a;
+  stroke: var(--muted);
 }
 .unlit .route-flow {
   display: none;
@@ -153,20 +150,20 @@
   display: grid;
   place-items: center;
   transform: translate(-50%, -50%);
-  color: var(--accent);
+  color: var(--text);
   font: 500 12px var(--mono);
 }
 .vertex span,
 .vertex button {
   border: 1px solid currentColor;
-  background: #292929;
+  background: var(--hover);
   display: grid;
   place-items: center;
   width: 60px;
   height: 60px;
   box-shadow:
-    0 0 0 7px #0e0e0e,
-    0 0 42px #ffffff26;
+    0 0 0 7px var(--canvas),
+    0 0 42px light-dark(#0001, #ffffff26);
   border-radius: 18px;
   animation: pop 0.35s ease;
 }
@@ -184,7 +181,7 @@
 }
 .vertex.unlit span {
   background: var(--panel);
-  box-shadow: 0 0 0 8px #0e0e0e;
+  box-shadow: 0 0 0 8px var(--canvas);
 }
 .vertex.danger {
   color: var(--warning);
@@ -199,21 +196,19 @@
   cursor: pointer;
 }
 .vertex button:hover {
-  background: #444;
+  background: var(--border);
 }
 dialog.replay {
   width: min(840px, calc(100% - 24px));
 }
 .replay .visual {
+  --warning: light-dark(#444, #ccc);
   margin-block: 18px;
   min-height: clamp(275px, 42vh, 500px);
   border-radius: 16px;
-  background: #101010;
+  background: var(--canvas);
+  border: 1px solid var(--line);
   overflow: hidden;
-  --panel: #151515;
-  --accent: #fff;
-  --warning: #ccc;
-  --muted: #aaa;
 }
 .view-tabs,
 .view-tabs button,
@@ -224,7 +219,7 @@ dialog.replay {
 }
 .direct {
   font: 12px var(--mono);
-  color: #ddd;
+  color: var(--muted);
   gap: 8px;
 }
 .replay .chips {

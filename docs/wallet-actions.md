@@ -12,7 +12,9 @@ Send 1 USDC to <recipient>
 Send 2.5 <ERC-20 contract> to <recipient>
 ```
 
-For AVAX and configured tokens, **Wallet → Send AVAX or tokens** uses the same checks as chat. Choose **Preview transfer** there and **Track transfer** after submission.
+For AVAX and configured token symbols, a complete chat command [previews the transfer](funds.md#send-test-tokens) once your wallet is connected on Fuji. The Lab checks the receipt automatically after submission. In **Wallet → Send AVAX or tokens**, choose **Preview transfer** and then **Track transfer** after submission.
+
+For the **Send tokens** editor or a command with an explicit ERC-20 contract address, follow these steps.
 
 1. Review the asset, amount and recipient in the chat editor. A configured symbol must identify exactly one token. For other tokens enter the contract address. Use decimal amounts; the Lab rejects excess precision rather than rounding. The recipient must differ from the sender and the token contract.
 2. Connect MetaMask and switch to Fuji if prompted. Choose **Simulate transaction**. For ERC-20 transfers the Lab checks contract code, token decimals and balance, then simulates `transfer(address,uint256)`. The wallet transaction targets the token contract; the recipient is encoded in the call.
