@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -8,6 +8,8 @@ import {
   FileSearch,
   FolderX,
   Network,
+  Pause,
+  Play,
   Radio,
   ReceiptText,
   ScanSearch,
@@ -48,6 +50,52 @@ function Landscape({
   useEffect(() => scene.current?.set(state), [state]);
   return <canvas aria-label={label} role="img" ref={element} />;
 }
+
+export const WelcomeBlocks = memo(function WelcomeBlocks({ dark }: { dark: boolean }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const [paused, setPaused] = useState(false);
+  const [reduced, setReduced] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const change = () => setReduced(query.matches);
+    query.addEventListener("change", change);
+    change();
+    return () => query.removeEventListener("change", change);
+  }, []);
+  const label = paused ? "Play block animation" : "Pause block animation";
+  return (
+    <div className="welcome-blocks">
+      <Landscape
+        label="Mount Fuji made of 2,000 simulated blocks"
+        onHover={setHover}
+        state={{
+          ranges: previewRanges,
+          hits: [],
+          gap: null,
+          preview: true,
+          moving: !paused,
+          reduced,
+          hover,
+          lightBackground: !dark,
+        }}
+      />
+      {!reduced && (
+        <button
+          className="icon-btn"
+          aria-label={label}
+          title={label}
+          onClick={() => setPaused(!paused)}
+        >
+          {paused ? <Play size={14} /> : <Pause size={14} />}
+        </button>
+      )}
+    </div>
+  );
+});
 
 function PathGraph({ result, frame, inspect, input, pending }: Props) {
   const path = result?.path;

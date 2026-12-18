@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, ArrowUpRight, CircleAlert, CircleCheck, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CircleAlert, CircleCheck } from "lucide-react";
 import "./Funds.css";
 
 type Snapshot = {
@@ -9,7 +8,7 @@ type Snapshot = {
   block: number | null;
   retry_after: number | null;
 };
-type Token = { address: string; symbol: string };
+export type Token = { address: string; symbol: string };
 type BalanceResult = Snapshot & {
   kind: "balance";
   assets: { asset: string; symbol: string; amount: string | null; state: string }[];
@@ -33,7 +32,7 @@ type TransferResult = Snapshot & {
   movements: Movement[];
 };
 type Activity = Movement & { tx_hash: string; block: number; timestamp: number };
-type Discovery = {
+export type Discovery = {
   kind: "discovery";
   state: "ok" | "limited" | "unavailable";
   address: string;
@@ -47,26 +46,27 @@ type Discovery = {
 export type FundsResult = BalanceResult | TransferResult;
 
 const outcomes: Record<string, string> = {
-  ok: "Balance snapshot",
+  ok: "Here are the balances I found on Fuji.",
   partial: "Some assets could not be read. Check the contract and try again later.",
-  network_mismatch: "The RPC returned a different network. The check stopped.",
+  network_mismatch: "The network didn’t match Fuji, so I stopped the check.",
   rpc_error: "Fuji returned incomplete data. Wait and check again.",
-  config_error: "Ask the facilitator to check FUJI_TOKENS.",
-  limited: "The public RPC is rate limited.",
+  config_error: "Ask the workshop host to check the list of supported tokens.",
+  limited: "Fuji is handling too many requests. Please try again later.",
   matched: "A transfer matches the recipient, asset and amount.",
-  observed: "Recipient and asset match. Enter an amount to compare it too.",
+  observed: "The recipient and token match. Choose Compare amount to check the amount too.",
   wrong_recipient:
     "This asset went to a different address. Ask the sender to check the destination.",
   wrong_asset: "The visible movements involve a different asset. Check the contract address.",
   wrong_amount:
-    "No single transfer to this address matches that amount. Compare the entries below.",
+    "No single transfer to this address matches that amount. Compare the entries in Transfer details.",
   unsupported_asset:
     "This contract is outside the configured token list. Its identity and units are unverified.",
   invalid_amount: "The amount exceeds this asset’s precision or size. Check the digits.",
   reverted:
     "Execution failed. This transaction transferred no funds. A network fee can still apply.",
   pending: "Awaiting a block. Check the same hash again later.",
-  unknown: "No conclusive transfer evidence. Check the network and hash with the sender.",
+  unknown:
+    "I couldn’t confirm this transfer. Check the network and transaction link with the sender.",
 };
 
 function Balances({ result }: { result: BalanceResult }) {
@@ -79,7 +79,12 @@ function Balances({ result }: { result: BalanceResult }) {
             {amount ?? (state === "unsupported" ? "Unsupported" : "Unavailable")}{" "}
             <bdi>{symbol}</bdi>
           </strong>
-          {asset !== "AVAX" && <code>{asset}</code>}
+          {asset !== "AVAX" && (
+            <details>
+              <summary>Token address</summary>
+              <code>{asset}</code>
+            </details>
+          )}
         </div>
       ))}
       {avax === "0" ? (
@@ -181,13 +186,6 @@ export function FundsReport({ result }: { result: FundsResult }) {
   const ok = result.state === "matched" || result.state === "ok";
   return (
     <section className="funds-report">
-      <span className="origin">
-        Fuji RPC · {result.chain_id}
-        {result.block !== null && " · Block " + result.block}
-      </span>
-      <div>
-        {result.kind === "balance" ? "Address" : "Expected recipient"} <code>{result.address}</code>
-      </div>
       <div className={"verdict " + (ok ? "success" : "caution")} role="status">
         {ok ? <CircleCheck size={19} /> : <CircleAlert size={19} />}
         <p>
@@ -195,12 +193,24 @@ export function FundsReport({ result }: { result: FundsResult }) {
           {result.retry_after && "Wait " + result.retry_after + " s."}
         </p>
       </div>
-      {result.kind === "balance" ? <Balances result={result} /> : <Transfer result={result} />}
+      {result.kind === "balance" && <Balances result={result} />}
+      <details className="check-details">
+        <summary>{result.kind === "balance" ? "Balance details" : "Transfer details"}</summary>
+        <span className="origin">
+          Fuji RPC · {result.chain_id}
+          {result.block !== null && " · Block " + result.block}
+        </span>
+        <div>
+          {result.kind === "balance" ? "Address" : "Expected recipient"}{" "}
+          <code>{result.address}</code>
+        </div>
+        {result.kind === "transfer" && <Transfer result={result} />}
+      </details>
     </section>
   );
 }
 
-function Indexed({ data, inspect }: { data: Discovery; inspect: (item: Activity) => void }) {
+export function Indexed({ data, inspect }: { data: Discovery; inspect: (item: Activity) => void }) {
   const date = (seconds: number) => new Date(seconds * 1000).toLocaleString();
   return (
     <section className="funds-report">
@@ -241,255 +251,10 @@ function Indexed({ data, inspect }: { data: Discovery; inspect: (item: Activity)
           <MovementRow move={item} />
           <code>{item.tx_hash}</code>
           <button type="button" className="next-action" onClick={() => inspect(item)}>
-            Open in transfer checker <ArrowRight size={15} />
+            Check this transfer <ArrowRight size={15} />
           </button>
         </div>
       ))}
-    </section>
-  );
-}
-
-const modes = {
-  balances: [
-    "Balances",
-    "Check balances",
-    "See test AVAX for gas and balances of known tokens at the same block.",
-  ],
-  transfer: [
-    "Transfer",
-    "Trace transfer",
-    "Compare a hash with the expected recipient, asset and amount. Enter the token contract if the sender used an ERC-20.",
-  ],
-  discover: [
-    "Discover",
-    "Find activity",
-    "No hash? Look for token contracts and transfers in up to 20 indexed transactions. Then verify a candidate on Fuji.",
-  ],
-};
-type Mode = keyof typeof modes;
-type Props = { account?: string | null; initialAddress?: string };
-
-export function Funds({ account, initialAddress = "" }: Props) {
-  const [address, setAddress] = useState(initialAddress);
-  const [mode, setMode] = useState<Mode>("balances");
-  const [tx, setTx] = useState("");
-  const [asset, setAsset] = useState("AVAX");
-  const [amount, setAmount] = useState("");
-  const [tokens, setTokens] = useState<Token[]>([]);
-  const [result, setResult] = useState<FundsResult | Discovery>();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const request = useRef<AbortController | null>(null);
-  const recipient = useRef<HTMLInputElement>(null);
-
-  function reset() {
-    request.current?.abort();
-    setResult(undefined);
-    setBusy(false);
-    setError("");
-  }
-  useEffect(() => {
-    reset();
-    setAddress(initialAddress);
-    return () => request.current?.abort();
-  }, [initialAddress]);
-  useEffect(() => {
-    fetch("/api/tokens")
-      .then(async (r) => {
-        if (r.ok) setTokens(await r.json());
-      })
-      .catch(() => setTokens([]));
-  }, []);
-
-  function inspect(item: Activity) {
-    reset();
-    setMode("transfer");
-    // For outgoing activity the searched address is the sender. Ask for the intended recipient.
-    if (item.recipient !== address.trim().toLowerCase()) setAddress("");
-    setTx(item.tx_hash);
-    setAsset(item.asset);
-    setAmount("");
-    recipient.current?.focus();
-  }
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    reset();
-    const controller = new AbortController();
-    request.current = controller;
-    setBusy(true);
-    try {
-      const body =
-        mode === "transfer"
-          ? { address, tx_hash: tx, asset, amount: amount.trim() || null }
-          : { address };
-      const response = await fetch("/api/" + mode, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted) return;
-      if (response.status === 422) {
-        setError(
-          mode === "transfer"
-            ? "Check the recipient and hash. Enter AVAX or a contract address, and use decimal digits for the amount."
-            : "Use a public address beginning with 0x followed by 40 hexadecimal digits.",
-        );
-        return;
-      }
-      if (!response.ok) throw Error();
-      const data = await response.json();
-      if (!controller.signal.aborted) setResult(data);
-    } catch {
-      if (!controller.signal.aborted) setError("The local API is unavailable. Try again later.");
-    } finally {
-      if (!controller.signal.aborted) setBusy(false);
-    }
-  }
-
-  return (
-    <section className="funds stage-shell">
-      <form className="inquiry" onSubmit={submit} onChange={reset}>
-        <span className="eyebrow">
-          <i className="live-dot" /> Fuji · 43113 · Read only
-        </span>
-        <h1>Find your funds</h1>
-        <div className="switch">
-          {(Object.keys(modes) as Mode[]).map((key) => (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={mode === key}
-              onClick={() => {
-                reset();
-                setMode(key);
-              }}
-            >
-              {modes[key][0]}
-            </button>
-          ))}
-        </div>
-        <label>
-          {mode === "transfer" ? "Expected recipient" : "Public wallet address"}
-          <input
-            required
-            ref={recipient}
-            placeholder="0x…"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-          />
-        </label>
-        {account && (
-          <button
-            type="button"
-            className="extra-toggle"
-            onClick={() => {
-              reset();
-              setAddress(account);
-            }}
-          >
-            Use connected account <code>{account}</code>
-          </button>
-        )}
-        {mode === "transfer" && (
-          <>
-            <label>
-              Transaction hash
-              <input
-                required
-                placeholder="0x…"
-                value={tx}
-                onChange={(e) => setTx(e.target.value)}
-              />
-            </label>
-            <label>
-              Expected asset
-              <input
-                required
-                placeholder="AVAX or token contract"
-                value={asset}
-                onChange={(e) => setAsset(e.target.value)}
-              />
-            </label>
-            {tokens.length > 0 && (
-              <div className="funds-options">
-                {[{ address: "AVAX", symbol: "AVAX" }, ...tokens].map((item) => (
-                  <button
-                    type="button"
-                    key={item.address}
-                    title={item.address}
-                    aria-pressed={asset.toLowerCase() === item.address.toLowerCase()}
-                    onClick={() => {
-                      reset();
-                      setAsset(item.address);
-                    }}
-                  >
-                    <bdi>{item.symbol}</bdi>
-                  </button>
-                ))}
-              </div>
-            )}
-            <label>
-              Expected amount <small>Optional</small>
-              <input
-                inputMode="decimal"
-                placeholder="e.g. 0.25"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-              />
-            </label>
-          </>
-        )}
-        <p className="hint">
-          {mode === "discover"
-            ? "Discovery shares this address with data-api.avax.network."
-            : mode === "transfer"
-              ? "The public Fuji RPC at api.avax-test.network receives the hash. Check the expected values before comparing."
-              : "The public Fuji RPC at api.avax-test.network receives this address."}
-        </p>
-        <div className="submit-row">
-          <button className="primary" disabled={busy}>
-            {busy ? "Checking…" : modes[mode][1]} <Search size={16} />
-          </button>
-        </div>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-      </form>
-      <div className="funds-output" aria-live="polite">
-        {result ? (
-          result.kind === "discovery" ? (
-            <Indexed data={result} inspect={inspect} />
-          ) : (
-            <>
-              <FundsReport result={result} />
-              {result.kind === "transfer" && (
-                <button
-                  className="next-action"
-                  onClick={() => {
-                    reset();
-                    setMode("balances");
-                  }}
-                >
-                  Check current balances <ArrowRight size={16} />
-                </button>
-              )}
-            </>
-          )
-        ) : (
-          <div>
-            <span className="eyebrow">{busy ? "Checking Fuji…" : "What this checks"}</span>
-            <p>{modes[mode][2]}</p>
-            <p className="hint">
-              A public lookup cannot establish ownership or reverse a transfer. Never paste private
-              keys or recovery phrases.
-            </p>
-          </div>
-        )}
-      </div>
     </section>
   );
 }

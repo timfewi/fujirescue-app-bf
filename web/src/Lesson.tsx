@@ -9,7 +9,7 @@ import {
   type Readiness,
 } from "./contracts";
 import type { WalletState } from "./MetaMask";
-import { LessonReceipt, type Rescue } from "./LessonReceipt";
+import { LessonReceipt, type Rescue, type RequestInput } from "./LessonReceipt";
 import { fujiId } from "./wallet";
 import { approve, loadAttempt, saveAttempt, type Attempt, type Review } from "./walletReview";
 import "./Lesson.css";
@@ -19,6 +19,8 @@ type Props = {
   mode: "post" | "deploy";
   demo: boolean;
   rescue: Rescue;
+  requestInput: RequestInput;
+  editingMessage?: boolean;
   selectPost: () => void;
 };
 
@@ -74,16 +76,19 @@ function Template() {
         Deploy a new contract. It stores public entries. Posting a message takes a separate
         approval.
       </p>
-      <dl>
-        <dt>Solidity compiler</dt>
-        <dd>{artifact.compiler}</dd>
-        <dt>Settings</dt>
-        <dd>{JSON.stringify(artifact.settings)}</dd>
-        <dt>Creation bytecode hash</dt>
-        <dd>{artifact.creationHash}</dd>
-        <dt>Runtime hash</dt>
-        <dd>{artifact.runtimeHash}</dd>
-      </dl>
+      <details>
+        <summary>Build details</summary>
+        <dl>
+          <dt>Solidity compiler</dt>
+          <dd>{artifact.compiler}</dd>
+          <dt>Settings</dt>
+          <dd>{JSON.stringify(artifact.settings)}</dd>
+          <dt>Creation bytecode hash</dt>
+          <dd>{artifact.creationHash}</dd>
+          <dt>Runtime hash</dt>
+          <dd>{artifact.runtimeHash}</dd>
+        </dl>
+      </details>
       <details>
         <summary>Inspect Guestbook.sol</summary>
         <a href={artifact.sourceUrl} target="_blank" rel="noreferrer">
@@ -95,7 +100,10 @@ function Template() {
   );
 }
 
-type ComposerProps = Pick<Props, "wallet" | "mode" | "rescue"> & {
+type ComposerProps = Pick<
+  Props,
+  "wallet" | "mode" | "rescue" | "requestInput" | "editingMessage"
+> & {
   selected?: Deployment;
   pending: boolean;
   send: (review: Review, current: () => boolean) => Promise<string>;
@@ -110,6 +118,8 @@ function Composer({
   send,
   rescue,
   resumeDeployment,
+  requestInput,
+  editingMessage,
 }: ComposerProps) {
   const deploy = mode === "deploy";
   const [message, setMessage] = useState("");
@@ -130,6 +140,7 @@ function Composer({
     !wallet.pending &&
     !pending &&
     !checking &&
+    !editingMessage &&
     (deploy || (!wrongDeployer && target?.status === "ready" && bytes > 0 && bytes <= 280));
 
   useLayoutEffect(() => {
@@ -139,7 +150,7 @@ function Composer({
     return () => {
       version.current++;
     };
-  }, [wallet.session, target, message]);
+  }, [wallet.session, target, message, editingMessage]);
 
   useLayoutEffect(() => {
     if (!review) return;
@@ -247,19 +258,18 @@ function Composer({
                 Use verified deployment
               </button>
             )}
-            <label>
-              Public message
-              <textarea
-                rows={2}
-                placeholder="WIEN-17"
-                value={message}
-                disabled={pending}
-                onChange={(event) => setMessage(event.target.value)}
-              />
-            </label>
-            <p className={bytes > 280 ? "lesson-warn" : ""}>
-              {bytes} / 280 UTF-8 bytes · An emoji can use several bytes. Never include secrets.
-            </p>
+            {message && (
+              <p>
+                Public message · <bdi>{JSON.stringify(message)}</bdi> · {bytes}/280 bytes
+              </p>
+            )}
+            <button
+              className="outline"
+              disabled={pending || editingMessage}
+              onClick={() => requestInput("message", setMessage, message)}
+            >
+              {message ? "Change message" : "Write a public message"}
+            </button>
           </>
         )}
       </section>
@@ -328,7 +338,15 @@ function Composer({
   );
 }
 
-export function Lesson({ mode, wallet, demo, rescue, selectPost }: Props) {
+export function Lesson({
+  mode,
+  wallet,
+  demo,
+  rescue,
+  selectPost,
+  requestInput,
+  editingMessage,
+}: Props) {
   const [selected, setSelected] = useState<Deployment>();
   const [attempts, setAttempts] = useState(() => ({
     post: loadAttempt("sign"),
@@ -377,6 +395,7 @@ export function Lesson({ mode, wallet, demo, rescue, selectPost }: Props) {
           attempt={attempt}
           account={wallet.account}
           prompting={pending === mode}
+          requestInput={requestInput}
           rescue={rescue}
           reset={() => (attempt ? remember(undefined) : setLookup(false))}
           select={(deployment) => {
@@ -393,6 +412,8 @@ export function Lesson({ mode, wallet, demo, rescue, selectPost }: Props) {
           selected={selected}
           send={send}
           pending={!!pending}
+          editingMessage={editingMessage}
+          requestInput={requestInput}
           rescue={rescue}
           resumeDeployment={() => setLookup(true)}
         />

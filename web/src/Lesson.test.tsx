@@ -18,13 +18,22 @@ const wallet: WalletState = {
 
 function render(mode: "post" | "deploy", demo = false) {
   return renderToStaticMarkup(
-    <Lesson mode={mode} demo={demo} wallet={wallet} rescue={() => {}} selectPost={() => {}} />,
+    <Lesson
+      mode={mode}
+      demo={demo}
+      wallet={wallet}
+      rescue={() => {}}
+      requestInput={() => {}}
+      selectPost={() => {}}
+    />,
   );
 }
 
 test("missing wallet permits read-only rescue and template inspection, demo mode blocks writes", () => {
   const post = render("post");
   expect(post).toContain("MetaMask not detected");
+  expect(post).toContain("Write a public message");
+  expect(post).not.toContain("<textarea");
   expect(post).toContain("Check a hash or message");
   expect(post).toContain("Get test AVAX");
   expect(post).not.toContain("Review in MetaMask");
@@ -59,6 +68,8 @@ test("reloading a submitted or uncertain attempt only offers read-only follow-up
     saveAttempt("deploy", { kind: "deploy", sender, hash: "" });
     const deployment = render("deploy");
     expect(deployment).toContain("Submission uncertain");
+    expect(deployment).toContain("Add transaction hash");
+    expect(deployment).not.toContain("<input");
     expect(deployment).not.toContain("Simulate deployment");
   } finally {
     Reflect.deleteProperty(globalThis, "sessionStorage");

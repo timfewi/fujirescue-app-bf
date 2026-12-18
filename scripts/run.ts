@@ -8,7 +8,11 @@ const nixOS =
       .text()
       .catch(() => "")
   ).includes("ID=nixos");
-const uv = Bun.which("uv") ? ["uv"] : nixOS ? ["nix", "shell", "nixpkgs#uv", "-c", "uv"] : [];
+const uv = Bun.which("uv")
+  ? ["uv"]
+  : nixOS
+    ? ["nix", "shell", "nixpkgs#uv", "-c", "uv"]
+    : [];
 if (!uv.length) {
   console.error("Install uv from https://docs.astral.sh/uv/ and try again.");
   process.exit(1);
@@ -22,7 +26,9 @@ if (mode === "sync") {
   process.exit(await run([...uv, "sync", ...pythonOptions]).exited);
 }
 if (mode === "ruff") {
-  const ruff = nixOS ? ["nix", "shell", "nixpkgs#ruff", "-c", "ruff"] : [...python, "ruff"];
+  const ruff = nixOS
+    ? ["nix", "shell", "nixpkgs#ruff", "-c", "ruff"]
+    : [...python, "ruff"];
   process.exit(await run([...ruff, ...Bun.argv.slice(3)]).exited);
 }
 if (mode === "test") {

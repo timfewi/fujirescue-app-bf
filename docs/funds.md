@@ -1,12 +1,12 @@
 # Find funds on Fuji
 
-Open **Funds & transfers**. Paste a public address or choose **Use connected account**. These checks do not request signatures. The selected address can differ from your connected account. Never enter private keys or recovery phrases.
+Open **Funds Tracker**. Paste a public address or choose **Use connected account**. These checks do not request signatures. The selected address can differ from your connected account. Never enter private keys or recovery phrases.
 
 | Question | Choose | What happens |
 | --- | --- | --- |
-| Can I pay for gas? | **Balances** | The public Fuji RPC receives the address. It reads AVAX and each configured token at one block. Tokens can be present with zero AVAX. Use the [Fuji faucet](https://build.avax.network/console/primary-network/faucet) for test gas. Even with AVAX, compare the fee estimate before signing. |
-| Where did a transfer go? | **Transfer** | Enter the expected recipient, hash, AVAX or token contract and the expected decimal amount. The public RPC receives the hash. An omitted amount leaves the amount comparison open. |
-| I have no hash | **Discover** | Avalanche Data API receives the address. Select **Open in transfer checker** to copy a candidate hash and asset into the form. Confirm the recipient, contract and amount independently with the sender before choosing **Trace transfer**. |
+| Can I pay for gas? | **Check my balance** | The public Fuji RPC receives the address. It reads AVAX and each configured token at one block. Tokens can be present with zero AVAX. Use the [Fuji faucet](https://build.avax.network/console/primary-network/faucet) for test gas. Even with AVAX, compare the fee estimate before signing. |
+| Where did a transfer go? | **Track a transfer** | Send the transaction link, expected recipient and token when asked. Include the amount with the token, such as `0.1 AVAX`, or choose **Compare amount** later. The public RPC receives the hash. An omitted amount leaves the amount comparison open. |
+| I have no hash | **Recent activity** | The Avalanche Data API receives the address. Choose **Check this transfer** to check a candidate hash and asset. For outgoing transfers, reply with the expected recipient. Compare the recipient, contract and amount independently with the sender. |
 
 ## Direct checks
 

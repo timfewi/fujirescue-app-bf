@@ -1,63 +1,6 @@
-.funds {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  margin-bottom: 32px;
-}
-.funds > * {
-  padding: clamp(24px, 3vw, 48px);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.funds h1 {
-  font-size: clamp(34px, 3.5vw, 52px);
-}
-.funds .switch {
-  max-width: 100%;
-  flex-wrap: wrap;
-  margin-bottom: 22px;
-}
-.funds .eyebrow i.live-dot {
-  width: 7px;
-  height: 7px;
-  background: var(--success);
-  margin: 0;
-}
-.funds .switch button {
-  padding-inline: clamp(6px, 1.1vw, 16px);
-}
-.funds .inquiry input {
-  font: 500 13px/1.5 var(--mono);
-  margin: 5px 0 15px;
-}
-.funds .extra-toggle,
-.funds-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: -4px 0 16px;
-  font-size: 12px;
-}
-.funds-options button {
-  border-radius: 6px;
-  padding: 3px 8px;
-  border: 1px solid var(--line);
-}
-.funds-options button[aria-pressed="true"] {
-  border-color: var(--accent);
-}
-.funds-output {
-  border-left: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  background: #07070966;
-}
-.funds-output > div > .eyebrow {
-  margin-bottom: 12px;
-}
 .funds-report {
   font-size: 13px;
-  color: #d0d0d5;
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 .funds-report .origin,
@@ -92,15 +35,18 @@
 .funds-row .next-action {
   margin-top: 5px;
 }
-@media (max-width: 849px) {
-  .funds {
-    grid-template-columns: 1fr;
-  }
-  .funds > * {
-    padding: 20px;
-  }
-  .funds-output {
-    border-left: none;
-    border-top: 1px solid var(--line);
-  }
+.funds-report summary {
+  color: var(--muted);
+  font-size: 13px;
+  padding-block: 5px;
+}
+.funds-report .verdict {
+  font-size: 14px;
+  margin-top: 5px;
+}
+.funds-report .check-details {
+  margin-top: 12px;
+}
+.funds-report .origin {
+  margin-top: 8px;
 }

@@ -2,7 +2,7 @@
 
 Use the Lab to find a missing [Team1 guestbook](https://github.com/avalancheteam1/workshops/blob/main/workshops/guestbook/en/README.md) receipt, check test funds, publish a first entry or deploy the reviewed guestbook on **Avalanche Fuji C-Chain (43113)**. The Lab is separate from the [competition record](docs/README.md).
 
-Receipt and funds checks are read only and work without a wallet. **The two live lessons can send real testnet transactions through MetaMask.** Use a separate test account. Messages are public and permanent. Never enter private keys, recovery phrases or personal information.
+Receipt and funds checks are read only and work without a wallet. **The two live lessons can send real testnet transactions through MetaMask.** Use a separate test account. Published guestbook messages are public and permanent. Never enter private keys, recovery phrases or personal information.
 
 [Workshop walkthrough](docs/08-wallet-assistant/README.md) · [Issue briefs](docs/08-wallet-assistant/issues.md) · [Checks and pilot status](docs/08-wallet-assistant/pilot.md)
 
@@ -20,21 +20,24 @@ bun run dev
 
 Open [the Lab](http://127.0.0.1:5174) or [the API docs](http://127.0.0.1:8010/docs). Press Ctrl+C to stop the processes. After a successful build, `bun run start` serves the complete app on port 8010. Alternatively, use `just setup`, `just dev` and `just check`. Keep the app on loopback. It has no authentication or per-user billing limits.
 
+Use the sun or moon button to switch between light and dark mode. The Lab remembers your choice in this browser when storage is available. The welcome animation shows 2,000 simulated blocks. Pause it with the button beside the blocks or enable reduced motion on your device.
+
 ## Try the demo
 
-Choose **Start demo**, then **View report**. The simulated entry `ALP-42` appears at block 7,864. Now choose **Custom search → Demo → Compare a successful receipt with the wrong text → Check receipt**. Both transactions succeeded at the same guestbook. Only the first recorded the expected message.
+Choose **Try a demo**, then **View report**. The simulated entry `ALP-42` appears at block 7,864. Now choose **Examples → Wrong message**. Both transactions succeeded at the same guestbook. Only the first recorded the expected message.
 
-Demo data works offline after setup in Local mode. **Live example** reads a real public Fuji transaction. Space pauses playback, arrow keys step through the trace, slash focuses search and Escape exits presentation mode. Reduced motion skips playback.
+Demo data works offline after setup with local rules. **Examples → Real Fuji receipt** reads a real public Fuji transaction. Choose **Replay check** to see how a result was found. Arrow keys step through the trace. Reduced motion skips playback.
 
 ## Choose a task
 
+Start with a question or choose an agent from the sidebar. **Auto-select** routes your message. Send with Enter, add a line with Shift + Enter and focus the composer with `/`. Cancel an active reply with **×** to change topics. **New chat** starts over. Recent chats stay in memory until you delete them or reload the page.
+
 | Goal | Where to start | Evidence and limits |
 | --- | --- | --- |
-| [Rescue a receipt](docs/receipt-lookup.md) | Paste a hash or explorer link. In **Custom search**, enter the expected contract, exact message and optional sender. | A hash checks execution. [Entry verification](docs/verification.md) requires matching event evidence. A message search covers up to 2,000 blocks and 128 entries. |
-| [Find funds](docs/funds.md) | Paste an address or open **Funds & transfers**. Choose **Balances**, **Transfer** or **Discover**. | AVAX and known tokens use one block. Trace a direct AVAX transfer or supported ERC-20 event by hash. Indexed leads cover up to 20 transactions and 20 token contracts. Verify candidates against RPC. |
-| Post an entry | Choose **First transaction**. Check the workshop guestbook, enter 1–280 UTF-8 bytes and simulate. | Compare the full sender, target, public text and estimated gas fee before **Review in MetaMask**. Save the hash and choose **Check status**. |
-| [Deploy a contract](docs/guestbook.md) | Choose **Deploy contract**. Inspect the source and build, then simulate creation. | Verify the address, bytecode and counter. Selecting a verified deployment for a post requires its deploying account and a separate preview and approval. |
-| Ask for help | **Ask assistant** offers example questions. For transfers, enter the hash and fill in **Funds details**. | Local rules or opt-in Grok select a read or suggest a tutorial. Opening a lesson sends nothing. |
+| [Rescue a receipt](docs/receipt-lookup.md) | Paste a hash or explorer link, or choose **Receipt Finder** to look up a guestbook message. | A hash checks execution. [Entry verification](docs/verification.md) requires matching event evidence. A message search covers up to 2,000 blocks and 128 entries. |
+| [Find funds](docs/funds.md) | Paste a public address or choose **Funds Tracker** for transfers and recent activity. | AVAX and known tokens use one block. Trace a direct AVAX transfer or supported ERC-20 event by hash. Indexed leads cover up to 20 transactions and 20 token contracts. Verify candidates against RPC. |
+| Post an entry | Choose **Guestbook Guide → Post my first entry → Open posting lesson**. Check the workshop guestbook, write 1–280 UTF-8 bytes and simulate. | Compare the full sender, target, public text and estimated gas fee before **Review in MetaMask**. Save the hash and choose **Check status**. |
+| [Deploy a contract](docs/guestbook.md) | Choose **Contract Builder → Deploy a guestbook → Open deployment lesson**. Inspect the source and build, then simulate creation. | Verify the address, bytecode and counter. Selecting a verified deployment for a post requires its deploying account and a separate preview and approval. |
 
 If a submission is uncertain, check MetaMask activity and use the original hash. **Do not send again while the outcome is unresolved.** A missing receipt is inconclusive.
 
@@ -50,11 +53,11 @@ Copy [.env.example](.env.example) to `.env.local` and restart the API after edit
 
 Choose **Connect MetaMask** with the [extension](https://metamask.io/download/) enabled. Connecting alone sends no account to the API. Select **Search with this account** to use it as a live sender filter. A manual address stays independent. **Switch to Fuji** asks MetaMask to switch networks or add Fuji. **Disconnect** requests revocation. If the wallet cannot revoke access, remove the site in MetaMask.
 
-The public Fuji RPC at `api.avax-test.network` receives lookup parameters and public simulation data. **Discover** sends the selected address to `data-api.avax.network`. Simulation cannot guarantee success. MetaMask shows the final fee and handles approval, signing and broadcasting. When session storage is available the tab retains the latest lesson attempts, including public message, addresses and hash, across reloads. Keep a separate copy of the hash.
+The public Fuji RPC at `api.avax-test.network` receives lookup parameters and public simulation data. **Recent activity** sends the selected address to `data-api.avax.network`. Simulation cannot guarantee success. MetaMask shows the final fee and handles approval, signing and broadcasting. When session storage is available the tab retains the latest lesson attempts, including public message, addresses and hash, across reloads. Keep a separate copy of the hash.
 
 ## Optional Grok integration
 
-Choose **Local** or **Ask assistant** to opt in for this page session. With consent, the [xAI Responses API](https://docs.x.ai/developers/rest-api-reference/inference/responses) receives question text with hexadecimal IDs removed, input availability and check states. Charges may apply. Try “I wrote Hello Vienna in the guestbook. Where is my receipt?” in Demo mode.
+When configured, choose **Help & safety → Use Grok this session** to opt in. With consent, the [xAI Responses API](https://docs.x.ai/developers/rest-api-reference/inference/responses) receives question text with hexadecimal IDs removed, input availability and check states. Charges may apply. Try “Demo I wrote Hello Vienna in the guestbook. Where is my receipt?”
 
 The model has at most three tool calls. The Lab computes verdicts, rejects arbitrary tool arguments and shows a local fallback on model failure. The model cannot select a destination, supply calldata or operate MetaMask.
 

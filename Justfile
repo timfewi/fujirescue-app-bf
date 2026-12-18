@@ -17,7 +17,7 @@ api:
 
 # Start only the Vite development server
 web:
-    bun run web
+    @bun scripts/check-web.ts || bun run web
 
 # Run backend and frontend tests
 test:

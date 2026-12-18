@@ -9,6 +9,7 @@ export type FieldState = {
   moving: boolean;
   hover: number | null;
   reduced: boolean;
+  lightBackground?: boolean;
 };
 type Point = { x: number; z: number };
 type Tile = Point & { altitude: number; window: number; index: number; seed: number };
@@ -39,27 +40,15 @@ for (let w = 0; w < 20; w++) {
   }
 }
 
-function ramp(stops: number[][], light: number) {
-  const u = min(0.99999, max(0, light)) * (stops.length - 1);
-  const a = Math.floor(u);
-  return stops[a].map((c, j) => mix(c, stops[a + 1][j], u - a));
-}
 const paints = Array.from({ length: 128 }, (_, i) => {
-  const rgb = ramp(
-    [
-      [54, 25, 30],
-      [122, 15, 28],
-      [206, 21, 37],
-      [255, 48, 57],
-      [255, 162, 164],
-      [255, 255, 255],
-    ],
-    i / 127,
-  );
-  return [1, 0.69, 0.34, 0.17].map((n) => "rgb(" + rgb.map((c) => Math.round(c * n)).join(",") + ")");
+  const value = 24 + 231 * (i / 127);
+  return [1, 0.64, 0.29].map((factor) => {
+    const shade = Math.round(value * factor);
+    return `rgb(${shade},${shade},${shade})`;
+  });
 });
-const amber = ["#fff7b5", "#ffbf35", "#df7414", "#943d0d"];
-const problem = ["#ffd3eb", "#ff62a7", "#b61e68", "#761043"];
+const highlight = ["#fff", "#ccc", "#888"];
+const problem = ["#888", "#555", "#222"];
 
 export function drawTerrain(
   canvas: HTMLCanvasElement,
@@ -159,14 +148,15 @@ export function drawTerrain(
       if (Math.abs(levels[i] - target) > 0.002) settling = true;
     }
     const { c, s } = rotation();
-    const u = min(w / 77, h / 38.4) * scale;
+    const u = min(w / 77, h / (state.preview ? 42 : 38.4)) * scale;
     const ox = w * 0.5,
       oy = h * 0.565 + u * (scale - 1) * 1.6;
     const X = (x: number, z: number) => ox + ((x - centerX) * c - (z - centerZ) * s) * u;
     const Y = (x: number, z: number) => oy + ((x - centerX) * s + (z - centerZ) * c) * pitch * u;
     ctx.clearRect(0, 0, w, h);
     // Faint coordinate plane, extended past the perimeter of the search space.
-    ctx.strokeStyle = "#ff868133";
+    const ink = state.lightBackground ? "0,0,0" : "255,255,255";
+    ctx.strokeStyle = `rgba(${ink},0.14)`;
     ctx.lineWidth = 0.55;
     ctx.beginPath();
     for (let i = -54; i <= 54; i += 3) {
@@ -176,12 +166,12 @@ export function drawTerrain(
       ctx.lineTo(X(58, i), Y(58, i));
     }
     ctx.stroke();
-    halo(w * 0.53, h * 0.49, w * 0.36, "#f2274030");
+    halo(w * 0.53, h * 0.49, w * 0.36, `rgba(${ink},0.09)`);
     for (let i = 1; i <= 86; i++) {
       const px = rand(i * 3) * w,
         py = fraction(rand(i + 344) - 0.017 * clock) * h;
       const a = 0.42 + 0.37 * sin(i * 3.1 + clock * 1.7);
-      ctx.fillStyle = "rgba(255,215,215," + a + ")";
+      ctx.fillStyle = `rgba(${ink},${a * 0.55})`;
       ctx.fillRect(px, py, i % 4 ? 1 : 2, i % 4 ? 1 : 2);
     }
     const dx = u * c * 0.46,
@@ -204,16 +194,25 @@ export function drawTerrain(
       const px = X(x, z);
       if (px < -u || px > w + u) continue;
       const py = Y(x, z);
-      const ripple = move ? 0.22 * sin(x * 0.32 + z * 0.14 + clock * 1.3) : 0;
-      const wave = move ? max(0, 1 - Math.abs(x - z * 0.4 - sweep) / 4) : 0;
-      const alt = (altitude + ripple + wave * 0.5) * a + (0.25 + rand(seed) * 0.25) + (over ? 0.72 : 0);
+      const ripple = !state.reduced
+        ? (state.preview ? 0.45 : 0.22) * sin(x * 0.32 + z * 0.14 + clock * 1.3)
+        : 0;
+      const wave = !state.reduced ? max(0, 1 - Math.abs(x - z * 0.4 - sweep) / 4) : 0;
+      const alt =
+        (altitude + ripple + wave * (state.preview ? 1.15 : 0.5)) * a +
+        (0.25 + rand(seed) * 0.25) +
+        (over ? 0.72 : 0);
       const top = py - alt * u;
       if (top > h + u || py < 0) continue;
       const light =
         (0.235 + altitude * 0.042 + rand(seed) * 0.15 + 0.055 * sin(z / 4) + wave * 0.32) * a +
         (over ? 0.35 : 0) +
         (focus ? 0.22 : 0);
-      const tone = found ? amber : lost ? problem : paints[min(127, max(0, Math.floor(light * 127)))];
+      const tone = found
+        ? highlight
+        : lost
+          ? problem
+          : paints[min(127, max(0, Math.floor(light * 127)))];
       // The three visible faces of each column have different lighting.
       const lx = px - dx - dz,
         ly = top + ax - az;
@@ -253,18 +252,21 @@ export function drawTerrain(
     for (const [j, mark] of markers.entries()) {
       const x = max(48, min(w - 48, mark.x)),
         y = max(24, min(h - 25, mark.y));
-      const tone = mark.warning ? problem : amber;
-      const rgb = mark.warning ? "255,138,190" : "255,201,77";
+      const tone = mark.warning || state.lightBackground ? problem : highlight;
+      const rgb = ink;
       const color = "rgb(" + rgb + ")";
       const r = state.preview ? max(u * 0.96, 6) : max(6, u * 0.63);
-      const high = max(18, y - (state.preview ? 2.2 * r : 4.7 * r) - (move ? sin(clock * 2) * 2 : 0));
+      const high = max(
+        18,
+        y - (state.preview ? 2.2 * r : 4.7 * r) - (move ? sin(clock * 2) * 2 : 0),
+      );
       ctx.strokeStyle = color;
       ctx.lineWidth = 1.3;
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.lineTo(x, high);
       ctx.stroke();
-      halo(x, high, r * 4.8, "rgba(" + rgb + ",0.47)");
+      if (!state.lightBackground) halo(x, high, r * 4.8, "rgba(" + rgb + ",0.47)");
       for (let k = 0; k < 2; k++) {
         const progress = fraction(clock * 0.56 + k * 0.5);
         ctx.strokeStyle = "rgba(" + rgb + "," + 0.8 * (1 - progress) + ")";
@@ -286,7 +288,7 @@ export function drawTerrain(
         ctx.fill();
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "#2e0b15";
+        ctx.fillStyle = "#111";
         ctx.fillText(mark.label, x, ty + 0.5);
       }
     }

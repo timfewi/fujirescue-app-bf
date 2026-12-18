@@ -12,7 +12,7 @@
   padding: 18px 24px 0;
 }
 .lesson > section {
-  padding: clamp(18px, 3vw, 36px);
+  padding: 20px;
   min-width: 0;
 }
 .lesson > section + section {
@@ -20,7 +20,7 @@
 }
 .lesson h3 {
   font-size: 18px;
-  font-weight: 780;
+  font-weight: 650;
   letter-spacing: -0.5px;
   margin-bottom: 8px;
 }
@@ -32,7 +32,7 @@
   margin-top: 24px;
 }
 .lesson p {
-  color: #d0d0d5;
+  color: var(--muted);
   margin-block: 8px;
   line-height: 1.65;
 }
@@ -43,7 +43,7 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  font-weight: 730;
+  font-weight: 550;
   font-size: 14px;
   max-width: 100%;
 }
@@ -93,23 +93,6 @@
 .lesson bdi {
   white-space: pre-wrap;
   font-family: var(--mono);
-}
-.lesson label {
-  display: block;
-  font-weight: 720;
-  margin-top: 14px;
-}
-.lesson input,
-.lesson textarea {
-  display: block;
-  margin-top: 6px;
-  width: 100%;
-  resize: vertical;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--field);
-  border: 1px solid #39393f;
-  font: 13px/1.6 var(--mono);
 }
 .lesson .lesson-warn {
   color: var(--warning);

@@ -53,7 +53,14 @@ function Proof({ message }: { message: string }) {
   );
 }
 
+export type RequestInput = (
+  field: "message" | "sender" | "hash",
+  accept: (value: string) => void,
+  initial?: string,
+) => void;
+
 type ReceiptProps = {
+  requestInput: RequestInput;
   rescue: Rescue;
   recover: (attempt: Attempt) => void;
   attempt?: Attempt;
@@ -65,6 +72,7 @@ type ReceiptProps = {
 
 export function LessonReceipt({
   attempt,
+  requestInput,
   account,
   prompting,
   rescue,
@@ -119,17 +127,21 @@ export function LessonReceipt({
             )}
           </dl>
         ) : (
-          <label>
-            Public deployer address
-            <input
-              value={sender}
+          <>
+            {sender && <code>{sender}</code>}
+            <button
+              className="outline"
               disabled={busy}
-              onChange={(event) => {
-                setSender(event.target.value.trim());
-                setStatus(undefined);
-              }}
-            />
-          </label>
+              onClick={() =>
+                requestInput("sender", (value) => {
+                  setSender(value);
+                  setStatus(undefined);
+                })
+              }
+            >
+              {sender ? "Change deployer address" : "Add public deployer address"}
+            </button>
+          </>
         )}
         {account && sender && sender.toLowerCase() !== account.toLowerCase() && (
           <p>
@@ -147,19 +159,22 @@ export function LessonReceipt({
             <CopyValue value={hash} />
           </>
         ) : (
-          <label>
-            {attempt
-              ? "Submission uncertain. Copy the hash from MetaMask activity."
-              : "Deployment hash"}
-            <input
-              value={hash}
+          <>
+            {attempt && <p>Submission uncertain. Copy the hash from MetaMask activity.</p>}
+            {hash && <CopyValue value={hash} />}
+            <button
+              className="outline"
               disabled={busy || (!!attempt && done)}
-              onChange={(event) => {
-                setInput(event.target.value.trim());
-                setStatus(undefined);
-              }}
-            />
-          </label>
+              onClick={() =>
+                requestInput("hash", (value) => {
+                  setInput(value);
+                  setStatus(undefined);
+                })
+              }
+            >
+              {hash ? "Change transaction hash" : "Add transaction hash"}
+            </button>
+          </>
         )}
         {valid && (
           <a

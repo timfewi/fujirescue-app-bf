@@ -1,17 +1,6 @@
 import type { FundsResult } from "./Funds";
 
 export type Config = { guestbook: string | null; grok: boolean; model: string };
-export type Inquiry = {
-  mode: "live" | "demo";
-  question: string;
-  input: string;
-  guestbook: string;
-  signer: string;
-  expected?: string;
-  address?: string;
-  amount?: string;
-  asset?: string;
-};
 export type Evidence = {
   tx_hash: string;
   block: number;
@@ -57,13 +46,6 @@ export type Result = {
   candidates: string[];
   trace: { action: string; detail: string; status: string }[];
 };
-export const initial: Inquiry = {
-  mode: "live",
-  question: "",
-  input: "",
-  guestbook: "",
-  signer: "",
-};
 export const sampleHash = "0x19bd32b1be2be88bd8a22d4ab302bc34d35765f3f928415bb8c732bc44c9113c";
 export const examples = () => [
   ["Real Fuji receipt", sampleHash, "Did this transaction succeed?"],
@@ -71,6 +53,7 @@ export const examples = () => [
   ["Wrong contract", "0x" + "22".repeat(32), "Did I use the right guestbook?"],
   ["Duplicate code", "ECHO-09", "Which of the two entries is mine?"],
   ["RPC outage", "GAP-10", "Is the search complete?"],
+  ["Wrong message", "0x" + "66".repeat(32), "Was the message ALP-42?", "ALP-42"],
   ["Reverted", "0x" + "55".repeat(32), "Why can't I see my entry?"],
 ];
 
@@ -154,8 +137,8 @@ export function messages(): Record<string, [string, string]> {
 
 export function tips(): Record<string, string> {
   return {
-    ask_address: "Paste a public address under Funds details.",
-    ask_transfer: "Add the expected recipient, asset and amount under Funds details.",
+    ask_address: "Paste a public wallet address in the chat.",
+    ask_transfer: "Tell me the expected recipient, asset and amount.",
     ask_topic: "Choose an example question or describe one task.",
     ask_hash: "Copy the public hash from your wallet activity.",
     ask_code: "Enter the exact code from your exercise.",
