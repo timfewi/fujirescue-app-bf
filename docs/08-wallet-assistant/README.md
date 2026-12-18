@@ -8,14 +8,14 @@ Open **Receipt rescue** to check an existing attempt before starting a new one. 
 
 ## What belongs in the competition?
 
-The [event rules](https://hub.team1.network/events/grok-build-hackathon-vienna-3o0w) accept testnet projects and require a working prototype, meaningful Avalanche integration, an agentic workflow and core development during the event. **Read-only is our [design decision](../04-agent-und-fuji.md)**. Neither competition plan needs a wallet connection, a network switch or a signature.
+The [event rules](https://hub.team1.network/events/grok-build-hackathon-vienna-3o0w) accept testnet projects and require a working prototype, meaningful Avalanche integration, an agentic workflow and core development during the event. **Read-only is our [design decision](../04-agent-and-fuji.md)**. Neither competition plan needs a wallet connection, a network switch or a signature.
 
-Disclose the Lab and follow the [eligibility decision](../02-regeln.md). Build independently in the event window without reusing Lab code, prompts, tests, assets or services.
+Disclose the Lab and follow the [eligibility decision](../02-rules.md). Build independently in the event window without reusing Lab code, prompts, tests, assets or services.
 
 - **Plan A, only if Team1 accepts the overlap:** Show two successful Fuji transactions to the same guestbook. Only one contains the expected message. Let the student explain why the other receipt doesn't count.
 - **Plan B, if unclear or declined:** Replace receipt search entirely with “Can my class start?” Check Fuji, then contract code, then `total()` only if code exists. Stop on a missing deployment or unavailable RPC. A readable counter doesn't prove writes work.
 
-Plan A makes technical execution (25%) and Avalanche integration (20%) visible in verifiable evidence. Grok's choice of tools demonstrates agent behavior (20%). The misleading second receipt is the creative part (15%). **Market need (20%) is the open question:** the [tutorial documents the missing link](../07-quellen.md), but we don't know how often students sign twice.
+Plan A makes technical execution (25%) and Avalanche integration (20%) visible in verifiable evidence. Grok's choice of tools demonstrates agent behavior (20%). The misleading second receipt is the creative part (15%). **Market need (20%) is the open question:** the [tutorial documents the missing link](../07-sources.md), but we don't know how often students sign twice.
 
 ## How to help someone who's stuck
 
@@ -24,7 +24,7 @@ First establish the expected workshop contract and exact public task text indepe
 | What the student sees | What to check | What to tell them |
 |---|---|---|
 | “The link disappeared.” | Search [up to 2,000 blocks](../verification.md) in selected 100-block windows for exact `Signed` events. Verify a unique candidate by hash. | Only on a verified match: “Entry found. No need to sign again.” Show the block, hash and [Fuji Explorer](https://explorer-test.avax.network/c-chain) link. |
-| “I have a hash.” | Skip the search. Check receipt status, block hash, destination, event source, signer, time and exact message against the [verification rules](../04-agent-und-fuji.md). | Separate execution from task completion. For example: “Succeeded, but recorded `WIEN-71` instead of `WIEN-17`.” |
+| “I have a hash.” | Skip the search. Check receipt status, block hash, destination, event source, signer, time and exact message against the [verification rules](../04-agent-and-fuji.md). | Separate execution from task completion. For example: “Succeeded, but recorded `WIEN-71` instead of `WIEN-17`.” |
 | “It reverted.” | Confirm `status = 0`. Explain a specific cause only when supported by evidence. | “This attempt failed.” Check the input before considering a new attempt. |
 | Two matches, no match in range, missing receipt, inconsistent data or RPC timeout | Ask for a hash or public sender to narrow matches, or recheck later. Show what was searched. | “Unresolved.” Never turn uncertainty into a retry prompt. |
 
