@@ -47,6 +47,7 @@ const paints = Array.from({ length: 128 }, (_, i) => {
     return `rgb(${shade},${shade},${shade})`;
   });
 });
+const summit = ["#ff6869", "#e84142", "#a61d27"];
 const highlight = ["#fff", "#ccc", "#888"];
 const problem = ["#888", "#555", "#222"];
 
@@ -208,11 +209,13 @@ export function drawTerrain(
         (0.235 + altitude * 0.042 + rand(seed) * 0.15 + 0.055 * sin(z / 4) + wave * 0.32) * a +
         (over ? 0.35 : 0) +
         (focus ? 0.22 : 0);
-      const tone = found
-        ? highlight
-        : lost
-          ? problem
-          : paints[min(127, max(0, Math.floor(light * 127)))];
+      const tone = state.preview && altitude >= 16
+        ? summit
+        : found
+          ? highlight
+          : lost
+            ? problem
+            : paints[min(127, max(0, Math.floor(light * 127)))];
       // The three visible faces of each column have different lighting.
       const lx = px - dx - dz,
         ly = top + ax - az;

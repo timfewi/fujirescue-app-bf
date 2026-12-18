@@ -29,7 +29,9 @@
   --line: light-dark(#e6e6e6, #303030);
   --border: light-dark(#dcdcdc, #3c3c3c);
   --hover: light-dark(#ebebeb, #292929);
-  --accent: var(--text);
+  --avalanche: #e84142;
+  --accent: light-dark(#bd282e, #ff7779);
+  --accent-soft: color-mix(in srgb, var(--avalanche) 12%, transparent);
   --warning: var(--text);
   --success: var(--text);
   --primary-hover: light-dark(#373737, #d5d5d5);
@@ -51,7 +53,7 @@ button:disabled {
   cursor: default;
 }
 :focus-visible {
-  outline: 2px solid var(--text);
+  outline: 2px solid var(--avalanche);
   outline-offset: 3px;
 }
 svg {
@@ -104,9 +106,6 @@ footer,
 :root[data-theme="dark"] {
   color-scheme: dark;
 }
-:root[data-theme="dark"] .brand img {
-  filter: invert(1);
-}
 .brand .icon-btn {
   margin-left: auto;
 }
@@ -155,7 +154,6 @@ kbd {
 }
 .sidebar nav > button:hover,
 .utilities button:hover,
-.sidebar button[aria-pressed="true"],
 .history-item:hover,
 .history-item:has([aria-current]),
 .icon-btn:hover,
@@ -164,6 +162,14 @@ kbd {
 .panel-title button:hover,
 .examples button:hover {
   background: var(--hover);
+}
+.sidebar nav button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.sidebar nav button[aria-pressed="true"] .badge {
+  color: white;
+  background: var(--avalanche);
 }
 .badge,
 .icon-btn,
@@ -272,6 +278,10 @@ header .icon-btn {
   border-radius: 50%;
   box-shadow: 0 0 0 3px var(--hover);
 }
+.network span {
+  background: var(--avalanche);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
 .demo-dot {
   background: var(--muted);
   box-shadow: none;
@@ -362,7 +372,7 @@ h1 {
   padding: 18px 14px 13px;
 }
 .composer:focus-within {
-  border-color: light-dark(#aaa, #808080);
+  border-color: var(--avalanche);
   box-shadow:
     0 5px 24px #0000000f,
     0 1px 4px #00000009;
@@ -428,8 +438,8 @@ h1 {
 }
 .send {
   border-radius: 50%;
-  background: var(--text);
-  color: var(--canvas);
+  background: var(--avalanche);
+  color: white;
   width: 39px;
   height: 39px;
   margin-left: auto;
@@ -438,10 +448,10 @@ h1 {
   stroke-width: 2.25;
 }
 .send:disabled {
-  opacity: 1;
+  opacity: 0.6;
 }
 .send:hover:enabled {
-  background: var(--primary-hover);
+  background: #bd282e;
 }
 .model {
   font-size: 12px;
@@ -471,6 +481,9 @@ h1 {
 }
 .starters button {
   padding: 9px 15px;
+}
+.starters svg {
+  color: var(--accent);
 }
 footer {
   justify-content: center;
