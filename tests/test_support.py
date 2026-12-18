@@ -288,3 +288,53 @@ def test_unknown_submission_hash_searches_the_reviewed_contract(monkeypatch):
     assert result["state"] == "verified" and result["receipt"]["tx_hash"] == TX
     assert result["scan"]["matches"] == 1
     assert any(step["action"] == "payload" for step in result["trace"])
+
+
+def test_grok_writes_a_guide_in_one_call_with_redacted_context():
+    answer = "A pool lets traders exchange tokens without matching two individual orders."
+    result, calls = ask(
+        "guide_swap",
+        arguments={"answer": answer},
+        question="How does that work?",
+        history=[{"question": f"What is a DEX? {WALLET}", "answer": f"A pool. {OTHER}"}],
+    )
+    assert result.agent == "grok" and result.guidance == answer
+    assert not result.intent and not result.receipt and not result.funds
+    assert len(calls) == 1
+    request = calls[0]
+    assert request["store"] is False
+    assert WALLET not in str(request) and OTHER not in str(request)
+    context = json.loads(request["input"][0]["content"])
+    assert context["previous_guides"] == [
+        {"question": "What is a DEX? [redacted]", "answer": "A pool. [redacted]"}
+    ]
+    tool = next(t for t in request["tools"] if t["name"] == "guide_swap")
+    assert tool["parameters"]["required"] == ["answer"]
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {},
+        {"answer": " "},
+        {"answer": WALLET},
+        {"answer": "https://example.org"},
+        {"answer": "Hello", "recipient": WALLET},
+        {"answer": "x" * 1601},
+    ],
+)
+def test_invalid_grok_explanations_fall_back_to_local_guides(arguments):
+    result, _ = ask("guide_swap", arguments=arguments, question="What is a DEX?")
+    assert result.agent == "fallback" and "decentralized exchange" in result.guidance
+    assert not result.intent and not result.funds
+
+
+def test_guestbook_explanation_does_not_start_a_lookup():
+    result, calls = ask(
+        "guide_basics",
+        arguments={"answer": "Entries are public."},
+        question="What is a guestbook?",
+        explain_only=True,
+    )
+    assert result.guidance == "Entries are public."
+    assert [t["name"] for t in calls[0]["tools"]] == ["guide_basics"]

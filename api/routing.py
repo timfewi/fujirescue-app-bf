@@ -128,6 +128,9 @@ def routes(q: Inquiry) -> list[str]:
     if q.code:
         return ["find_entry"] if q.guestbook else ["ask_contract"]
 
+    if q.explain_only and q.question and not q.address and q.mode == "live":
+        return ["guide_basics"]
+
     past = re.search(
         r"\b(lost|missing|again|pending|already|failed|reverted|sent|received|stuck|transferred)\b",
         question,

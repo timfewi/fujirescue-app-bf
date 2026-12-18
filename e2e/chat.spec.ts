@@ -346,3 +346,36 @@ test("copy the full connected address from the wallet panel and header", async (
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(other);
 });
+
+test("Grok writes definitions and receives only recent Grok explanations as context", async ({
+  page,
+}) => {
+  await page.route("**/api/config", (route) =>
+    route.fulfill({ json: { grok: true, model: "grok-test", guestbook: null } }),
+  );
+  const requests: { question: string; history?: unknown[]; explain_only?: boolean }[] = [];
+  await page.route("**/api/investigate*", (route) => {
+    requests.push(route.request().postDataJSON());
+    return route.fulfill({
+      json: {
+        agent: "grok",
+        state: "guide",
+        trace: [],
+        next_step: "guide_basics",
+        guidance: "Generated reply " + requests.length,
+      },
+    });
+  });
+  await page.goto("/");
+  await ask(page, "What is a wallet?", /managing an account/);
+  await page.getByLabel("Choose model, Local").click();
+  await page.getByRole("button", { name: "grok-test" }).click();
+  await ask(page, "What is gas?", /Generated reply 1/);
+  expect(requests[0].explain_only).toBe(true);
+  expect(requests[0].history).toEqual([]);
+  for (let i = 2; i <= 5; i++)
+    await ask(page, "Give me example " + i, new RegExp("Generated reply " + i));
+  expect(requests[4].history).toEqual(
+    [2, 3, 4].map((i) => ({ question: "Give me example " + i, answer: "Generated reply " + i })),
+  );
+});

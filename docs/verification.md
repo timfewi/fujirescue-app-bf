@@ -38,6 +38,6 @@ A sender match alone cannot establish who controls a wallet. A missing response 
 
 ## What Grok can do
 
-With [Grok enabled](../README.md#optional-grok-integration), the model can extract entry text from a question, ask for more information or select a lookup. The backend validates the requested action and computes the result from the evidence. Local rules handle requests when Grok is disabled or unavailable.
+With [Grok enabled](../README.md#optional-grok-integration), the model can write explanations using up to three recent Grok exchanges from the same chat, extract entry text from a question, ask for more information or select a lookup. The backend validates the requested action and computes the result from the evidence. Local rules handle requests when Grok is disabled or unavailable.
 
 [Try the examples](receipt-lookup.md) · [Run the tests](../README.md#run-the-tests)

@@ -1,4 +1,5 @@
 import { answerFor, ask, latestSent, type Answer, type Health, type Query } from "./chat";
+import type { Turn } from "./ChatView";
 import type { Result, Step } from "./data";
 import demoResults from "./demoResults.json";
 
@@ -20,6 +21,8 @@ export async function investigate(
   signal: AbortSignal,
   onStep?: (step: Step) => void,
   chain?: number,
+  turns: Turn[] = [],
+  explainOnly = false,
 ): Promise<Answer> {
   signal.throwIfAborted();
   const sample = offlineDemo(query);
@@ -42,6 +45,17 @@ export async function investigate(
                 ? "Deploy a guestbook"
                 : fields.question,
           use_grok: grok && !!fields.question,
+          explain_only: explainOnly || undefined,
+          history:
+            grok && task === "auto" && fields.question && turns.length
+              ? turns
+                  .slice(-3)
+                  .flatMap(({ message, answer }) =>
+                    answer.result?.agent === "grok" && answer.result.guidance
+                      ? [{ question: message, answer: answer.result.guidance }]
+                      : [],
+                  )
+              : undefined,
         };
   const streaming = !discover && onStep && typeof TextDecoderStream !== "undefined";
   const response = await fetch("/api/" + route + (streaming ? "?stream=true" : ""), {

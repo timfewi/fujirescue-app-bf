@@ -117,11 +117,11 @@ The public Fuji RPC at `api.avax-test.network` receives lookup parameters and pu
 
 ## Optional Grok integration
 
-Select the configured model (default **grok-4.7**) from the model menu to enable Grok. Reloading restores **Local rules**. With Grok selected, the [xAI Responses API](https://docs.x.ai/developers/rest-api-reference/inference/responses) receives question text with hexadecimal IDs removed, input availability and check states. Charges may apply. Try “Demo I wrote Hello Vienna in the guestbook. Where is my receipt?”
+Select the configured model (default **grok-4.7**) from the model menu to enable Grok. Reloading restores **Local rules**. With Grok selected, the [xAI Responses API](https://docs.x.ai/developers/rest-api-reference/inference/responses) receives the question, input availability and check states. For general questions, it can also receive up to three recent Grok questions and answers from the same chat. Hexadecimal IDs are removed. Charges may apply. Try “Demo I wrote Hello Vienna in the guestbook. Where is my receipt?”
 
 With Grok enabled, the open workshop panel can send anonymous issue counts to prioritize a problem or request a fresh check of the configured guestbook. No participant addresses, messages, hashes or room credentials are included. Simple cases stay local. Workshop diagnoses fall back to local advice on model failure or after 30 model requests per minute per server.
 
-The chat model has at most three tool calls. The Lab computes verdicts, rejects arbitrary tool arguments and shows a local fallback on model failure. The model cannot select a destination, supply calldata or operate MetaMask.
+Grok writes explanations as plain text in the same call that selects a guide. The browser never interprets that text as a wallet command. The chat model has at most three tool calls per investigation. The Lab computes verdicts, rejects arbitrary tool arguments and shows a local fallback on model failure. The model cannot select a destination, supply calldata or operate MetaMask.
 
 ## Development checks
 

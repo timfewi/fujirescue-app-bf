@@ -562,7 +562,7 @@ export function answerFor(query: Query, result: Result): Answer {
       action,
       result,
       text:
-        result.next_step === "guide_swap" && action !== "a swap"
+        result.agent !== "grok" && result.next_step === "guide_swap" && action !== "a swap"
           ? `You asked for ${action}. Fuji swaps use an exact AVAX input. Enter the AVAX to spend to see the estimated and minimum USDC output.`
           : result.guidance,
     };

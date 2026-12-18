@@ -123,7 +123,8 @@ async def investigate(
         inspector.record("funds_outcome", status, data.state)
         result = Result(state="funds", funds=data)
     elif action in GUIDES:
-        result = Result(state="guide", guidance=GUIDES[action], next_step=action)
+        guidance = planner.answer if planner else GUIDES[action]
+        result = Result(state="guide", guidance=guidance, next_step=action)
     elif action in ("first_post", "first_contract"):
         inspector.record(action, "info")
         result = Result(

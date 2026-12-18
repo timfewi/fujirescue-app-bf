@@ -323,7 +323,8 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
     setDraft("");
     openLesson();
     focus();
-    if ("text" in value) {
+    const explanation = grok && "text" in value && value.topic ? value : undefined;
+    if ("text" in value && !explanation) {
       if (
         value.outgoing &&
         (transfer.result?.status === "confirmed" || transfer.result?.status === "reverted")
@@ -333,31 +334,48 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
       append(message, value.draft ? { ...value } : value);
       return;
     }
+    const query: Query = "text" in value ? { task: "auto", question: message } : value;
     const controller = new AbortController();
     request.current = controller;
     setSteps([]);
     setPending(message);
     try {
       const answer = await investigate(
-        value,
+        query,
         grok,
         controller.signal,
         (step) => {
           if (!controller.signal.aborted) setSteps((list) => [...list, step]);
         },
-        value.address?.toLowerCase() === wallet.account?.toLowerCase() ? wallet.chain : undefined,
+        query.address?.toLowerCase() === wallet.account?.toLowerCase() ? wallet.chain : undefined,
+        grok && query.task === "auto" ? turns : [],
+        !!explanation,
       );
       if (!controller.signal.aborted) {
         rememberVerification(answer);
-        append(message, answer);
+        append(
+          message,
+          explanation
+            ? {
+                ...explanation,
+                result: answer.result,
+                text: answer.result?.agent === "grok" ? answer.text : explanation.text,
+              }
+            : answer,
+        );
       }
     } catch {
       if (!controller.signal.aborted)
-        append(message, {
-          query: value,
-          failed: true,
-          text: "I couldn’t reach the Lab. Check your connection and try again.",
-        });
+        append(
+          message,
+          explanation
+            ? { ...explanation, text: "Grok unavailable. " + explanation.text }
+            : {
+                query,
+                failed: true,
+                text: "I couldn’t reach the Lab. Check your connection and try again.",
+              },
+        );
     } finally {
       if (request.current === controller) {
         request.current = null;
@@ -796,8 +814,9 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
                   {config?.grok && (
                     <>
                       <p>
-                        Grok receives questions with hex IDs removed, available inputs and check
-                        states. In Workshop, Grok also prioritizes anonymous issue counts
+                        Grok receives your question, up to three recent Grok explanations and their
+                        questions from this chat, input availability and check states. Hex IDs are
+                        removed. In Workshop, Grok also prioritizes anonymous issue counts
                         automatically. Charges may apply.
                       </p>
                       <button

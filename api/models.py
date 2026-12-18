@@ -28,6 +28,11 @@ class PostCheck(BaseModel):
         return self
 
 
+class GuideTurn(BaseModel):
+    question: str = Field(min_length=1, max_length=400)
+    answer: str = Field(min_length=1, max_length=1600)
+
+
 class Inquiry(BaseModel):
     # Whitespace is significant in both the ABI and a Signed event.
     model_config = ConfigDict(extra="forbid")
@@ -38,6 +43,8 @@ class Inquiry(BaseModel):
     guestbook: str | None = Field(default=None, pattern=ADDRESS)
     signer: str | None = Field(default=None, pattern=ADDRESS)
     code: str | None = Field(default=None, min_length=1, max_length=280)
+    history: list[GuideTurn] = Field(default_factory=list, max_length=3)
+    explain_only: bool = Field(default=False, strict=True)
     use_grok: bool = Field(default=False, strict=True)
     address: str | None = Field(default=None, pattern=ADDRESS)
     asset: Literal["AVAX"] | Address | None = None

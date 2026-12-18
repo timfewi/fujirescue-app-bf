@@ -610,7 +610,7 @@ export function Composer({
                 </button>
                 <p>
                   {grokAvailable
-                    ? "Grok receives questions with hex IDs removed, check states and input availability. Workshop shares anonymous issue counts. Charges may apply."
+                    ? "Grok receives questions, up to three recent Grok exchanges in this chat, check states and input availability. Hex IDs are removed. Workshop shares anonymous issue counts. Charges may apply."
                     : "Grok is unavailable on this server."}
                 </p>
               </div>
