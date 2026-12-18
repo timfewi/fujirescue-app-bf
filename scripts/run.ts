@@ -13,10 +13,18 @@ if (!uv.length) {
   console.error("Install uv from https://docs.astral.sh/uv/ and try again.");
   process.exit(1);
 }
-const python = [...uv, "run", "--frozen", ...(nixOS ? ["--no-managed-python"] : [])];
+const pythonOptions = ["--frozen", ...(nixOS ? ["--no-managed-python"] : [])];
+const python = [...uv, "run", ...pythonOptions];
 const run = (cmd: string[]) =>
   Bun.spawn(cmd, { stdin: "inherit", stdout: "inherit", stderr: "inherit" });
 
+if (mode === "sync") {
+  process.exit(await run([...uv, "sync", ...pythonOptions]).exited);
+}
+if (mode === "ruff") {
+  const ruff = nixOS ? ["nix", "shell", "nixpkgs#ruff", "-c", "ruff"] : [...python, "ruff"];
+  process.exit(await run([...ruff, ...Bun.argv.slice(3)]).exited);
+}
 if (mode === "test") {
   process.exit(await run([...python, "pytest", "-q"]).exited);
 }

@@ -12,6 +12,8 @@ bun run check
 bun run dev
 ```
 
+With [just](https://just.systems/) installed, run `just setup` to install both sets of dependencies, then `just dev` to start the app. Run `just check` for the full CI checks including Ruff. On NixOS the launcher uses Ruff from nixpkgs. Run `just` to list all commands.
+
 [Open the Lab](http://127.0.0.1:5174) · [API docs](http://127.0.0.1:8010/docs). The Lab uses different ports from the workshop project. Press Ctrl+C to stop both processes. After a successful build, `bun run start` serves the complete app on port 8010. Fonts and artwork are local.
 
 ## Give a one-minute tour
