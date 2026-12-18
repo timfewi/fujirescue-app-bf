@@ -24,7 +24,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { agentFor, ask, explain, transferQuery, type Agent, type Answer, type Query } from "./chat";
+import { agentFor, ask, explain, isEntryLookup, transferQuery, type Agent, type Answer, type Query } from "./chat";
 import { FundsReport, Indexed, type Token } from "./Funds";
 import { compact } from "./playback";
 
@@ -41,7 +41,7 @@ export const agents = {
     icon: ReceiptText,
     title: "Did it go through?",
     description: "Look up a receipt to see if your transaction succeeded. No wallet needed.",
-    prompt: "Paste a transaction link, ID or guestbook message…",
+    prompt: "Paste a transaction link, ID or public wallet address…",
   },
   funds: {
     name: "Balances & transfers",
@@ -170,11 +170,18 @@ const transfer = ["Track a transfer", ArrowRightLeft, ask({ task: "transfer" }, 
 const guestbook = ["What’s a guestbook?", BookOpen, explain("guestbook")] as const;
 const write = ["How to post a message", PenLine, { task: "post" }] as const;
 const create = ["How to create a guestbook", Blocks, { task: "deploy" }] as const;
+const basics = ["Crypto basics", BookOpen, { task: "auto", question: "Crypto basics" }] as const;
+const guideQuestions = {
+  guide_send: "How do I send tokens?",
+  guide_swap: "How do swaps work?",
+  guide_gas: "What is gas?",
+  guide_wallet: "What is a wallet?",
+};
 
 type Suggestion = readonly [string, LucideIcon, Query | Answer];
 const starters: Record<Agent, Suggestion[]> = {
-  auto: [receipt, balance, transfer, guestbook],
-  receipt: [receipt, entry],
+  auto: [receipt, balance, transfer, basics, guestbook],
+  receipt: [receipt, ["Recent transactions", History, ask({ task: "discover" }, "address")], entry],
   funds: [balance, transfer, ["Recent activity", History, ask({ task: "discover" }, "address")]],
   post: [write, entry],
   deploy: [create, guestbook],
@@ -372,7 +379,9 @@ export function Reply({
     result &&
     !intent &&
     !funds &&
-    !["needs_topic", "needs_input", "needs_address", "needs_transfer"].includes(result.state) &&
+    !["needs_topic", "needs_input", "needs_address", "needs_transfer", "guide"].includes(
+      result.state,
+    ) &&
     (result.state !== "needs_contract" || result.receipt);
   const possibleAccount = next && ["recipient", "address", "signer"].includes(next);
   return (
@@ -398,6 +407,14 @@ export function Reply({
         {discovery && (
           <Indexed
             data={discovery}
+            sender={query.signer}
+            receipt={(tx_hash) =>
+              send("Check receipt " + compact(tx_hash), {
+                task: "receipt",
+                tx_hash,
+                signer: query.signer,
+              })
+            }
             inspect={(item) => {
               const incoming = item.recipient.toLowerCase() === discovery.address.toLowerCase();
               const q: Query = {
@@ -424,6 +441,27 @@ export function Reply({
             </>
           )}
           {needsGuestbook && intent && <SuggestionButton item={create} send={send} />}
+          {result?.guidance && (
+            <>
+              {Object.entries(guideQuestions).map(
+                ([topic, question]) =>
+                  topic !== result.next_step && (
+                    <button
+                      key={question}
+                      onClick={() => send(question, { task: "auto", question })}
+                    >
+                      {question}
+                    </button>
+                  ),
+              )}
+              {result.next_step === "guide_basics" && (
+                <button onClick={() => send("Practice with the guestbook", { task: "post" })}>
+                  Practice with the guestbook
+                </button>
+              )}
+              <SuggestionButton item={balance} send={send} />
+            </>
+          )}
           {failed && <button onClick={() => send("Try again", query)}>Try again</button>}
           {intent && (
             <button onClick={() => lesson(intent.lesson)}>
@@ -443,11 +481,12 @@ export function Reply({
                   Replay check
                 </button>
               )}
-              {result.state === "confirmed" && (
-                <button onClick={() => send("Verify guestbook entry", ask(query, "guestbook"))}>
-                  Verify guestbook entry
-                </button>
-              )}
+              {result.state === "confirmed" &&
+                /\b(guestbook|entry)\b/i.test(query.question ?? "") && (
+                  <button onClick={() => send("Verify guestbook entry", ask(query, "guestbook"))}>
+                    Verify guestbook entry
+                  </button>
+                )}
               {!query.signer && !query.reviewed && !next && result.receipt && (
                 <button onClick={() => send("Check the sender", ask(query, "signer"))}>
                   Check sender
@@ -461,11 +500,9 @@ export function Reply({
           {latest && (
             <>
               {next === "lookup" && (
-                <button onClick={() => send("I only have the message", ask(query, "code"))}>
-                  I only have the message
-                </button>
+                <button onClick={() => send(entry[0], ask(query, "code"))}>{entry[0]}</button>
               )}
-              {next === "hash" && (
+              {(next === "hash" || next === "lookup") && !isEntryLookup(query) && (
                 <button
                   onClick={() => send("Find recent activity", ask({ task: "discover" }, "address"))}
                 >

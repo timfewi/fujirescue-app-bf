@@ -31,7 +31,14 @@ type TransferResult = Snapshot & {
   success: boolean | null;
   movements: Movement[];
 };
-type Activity = Movement & { tx_hash: string; block: number; timestamp: number };
+type Transaction = {
+  tx_hash: string;
+  block: number;
+  timestamp: number;
+  sender: string;
+  target: string | null;
+};
+type Activity = Movement & Pick<Transaction, "tx_hash" | "block" | "timestamp">;
 export type Discovery = {
   kind: "discovery";
   state: "ok" | "limited" | "unavailable";
@@ -42,6 +49,7 @@ export type Discovery = {
   pages: number;
   tokens: Token[];
   activity: Activity[];
+  transactions: Transaction[];
 };
 export type FundsResult = BalanceResult | TransferResult;
 
@@ -210,15 +218,26 @@ export function FundsReport({ result }: { result: FundsResult }) {
   );
 }
 
-export function Indexed({ data, inspect }: { data: Discovery; inspect: (item: Activity) => void }) {
+export function Indexed({
+  data,
+  inspect,
+  sender,
+  receipt,
+}: {
+  data: Discovery;
+  inspect: (item: Activity) => void;
+  sender?: string;
+  receipt: (hash: string) => void;
+}) {
   const date = (seconds: number) => new Date(seconds * 1000).toLocaleString();
+  const rows = data.transactions.filter((tx) => !sender || sender.toLowerCase() === tx.sender);
   return (
     <section className="funds-report">
       <span className="eyebrow">Avalanche Data API · Fuji · {data.pages}/4 pages</span>
       <code>{data.address}</code>
       <p>
-        Checked {date(data.fetched_at)}. This list may be delayed or incomplete. Choose a transfer
-        to check it directly on Fuji.
+        Checked {date(data.fetched_at)}. This list may be delayed or incomplete. Choose a receipt
+        or transfer to check it directly on Fuji.
       </p>
       {data.state !== "ok" && (
         <p role="alert" className="disclaimer">
@@ -227,34 +246,61 @@ export function Indexed({ data, inspect }: { data: Discovery; inspect: (item: Ac
         </p>
       )}
       {data.truncated && <p className="disclaimer">More results may exist beyond this sample.</p>}
-      {data.tokens.length > 0 && (
-        <details className="funds-row" open={!data.activity.length}>
-          <summary>Token contracts · {data.tokens.length} leads</summary>
-          {data.tokens.map((token) => (
-            <div className="funds-row" key={token.address}>
-              <bdi>{token.symbol}</bdi> <code>{token.address}</code>
+      <details className="funds-row" open={!!sender || !data.activity.length}>
+        <summary>
+          {sender ? "Sent transactions" : "Recent transactions"} · {rows.length}
+        </summary>
+        {!rows.length && data.state === "ok" && <p>No matching transactions in this sample.</p>}
+        {rows.map((tx) => (
+          <div className="funds-row" key={tx.tx_hash}>
+            <p>
+              {date(tx.timestamp)} · Block {tx.block}
+            </p>
+            <p>
+              {tx.sender === data.address ? "To" : "From"}{" "}
+              <code>
+                {tx.sender === data.address ? (tx.target ?? "Contract creation") : tx.sender}
+              </code>
+            </p>
+            <code>{tx.tx_hash}</code>
+            <button type="button" className="next-action" onClick={() => receipt(tx.tx_hash)}>
+              Check receipt <ArrowRight size={15} />
+            </button>
+          </div>
+        ))}
+      </details>
+      {!sender && (
+        <>
+          {data.tokens.length > 0 && (
+            <details className="funds-row" open={!data.activity.length}>
+              <summary>Token contracts · {data.tokens.length} leads</summary>
+              {data.tokens.map((token) => (
+                <div className="funds-row" key={token.address}>
+                  <bdi>{token.symbol}</bdi> <code>{token.address}</code>
+                </div>
+              ))}
+            </details>
+          )}
+          {data.state === "ok" && !data.tokens.length && <p>No token contracts in this sample.</p>}
+          {(data.state === "ok" || data.activity.length > 0) && <h3>Recent transfers</h3>}
+          {data.stale && <p className="disclaimer">The newest transfer shown is over a day old.</p>}
+          {data.state === "ok" && !data.activity.length && (
+            <p>No direct AVAX or ERC-20 transfers in this sample.</p>
+          )}
+          {data.activity.map((item, index) => (
+            <div className="funds-row" key={index}>
+              <p>
+                {date(item.timestamp)} · Block {item.block}
+              </p>
+              <MovementRow move={item} />
+              <code>{item.tx_hash}</code>
+              <button type="button" className="next-action" onClick={() => inspect(item)}>
+                Check this transfer <ArrowRight size={15} />
+              </button>
             </div>
           ))}
-        </details>
+        </>
       )}
-      {data.state === "ok" && !data.tokens.length && <p>No token contracts in this sample.</p>}
-      {(data.state === "ok" || data.activity.length > 0) && <h3>Recent transfers</h3>}
-      {data.stale && <p className="disclaimer">The newest transfer shown is over a day old.</p>}
-      {data.state === "ok" && !data.activity.length && (
-        <p>No direct AVAX or ERC-20 transfers in this sample.</p>
-      )}
-      {data.activity.map((item, index) => (
-        <div className="funds-row" key={index}>
-          <p>
-            {date(item.timestamp)} · Block {item.block}
-          </p>
-          <MovementRow move={item} />
-          <code>{item.tx_hash}</code>
-          <button type="button" className="next-action" onClick={() => inspect(item)}>
-            Check this transfer <ArrowRight size={15} />
-          </button>
-        </div>
-      ))}
     </section>
   );
 }

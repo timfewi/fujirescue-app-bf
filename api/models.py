@@ -7,7 +7,7 @@ from .funds_models import Address, Amount, BalanceResult, TransferResult
 from .rpc import ADDRESS, HASH
 
 TX_IN_TEXT = re.compile(r"(?<!\w)0x[a-fA-F0-9]{64}(?!\w)")
-CODE_IN_TEXT = re.compile(r"\b[A-Z]{2,12}-[A-Z0-9]{2,12}\b")
+CODE_IN_TEXT = re.compile(r"\b(?!ERC-)[A-Z]{2,12}-[A-Z0-9]{2,12}\b")
 ADDRESS_IN_TEXT = re.compile(r"(?<!\w)0x[a-fA-F0-9]{40}(?!\w)")
 
 
@@ -55,7 +55,11 @@ class Inquiry(BaseModel):
             raise ValueError("Check one transaction at a time")
         if hashes:
             self.tx_hash = next(iter(hashes)).lower()
-        if self.code is None:
+        if self.code is None and (
+            self.mode == "demo"
+            or self.guestbook
+            or re.search(r"\b(guestbook|entry|message|code)\b", self.question, re.I)
+        ):
             codes = set(CODE_IN_TEXT.findall(self.question))
             if len(codes) == 1:
                 self.code = next(iter(codes))
@@ -112,6 +116,7 @@ class LessonIntent(BaseModel):
 
 
 class Result(BaseModel):
+    guidance: str | None = None
     intent: LessonIntent | None = None
     funds: BalanceResult | TransferResult | None = None
     state: str

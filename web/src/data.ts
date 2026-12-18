@@ -27,6 +27,7 @@ export type SearchPath = {
   gap: number | null;
 };
 export type Result = {
+  guidance?: string | null;
   expected_message?: string | null;
   expected_signer?: string | null;
   expected_contract?: string | null;
@@ -66,7 +67,7 @@ export function messages(): Record<string, [string, string]> {
     funds: ["Fuji funds check", "Review the observed amounts and coverage in the report."],
     needs_topic: [
       "Which task?",
-      "Ask about a balance, a transfer, a guestbook receipt or a tutorial.",
+      "Ask about wallets, gas fees, transfers, swaps or transaction receipts.",
     ],
     needs_address: [
       "Public address needed",
@@ -86,9 +87,9 @@ export function messages(): Record<string, [string, string]> {
     ],
     confirmed: [
       "Transaction confirmed",
-      "The transaction succeeded on Fuji. A guestbook entry needs a separate check.",
+      "The transaction succeeded on Fuji. Check the sender and destination in the report.",
     ],
-    needs_input: ["One more detail", "Paste a transaction link, ID or guestbook message."],
+    needs_input: ["One more detail", "Paste a transaction link, ID or public wallet address."],
     needs_contract: [
       "Guestbook needed",
       "The public guestbook address is required to match the entry.",

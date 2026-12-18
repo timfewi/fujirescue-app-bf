@@ -257,6 +257,30 @@ def test_empty_index():
     assert len(calls) == result.pages == 2
 
 
+def test_receipt_leads_include_reverts_and_zero_value_calls_without_claiming_transfers():
+    tx = {
+        "chainId": "43113",
+        "txHash": TX,
+        "blockTimestamp": int(time.time()),
+        "blockNumber": "15",
+        "txStatus": "1",
+        "from": {"address": BOB},
+        "to": {"address": ALICE},
+        "value": "0",
+    }
+    rows = [
+        tx,
+        tx,
+        {**tx, "txHash": BLOCK, "txStatus": "0", "value": "123"},
+        {**tx, "txHash": "0x" + "ee" * 32, "from": {"address": OTHER}},
+    ]
+    result, _ = indexed(
+        [{"erc20TokenBalances": []}, {"transactions": [{"nativeTransaction": t} for t in rows]}]
+    )
+    assert result.state == "ok" and not result.activity
+    assert [row.tx_hash for row in result.transactions] == [TX, BLOCK]
+
+
 def test_index_pagination_deduplication_untrusted_text_and_stale_activity():
     token = {"chainId": "43113", "address": TOKEN, "symbol": "<b>claim</b>"}
     tx = {

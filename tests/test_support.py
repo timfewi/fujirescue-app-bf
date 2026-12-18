@@ -152,6 +152,53 @@ def test_only_offer_tutorial_for_new_task():
     assert result.agent == "fallback" and not result.intent and result.state == "needs_input"
 
 
+@pytest.mark.parametrize(
+    "question, topic",
+    [
+        ("can you initatte a token transfer on a well avax dex", "guide_swap"),
+        ("How do I send tokens to another wallet?", "guide_send"),
+        ("What is gas?", "guide_gas"),
+        ("What is ERC-20?", "guide_token"),
+        ("Swap AVAX-USDC", "guide_swap"),
+        ("Can you bridge AVAX?", "guide_bridge"),
+        ("Explain transaction receipts", "guide_receipt"),
+        ("What is a wallet?", "guide_wallet"),
+        ("My first transaction", "guide_basics"),
+    ],
+)
+def test_beginner_questions_are_guidance_not_checks_or_writes(question, topic):
+    result, calls = ask("", consent=False, question=question)
+    assert not calls and not result.intent and not result.receipt and not result.funds
+    assert result.state == "guide" and result.next_step == topic and result.guidance
+    if topic != "guide_basics":
+        assert "guestbook" not in result.guidance.lower()
+
+
+def test_a_swap_request_cannot_be_routed_to_a_wallet_action_or_lesson():
+    result, calls = ask("first_post", question="Can you swap AVAX for me?")
+    assert result.agent == "fallback" and result.next_step == "guide_swap"
+    assert not result.intent and len(calls) == 1
+
+
+def test_workshop_pin_only_applies_to_entry_checks(monkeypatch):
+    monkeypatch.setattr("api.main.Fuji", lambda _: Chain())
+    monkeypatch.setenv("FUJI_GUESTBOOK_ADDRESS", OTHER)
+
+    async def run():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            for fields, expected in [
+                ({"tx_hash": TX}, "confirmed"),
+                ({"tx_hash": TX, "code": "ALP-42"}, "wrong_contract"),
+                ({"question": f"Find receipts from {WALLET}"}, "needs_activity"),
+            ]:
+                response = await client.post("/api/investigate", json=fields)
+                assert response.json()["state"] == expected
+
+    asyncio.run(run())
+
+
 def test_ambiguous_context_requests_details():
     for question, state in [
         (f"Check balances {OTHER} or {WALLET}", "needs_address"),

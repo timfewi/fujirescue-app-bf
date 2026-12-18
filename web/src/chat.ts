@@ -20,7 +20,7 @@ export type Query = {
 
 export const prompts = {
   lookup:
-    "Open the transaction in your wallet’s activity. Copy its link or ID (called a hash) and paste it here. For a guestbook entry, you can also search by the exact message.",
+    "Open the transaction in your wallet’s activity. Paste its link or ID (called a hash), or share a public wallet address to find recent transactions on Fuji.",
   code: "What was the exact guestbook message? Include every space. This only searches for an entry.",
   guestbook: "Which guestbook should I search? Ask the workshop host for its public address. It starts with 0x and is different from your wallet address.",
   signer: "Which account sent it? Paste the sender’s public wallet address or the transaction ID.",
@@ -33,7 +33,7 @@ export const prompts = {
 };
 export type Detail = keyof typeof prompts;
 export const replyLabels: Record<Detail, string> = {
-  lookup: "Transaction link, ID or exact guestbook message",
+  lookup: "Transaction link, ID or public wallet address",
   code: "Exact guestbook message, including spaces",
   guestbook: "Guestbook address (0x…)",
   signer: "Sender’s public address or transaction ID",
@@ -59,7 +59,7 @@ export const basics = {
   address: "A public wallet address identifies an account. On Fuji it starts with 0x. Copy it from your wallet to check a balance. Keep your password, private key and recovery words secret.",
   fuji: "Fuji is Avalanche’s practice network, also called a testnet. You use test tokens here. Your real Avalanche balance is separate.",
   hash: "A transaction is an action sent to the network. Its ID, called a hash, works like a tracking number. Copy it from your wallet’s activity to check the result, called a receipt.",
-  fee: "Test AVAX is the practice currency on Fuji. Posting a message or creating a guestbook costs a small network fee in test AVAX. Looking things up is free.",
+  fee: "Gas measures the work a transaction requires. On Fuji, you pay the network fee in test AVAX, even when sending another token. Looking things up is free.",
   contract: "A smart contract is a program on the network. The guestbook program saves public messages. You only need to create a new guestbook if you want a separate message board.",
 };
 
@@ -84,7 +84,21 @@ function definition(text: string) {
 export const agentFor = (task: Task): Agent =>
   task === "discover" || task === "transfer" ? "funds" : task;
 
+export function isEntryLookup(query: Query) {
+  return (
+    query.mode === "demo" ||
+    !!query.guestbook ||
+    /\b(guestbook|entry)\b/i.test(query.question ?? "")
+  );
+}
+
 export function ask(query: Query, next: Detail): Answer {
+  if (next === "lookup" && isEntryLookup(query))
+    return {
+      query,
+      next,
+      text: "Paste the transaction link or ID from your wallet’s activity. If you lost it, choose “Find my guestbook entry” to search by the exact message.",
+    };
   return { query, text: prompts[next], next };
 }
 
@@ -104,28 +118,48 @@ const address = /^0x[0-9a-f]{40}$/i;
 const amount = /^\d+(?:\.\d+)?$/;
 const quoted = /["“]([^"”]+)["”]/u;
 
-function taskFrom(text: string, agent: Agent, tx?: string, addr?: string, code?: string): Task {
-  if (/\b(discover|activity|recent transfers)\b/i.test(text)) return "discover";
-  if (/\b(transfer\w*|sent|received?)\b/i.test(text) && !/\b(entry|message|receipt)\b/i.test(text))
-    return "transfer";
-  if (/\b(balance\w*|funds|gas|money|tokens?|avax)\b/i.test(text) || agent === "funds")
-    return tx ? "transfer" : "funds";
-  // A previous attempt always takes precedence over starting a new lesson.
+// Classify instructions independently of the selected agent and the last prompt.
+// No task means this can be a detail, e.g. "here's the hash" or "0.1 AVAX".
+function instruction(text: string, tx?: string, addr?: string): Task | undefined {
+  const entry = /\b(guestbook|entries|entry)\b/i.test(text);
+  const receipt = /\b(receipts?|transactions?(?! (?:hash|id)\b)|txs?)\b/i.test(text);
+  const past =
+    /\b(lost|missing|again|pending|already|failed|reverted|sent|received|stuck|transferred)\b/i.test(
+      text,
+    );
+  const transfer = /\b(transfers?|transferred|sent|received)\b/i.test(text);
+  const lookup = /\b(track|trace|check|find|where|verify|show|list|status)\b/i.test(text);
   if (
-    tx ||
-    code ||
-    /\b(lost|missing|again|pending|already|failed|receipt|reverted|hash)\b/i.test(text)
+    !entry &&
+    !tx &&
+    (/\b(discover|activity|history|recent transfers)\b/i.test(text) ||
+      (addr && receipt) ||
+      (/\b(transactions|receipts)\b/i.test(text) && (lookup || /\brecent\b/i.test(text))))
   )
-    return "receipt";
-  if (/\b(deploy\w*|first contract|create (a |my )?(new )?(contract|guestbook))\b/i.test(text))
+    return "discover";
+  if (!entry && transfer && !receipt && (past || tx || lookup)) return "transfer";
+  if (past || ((tx || lookup) && (receipt || entry))) return "receipt";
+  if (/\bbalances?\b/i.test(text) || /\bhow much (gas|avax|money)\b/i.test(text)) return "funds";
+  if (entry && /\b(create|deploy|set up)\b/i.test(text)) return "deploy";
+  if (entry && /\b(post|publish|write|add|sign)\b/i.test(text)) return "post";
+  // Open questions and requests to transact go to the guide, not a lookup
+  // based solely on words like "token", "sign" or "AVAX".
+  if (
+    !tx &&
+    /\b(dex|swap\w*|trad(e|ing)|send|bridge|faucet|explain|learn|what|how|can you|could you|teach|basics|first transaction)\b/i.test(
+      text,
+    )
+  )
+    return "auto";
+  if (
+    /\b(deploy\w* (a |my )?(contract|guestbook)|first contract|create (a |my )?(new )?(contract|guestbook))\b/i.test(
+      text,
+    )
+  )
     return "deploy";
-  if (
-    /\b(first (fuji )?(transaction|entry|post)|post|publish|sign|write|add an entry)\b/i.test(text)
-  )
-    return "post";
-  if (/\b(guestbook|message|entry|transaction)\b/i.test(text)) return "receipt";
-  if (addr && agent !== "receipt") return "funds";
-  return agent;
+  if (/\bpost\b/i.test(text)) return "post";
+  if (entry || (receipt && !/\bfirst transaction\b/i.test(text))) return "receipt";
+  if (transfer || (!tx && text.includes("?"))) return "auto";
 }
 
 function readAsset(text: string, tokens: Token[]) {
@@ -150,99 +184,128 @@ export function parseMessage(
 ): Query | Answer {
   const text = message.trim();
   const demo = /^demo\b/i.test(text) && previous?.next !== "code";
-  const prior = previous?.next && !demo ? previous : undefined;
-  const detail = prior?.next;
+  const pending = previous?.next && !demo ? previous : undefined;
   // A requested literal is never interpreted as an instruction or identifier.
-  if (prior && detail === "code") return { ...prior.query, code: message };
+  if (pending?.next === "code") return { ...pending.query, code: message };
   if (!demo) {
     const answer = definition(text);
-    if (answer) {
-      if (!prior) return answer;
-      return { ...answer, query: prior.query, next: detail };
-    }
+    if (answer) return pending ? { ...answer, query: pending.query, next: pending.next } : answer;
   }
+  if (
+    (pending?.next === "hash" || pending?.next === "lookup") &&
+    /\b(no |lost |missing |don[’']t have |can[’']t find )(my |the |a |an )?(guestbook )?(link|hash|(?:transaction )?id)\b/i.test(
+      text,
+    ) &&
+    !/0x/i.test(text)
+  ) {
+    if (isEntryLookup(pending.query)) return ask(pending.query, "code");
+    if (/\b(guestbook|entry)\b/i.test(text)) return ask({ task: "receipt" }, "code");
+    return ask({ task: "discover" }, "address");
+  }
+  const ids = text.match(/\b0x\w*/gi) ?? [];
+  const hashes = [...new Set(ids.filter((id) => hash.test(id)).map((id) => id.toLowerCase()))];
+  const addresses = ids.filter((id) => address.test(id)).map((id) => id.toLowerCase());
+  const tx = hashes[0];
+  const addr = addresses[0];
+  // Don't classify explorer hostnames, IDs or quoted entry text as instructions.
+  const question = text.replace(/https?:\/\/\S+/gi, "").trim();
+  const words = question
+    .replace(/\b0x\w*/gi, "")
+    .replace(quoted, "")
+    .trim();
+  const literal = question.match(quoted)?.[1];
+  const entry = /\b(guestbook|message|entry|wrote|posted|code)\b/i.test(words);
+  const label = words.match(/\b(?!ERC-)[A-Z]{2,12}-[A-Z0-9]{2,12}\b/)?.[0];
+  const code =
+    literal && (!words || entry || /\bfind\b/i.test(words))
+      ? literal
+      : demo || entry || (words === label && /\d/.test(words))
+        ? label
+        : undefined;
+  const fresh = code ? "receipt" : instruction(words, tx, addr);
+  const asset = readAsset(question, tokens);
+  const value = text.split(/\s+/).find((part) => amount.test(part));
+  // Carry state only when this looks like a reply. Unrelated prose should reach
+  // the general assistant even if it contains no recognized command.
+  const invalidId = ids.some((id) => !address.test(id) && !hash.test(id));
+  const missingId = /https?:\/\//i.test(text) && !tx && !addr;
+  const detailReply =
+    pending &&
+    ((tx && pending.query.task !== "funds" && pending.query.task !== "discover") ||
+      addr ||
+      code ||
+      invalidId ||
+      missingId ||
+      (pending.query.task === "transfer" && (asset || value)));
+  const prior =
+    detailReply && (!fresh || (fresh === pending.query.task && pending.query.mode !== "demo"))
+      ? pending
+      : undefined;
+  const detail = prior?.next;
   const problem = (reason: string): Answer => ({
-    query: prior?.query ?? { task: agent },
+    query: prior?.query ?? { task: fresh ?? agent },
     next: detail,
     text: reason,
   });
-  if (
-    prior &&
-    /\b(no |lost |missing |don[’']t have |can[’']t find )(my |the |a |an )?(link|hash|(?:transaction )?id)\b/i.test(text) &&
-    !/0x/i.test(text)
-  ) {
-    if (detail === "hash") return ask({ task: "discover" }, "address");
-    if (detail === "lookup") return ask(prior.query, "code");
-  }
-  const ids = text.match(/\b0x\w*/gi) ?? [];
-  if (ids.some((id) => !address.test(id) && !hash.test(id)))
+  if (invalidId)
     return problem(
       "That ID looks incomplete. Copy the full value from your wallet. After 0x, an address has 40 characters and a transaction ID has 64.",
     );
-  const hashes = [...new Set(ids.filter((id) => hash.test(id)).map((id) => id.toLowerCase()))];
-  const addresses = ids.filter((id) => address.test(id)).map((id) => id.toLowerCase());
   if (hashes.length > 1) return problem("Please send just one transaction at a time.");
-  const tx = hashes[0];
-  const addr = addresses[0];
-  if (/https?:\/\//i.test(text) && !tx && !addr)
+  if (missingId)
     return problem(
       "I couldn’t find a transaction in that link. Paste the transaction ID from your wallet’s activity.",
     );
-  // The host explorer-test.avax.network isn't an instruction to check an AVAX transfer.
-  const question = text.replace(/https?:\/\/\S+/gi, "").trim();
-  const code = question.match(quoted)?.[1] ?? question.match(/\b[A-Z]{2,12}-[A-Z0-9]{2,12}\b/)?.[0];
-  // Bind replies to the active question. "Here is the hash" can be a transfer detail.
+  const fallback = tx
+    ? agent === "funds" && !pending
+      ? "transfer"
+      : "receipt"
+    : addr
+      ? agent === "receipt"
+        ? "discover"
+        : "funds"
+      : "auto";
   const q: Query = demo
     ? { task: "receipt", mode: "demo", question }
     : prior
       ? { ...prior.query }
-      : { task: taskFrom(question, agent, tx, addr, code), question };
+      : { task: fresh ?? fallback, question };
   if (tx) q.tx_hash = tx;
   if (q.task === "receipt") {
     if (addresses.length > 1)
       return problem("Send one address at a time. Use “from” before a sender address.");
     if (detail === "guestbook" && !addr) return problem(prompts.guestbook);
     if (detail === "signer" && !addr && !tx) return problem(prompts.signer);
+    if (detail === "lookup" && addr && !code && !tx && !q.guestbook && q.mode !== "demo")
+      return { task: "discover", address: addr };
     if (addr) {
       if (
         detail === "signer" ||
+        (tx && detail !== "guestbook" && !code && !/\bguestbook\b/i.test(words)) ||
         (detail !== "guestbook" && /\b(sender|signer|wallet|from)\b/i.test(text))
       )
         q.signer = addr;
       else q.guestbook = addr;
     }
     if (code) q.code = code;
-    const literal =
-      !prior &&
-      agent === "receipt" &&
-      !demo &&
-      !text.includes("?") &&
-      taskFrom(text, "auto") === "auto";
-    if (
-      (detail === "lookup" || literal) &&
-      !addr &&
-      !tx &&
-      !text.match(quoted) &&
-      (!code || code === text)
-    )
-      q.code = message;
     // Keep an address supplied as a search filter out of the API's balance inference.
-    if (addr || q.signer || q.code || prior) q.question = undefined;
+    if (addr || q.signer || q.code) q.question = undefined;
+    else if (prior && tx) q.question = entry ? question : isEntryLookup(q) ? q.question : undefined;
     if (!q.tx_hash && !q.code && !q.question) return ask(q, "lookup");
   } else if (q.task === "transfer") {
     if (addresses.length > 1)
       return problem("Send the recipient first, then the token contract separately.");
     if (addr && detail === "asset") q.asset = addr;
     else if (addr) q.address = addr;
-    const asset = readAsset(question, tokens);
     if (asset) q.asset = asset;
-    const value = text.split(/\s+/).find((part) => amount.test(part));
     if (value) q.amount = value;
     if (detail === "amount" && !value) return problem(prompts.amount);
     return transferQuery(q);
   } else if (q.task === "funds" || q.task === "discover") {
     if (addresses.length > 1) return problem("Please send one public wallet address at a time.");
     if (addr) q.address = addr;
+    if (q.task === "discover" && /\b(from|sent by)\b/i.test(q.question ?? question))
+      q.signer = q.address;
     if (!q.address) return ask(q, "address");
   }
   return q;
@@ -250,6 +313,8 @@ export function parseMessage(
 
 export function answerFor(query: Query, result: Result): Answer {
   const { state, funds, intent, receipt } = result;
+  if (result.guidance) return { query: { task: "auto" }, result, text: result.guidance };
+  if (state === "needs_activity") return ask({ task: "discover" }, "address");
   if (intent)
     return {
       query: { task: intent.lesson },
@@ -269,7 +334,7 @@ export function answerFor(query: Query, result: Result): Answer {
     return {
       query: { task: "auto" },
       result,
-      text: "I can check a transaction, show your test balance or help with the guestbook. Choose an option below, or ask “What’s a wallet?”",
+      text: "I can check Fuji balances, receipts and recent activity, track a transfer, or explain wallets, fees and swaps. Choose an option below or ask “What’s a wallet?”",
     };
   if (query.mode === "demo" && (state === "needs_address" || state === "needs_transfer"))
     return {
@@ -287,7 +352,8 @@ export function answerFor(query: Query, result: Result): Answer {
     };
   }
   const q: Query = { ...query, task: "receipt", code: result.extracted ?? query.code };
-  if (state === "needs_input") return { ...ask(q, "lookup"), result };
+  if (state === "needs_input")
+    return { ...ask(q, result.next_step === "ask_code" ? "code" : "lookup"), result };
   if (state === "needs_contract") {
     const prompt = ask(q, "guestbook");
     return {
@@ -330,7 +396,7 @@ export async function investigate(
           ...fields,
           question:
             task === "post"
-              ? "My first transaction"
+              ? "Post a guestbook entry"
               : task === "deploy"
                 ? "Deploy a contract"
                 : fields.question,
@@ -353,7 +419,9 @@ export async function investigate(
     return {
       query,
       discovery: data,
-      text: "Here’s the activity search. Check individual transfers to confirm them.",
+      text: query.signer
+        ? "Here are recent transactions sent by this address. Choose a hash to check its receipt."
+        : "Here’s the recent activity search. Check a receipt or transfer to confirm it.",
     };
   return answerFor(query, data);
 }

@@ -15,6 +15,7 @@ import {
   basics,
   demoQuery,
   investigate,
+  isEntryLookup,
   parseMessage,
   replyLabels,
   type Agent,
@@ -380,7 +381,7 @@ export function App() {
                           code,
                           reviewed: true,
                         }
-                      : ask({ task: "receipt" }, "lookup"),
+                      : ask({ task: "receipt", question: "Check my guestbook entry" }, "lookup"),
                   )
                 }
               />
@@ -407,7 +408,9 @@ export function App() {
                 lessonInput
                   ? lessonPrompt[lessonInput.field]
                   : followUp?.next && !pending
-                    ? replyLabels[followUp.next]
+                    ? followUp.next === "lookup" && isEntryLookup(followUp.query)
+                      ? "Guestbook transaction link or ID"
+                      : replyLabels[followUp.next]
                     : undefined
               }
               cancelInput={cancelReply}
@@ -461,17 +464,19 @@ export function App() {
                   wallet={wallet}
                   search={() => {
                     if (wallet.account)
-                      void send(
-                        "Find receipts from " + wallet.account,
-                        ask({ task: "receipt", signer: wallet.account }, "lookup"),
-                      );
+                      void send("Find receipts from " + wallet.account, {
+                        task: "discover",
+                        address: wallet.account,
+                        signer: wallet.account,
+                      });
                   }}
                 />
               )}
               {panel === "examples" && (
                 <>
                   <p>
-                    Demos use made-up transactions. The live example checks a public transaction on
+                    Demos use made-up guestbook transactions. Start a message with “Demo” to try
+                    your own simulated search. The live example checks a public transaction on
                     Fuji. None of these examples connects a wallet or posts a message.
                   </p>
                   {[1, 2, 3, 4, 5, 6, 0].map((index) => (
@@ -486,8 +491,9 @@ export function App() {
                 <>
                   <h3>New to Fuji?</h3>
                   <p>
-                    {basics.fuji} Choose “Try a demo” to find a sample guestbook message without
-                    connecting a wallet.
+                    {basics.fuji} Ask about sending or swapping tokens, paste a transaction link
+                    or check a public wallet address. Choose “Try a demo” to find a sample
+                    guestbook message without connecting a wallet.
                   </p>
                   <h3>What’s a guestbook?</h3>
                   <p>{basics.guestbook}</p>
@@ -506,9 +512,10 @@ export function App() {
                   </p>
                   <h3>Using the chat</h3>
                   <p>
-                    Choose × to cancel a reply. Press Shift + Enter for a new line. Reloading
-                    clears chats. It can’t remove public posts. The chat uses local rules to match
-                    questions to tasks.
+                    Ask a new question to change topics. Use × to cancel an exact guestbook message
+                    reply first. Press Shift + Enter for a new line. Reloading clears chats, but
+                    public posts are permanent. Local guides explain transfers and swaps.
+                    Chat can’t initiate them.
                   </p>
                   {config?.grok && (
                     <>

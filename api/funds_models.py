@@ -99,6 +99,14 @@ class Activity(Movement):
     timestamp: int
 
 
+class TransactionLead(BaseModel):
+    tx_hash: str
+    block: int
+    timestamp: int
+    sender: Address
+    target: Address | None
+
+
 class DiscoveryResult(BaseModel):
     kind: Literal["discovery"] = "discovery"
     address: Address
@@ -110,6 +118,7 @@ class DiscoveryResult(BaseModel):
     stale: bool = False
     tokens: list[TokenLead] = Field(default_factory=list)
     activity: list[Activity] = Field(default_factory=list)
+    transactions: list[TransactionLead] = Field(default_factory=list)
 
 
 def units(value: int, decimals: int) -> str:

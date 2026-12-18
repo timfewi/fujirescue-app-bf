@@ -82,7 +82,7 @@ export function WalletPanel({ wallet, search }: { wallet: WalletState; search: (
       )}
       <p>
         {account
-          ? "Use this public address to find transactions sent by this account."
+          ? "Search sends this public address to the Avalanche Data API to find recent transactions sent by this account."
           : "You can try a demo or check any public address without connecting. To publish a message or create a guestbook, use a separate test account in the MetaMask wallet app."}
       </p>
       {!account && (

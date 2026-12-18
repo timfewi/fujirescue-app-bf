@@ -77,7 +77,9 @@ async def run(q: Inquiry):
         pinned = guestbook()
         if pinned and q.guestbook and q.guestbook.lower() != pinned.lower():
             raise HTTPException(422, "Unexpected workshop address")
-        q.guestbook = pinned or q.guestbook
+        # A workshop pin constrains entry checks, not unrelated Fuji transactions.
+        if q.code or re.search(r"\b(guestbook|entry|entries)\b", q.question, re.I):
+            q.guestbook = pinned or q.guestbook
     async with httpx.AsyncClient() as client:
         reader = Demo(interrupted=q.code == "GAP-10") if demo else Fuji(client)
         planner = (
