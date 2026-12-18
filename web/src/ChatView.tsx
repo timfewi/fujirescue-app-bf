@@ -29,8 +29,19 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
-  agentFor, ask, demoQuery, editAction, explain, isEntryLookup, latestSent, transferQuery, withAddress,
-  type Agent, type Answer, type Memory, type Query,
+  agentFor,
+  ask,
+  demoQuery,
+  editAction,
+  explain,
+  isEntryLookup,
+  latestSent,
+  transferQuery,
+  withAddress,
+  type Agent,
+  type Answer,
+  type Memory,
+  type Query,
 } from "./chat";
 import { refinePrompt } from "./refine";
 import { startTransfer } from "./sendRequest";
@@ -66,14 +77,16 @@ export const agents = {
     name: "Guestbook entry",
     icon: BookOpen,
     title: "Leave a guestbook message",
-    description: "This is a public message board. Anyone can see your note and wallet address. Published entries can’t be edited or deleted.",
+    description:
+      "This is a public message board. Anyone can see your note and wallet address. Published entries can’t be edited or deleted.",
     prompt: "Ask how to write or find a guestbook entry…",
   },
   deploy: {
     name: "Create a guestbook",
     icon: Blocks,
     title: "Create your own guestbook",
-    description: "Set up a public message board that anyone can sign. You’ll need a MetaMask wallet and test AVAX to pay the network fee.",
+    description:
+      "Set up a public message board that anyone can sign. You’ll need a MetaMask wallet and test AVAX to pay the network fee.",
     prompt: "Ask how to create a guestbook…",
   },
 };
@@ -84,7 +97,13 @@ const groups = [
 ] as const;
 
 export type Turn = { message: string; answer: Answer; submission?: Submission };
-export type Thread = { id: number; turns: Turn[]; agent: Agent; followUp?: Answer; memory?: Memory };
+export type Thread = {
+  id: number;
+  turns: Turn[];
+  agent: Agent;
+  followUp?: Answer;
+  memory?: Memory;
+};
 export type Send = (message: string, input: Query | Answer) => void;
 
 export function Badge({ agent }: { agent: Agent }) {
@@ -184,19 +203,43 @@ export function Sidebar({
 const receipt = ["Check a transaction", ReceiptText, ask({ task: "receipt" }, "lookup")] as const;
 const entry = ["Find my guestbook entry", BookOpen, ask({ task: "receipt" }, "code")] as const;
 const balance = ["Check my balance", Wallet, ask({ task: "funds" }, "address")] as const;
-const healthCheck = ["Wallet health check", ShieldCheck, ask({ task: "health" }, "address")] as const;
+const healthCheck = [
+  "Wallet health check",
+  ShieldCheck,
+  ask({ task: "health" }, "address"),
+] as const;
 const transfer = ["Track a transfer", ArrowRightLeft, ask({ task: "transfer" }, "hash")] as const;
 const defi = ["Swap or stake AVAX", ArrowRightLeft, explain("defi")] as const;
-const swap = ["Swap AVAX to USDC", ArrowRightLeft, editAction({
-  kind: "swap", amount: "", venue: "Best output",
-})] as const;
+const swap = [
+  "Swap AVAX to USDC",
+  ArrowRightLeft,
+  editAction({
+    kind: "swap",
+    amount: "",
+    venue: "Best output",
+  }),
+] as const;
 const stake = ["Stake AVAX", Wallet, editAction({ kind: "stake", amount: "" })] as const;
-const sendTokens = ["Send tokens", ArrowRight, editAction({
-  kind: "send", asset: "", amount: "", recipient: "",
-})] as const;
-const interact = ["Interact with a contract", Blocks, editAction({
-  kind: "read", contract: "", signature: "", args: "[]",
-})] as const;
+const sendTokens = [
+  "Send tokens",
+  ArrowRight,
+  editAction({
+    kind: "send",
+    asset: "",
+    amount: "",
+    recipient: "",
+  }),
+] as const;
+const interact = [
+  "Interact with a contract",
+  Blocks,
+  editAction({
+    kind: "read",
+    contract: "",
+    signature: "",
+    args: "[]",
+  }),
+] as const;
 const guestbook = ["What’s a guestbook?", BookOpen, explain("guestbook")] as const;
 const write = ["How to post a message", PenLine, { task: "post" }] as const;
 const create = ["How to create a guestbook", Blocks, { task: "deploy" }] as const;
@@ -212,7 +255,14 @@ type Suggestion = readonly [string, LucideIcon, Query | Answer];
 const starters: Record<Agent, Suggestion[]> = {
   auto: [receipt, balance, sendTokens, defi, interact, transfer, basics, guestbook],
   receipt: [receipt, ["Recent transactions", History, ask({ task: "discover" }, "address")], entry],
-  funds: [sendTokens, defi, healthCheck, balance, transfer, ["Recent activity", History, ask({ task: "discover" }, "address")]],
+  funds: [
+    sendTokens,
+    defi,
+    healthCheck,
+    balance,
+    transfer,
+    ["Recent activity", History, ask({ task: "discover" }, "address")],
+  ],
   post: [write, entry],
   deploy: [create, guestbook],
 };
@@ -235,18 +285,30 @@ function SuggestionButton({ item, send }: { item: Suggestion; send: Send }) {
   );
 }
 
-export function Starters({ agent, send, demo, welcome, connected }: {
-  agent: Agent; send: Send; demo?: () => void; welcome?: boolean; connected?: boolean;
+export function Starters({
+  agent,
+  send,
+  demo,
+  welcome,
+  connected,
+}: {
+  agent: Agent;
+  send: Send;
+  demo?: () => void;
+  welcome?: boolean;
+  connected?: boolean;
 }) {
   const simple = welcome && agent === "auto";
   const items = simple ? [receipt, balance, sendTokens, defi, interact] : starters[agent];
   return (
     <div className="chips starters">
-      {items.map((item) => item === sendTokens && (agent === "funds" || (simple && connected)) ? (
-        <SendButton key={item[0]} send={send} />
-      ) : (
-        <SuggestionButton key={item[0]} item={item} send={send} />
-      ))}
+      {items.map((item) =>
+        item === sendTokens && (agent === "funds" || (simple && connected)) ? (
+          <SendButton key={item[0]} send={send} />
+        ) : (
+          <SuggestionButton key={item[0]} item={item} send={send} />
+        ),
+      )}
       {demo && !(simple && connected) && (
         <button onClick={demo}>
           <CirclePlay size={16} />
@@ -316,7 +378,7 @@ export function Composer({
   useLayoutEffect(() => {
     setNotice("");
     setRefining(false);
-    setUndo((last) => last?.revised === draft ? last : undefined);
+    setUndo((last) => (last?.revised === draft ? last : undefined));
     return () => request.current?.abort();
   }, [draft, agent, grok, busy, prompt]);
 
@@ -341,7 +403,8 @@ export function Composer({
       change(revised);
       input.current?.focus();
     } catch {
-      if (!controller.signal.aborted) setNotice("Couldn’t refine the prompt. Your draft is unchanged.");
+      if (!controller.signal.aborted)
+        setNotice("Couldn’t refine the prompt. Your draft is unchanged.");
     } finally {
       if (!controller.signal.aborted) setRefining(false);
     }
@@ -366,7 +429,11 @@ export function Composer({
           {error}
         </p>
       )}
-      {notice && <p className="error" role="status">{notice}</p>}
+      {notice && (
+        <p className="error" role="status">
+          {notice}
+        </p>
+      )}
       <div className="composer">
         {prompt && (
           <div className="replying">
@@ -407,15 +474,16 @@ export function Composer({
               disabled={busy || refining || !draft.trim() || draft.length > 400}
               onClick={refine}
             >
-              {refining ? <LoaderCircle size={18} className="animate-spin" />
-                : undo ? <Undo2 size={18} /> : <WandSparkles size={18} />}
+              {refining ? (
+                <LoaderCircle size={18} className="animate-spin" />
+              ) : undo ? (
+                <Undo2 size={18} />
+              ) : (
+                <WandSparkles size={18} />
+              )}
             </button>
           )}
-          <details
-            className="agent-menu"
-            ref={menu}
-            {...menuEvents}
-          >
+          <details className="agent-menu" ref={menu} {...menuEvents}>
             <summary aria-label={"Choose topic, " + name}>
               <Icon className={agent} size={17} />
               <span>{name}</span>
@@ -494,7 +562,7 @@ export function Reply({
   remembered,
   latest,
   demo,
-  noGuestbook,
+  guestbook,
 }: {
   answer: Answer;
   children?: ReactNode;
@@ -507,7 +575,7 @@ export function Reply({
   remembered?: string;
   latest: boolean;
   demo: () => void;
-  noGuestbook: boolean;
+  guestbook?: string | null;
 }) {
   const { query, text, next, result, discovery, failed, health } = answer;
   const agent = agentFor(query.task);
@@ -515,6 +583,10 @@ export function Reply({
   const intent = result?.intent;
   const contractGuide = answer.topic === "contract";
   const purchaseGuide = ["guide_buy", "guide_usd", "guide_usdc"].includes(result?.next_step ?? "");
+  const noGuestbook = guestbook === null;
+  const guestbookReceipt =
+    isEntryLookup(query) ||
+    (guestbook && result?.receipt?.target?.toLowerCase() === guestbook.toLowerCase());
   const needsGuestbook =
     noGuestbook && (contractGuide || answer.topic === "guestbook" || intent?.lesson === "post");
   const showReceipt =
@@ -570,7 +642,9 @@ export function Reply({
         {funds && <FundsReport result={funds} />}
         {newest && newestHash && (
           <div className="chips">
-            <button onClick={() => send("Check newest sent receipt · " + compact(newestHash), newest)}>
+            <button
+              onClick={() => send("Check newest sent receipt · " + compact(newestHash), newest)}
+            >
               <ReceiptText size={15} /> Check newest sent receipt · {compact(newestHash)}
             </button>
           </div>
@@ -602,10 +676,16 @@ export function Reply({
         <div className="chips">
           {healthAddress && (
             <>
-              <button onClick={() => send("Refresh wallet health · " + compact(healthAddress), query)}>
+              <button
+                onClick={() => send("Refresh wallet health · " + compact(healthAddress), query)}
+              >
                 Refresh health check
               </button>
-              <button onClick={() => send("Recent activity", { task: "discover", address: query.address })}>
+              <button
+                onClick={() =>
+                  send("Recent activity", { task: "discover", address: query.address })
+                }
+              >
                 Recent activity
               </button>
             </>
@@ -643,7 +723,9 @@ export function Reply({
           ) : purchaseGuide ? (
             <>
               {result?.next_step === "guide_usd" && (
-                <button onClick={() => send("I meant USDC", { task: "auto", question: "I meant USDC" })}>
+                <button
+                  onClick={() => send("I meant USDC", { task: "auto", question: "I meant USDC" })}
+                >
                   I meant USDC
                 </button>
               )}
@@ -651,9 +733,14 @@ export function Reply({
               {result?.next_step === "guide_usdc" ? (
                 <SuggestionButton item={transfer} send={send} />
               ) : (
-                <button onClick={() => send(guideQuestions.guide_swap, {
-                  task: "auto", question: guideQuestions.guide_swap,
-                })}>
+                <button
+                  onClick={() =>
+                    send(guideQuestions.guide_swap, {
+                      task: "auto",
+                      question: guideQuestions.guide_swap,
+                    })
+                  }
+                >
                   {guideQuestions.guide_swap}
                 </button>
               )}
@@ -663,26 +750,28 @@ export function Reply({
               <SuggestionButton item={balance} send={send} />
               <SuggestionButton item={receipt} send={send} />
             </>
-          ) : result?.guidance && (
-            <>
-              {Object.entries(guideQuestions).map(
-                ([topic, question]) =>
-                  topic !== result.next_step && (
-                    <button
-                      key={question}
-                      onClick={() => send(question, { task: "auto", question })}
-                    >
-                      {question}
-                    </button>
-                  ),
-              )}
-              {result.next_step === "guide_basics" && (
-                <button onClick={() => send("Practice with the guestbook", { task: "post" })}>
-                  Practice with the guestbook
-                </button>
-              )}
-              <SuggestionButton item={balance} send={send} />
-            </>
+          ) : (
+            result?.guidance && (
+              <>
+                {Object.entries(guideQuestions).map(
+                  ([topic, question]) =>
+                    topic !== result.next_step && (
+                      <button
+                        key={question}
+                        onClick={() => send(question, { task: "auto", question })}
+                      >
+                        {question}
+                      </button>
+                    ),
+                )}
+                {result.next_step === "guide_basics" && (
+                  <button onClick={() => send("Practice with the guestbook", { task: "post" })}>
+                    Practice with the guestbook
+                  </button>
+                )}
+                <SuggestionButton item={balance} send={send} />
+              </>
+            )
           )}
           {failed && <button onClick={() => send("Try again", query)}>Try again</button>}
           {intent && (
@@ -693,11 +782,20 @@ export function Reply({
           )}
           {showReceipt && (
             <>
-              {query.mode === "demo" && result.state === "verified" && result.expected_message === "ALP-42" && (
-                <button onClick={() => send("Demo · Compare a successful transaction with the wrong message", demoQuery(5))}>
-                  <ArrowRightLeft size={15} /> Try a wrong message
-                </button>
-              )}
+              {query.mode === "demo" &&
+                result.state === "verified" &&
+                result.expected_message === "ALP-42" && (
+                  <button
+                    onClick={() =>
+                      send(
+                        "Demo · Compare a successful transaction with the wrong message",
+                        demoQuery(5),
+                      )
+                    }
+                  >
+                    <ArrowRightLeft size={15} /> Try a wrong message
+                  </button>
+                )}
               <button onClick={report}>
                 <ReceiptText size={15} />
                 View report
@@ -708,7 +806,7 @@ export function Reply({
                   Replay check
                 </button>
               )}
-              {result.state === "confirmed" && (
+              {result.state === "confirmed" && guestbookReceipt && (
                 <button onClick={() => send("Verify guestbook entry", ask(query, "code"))}>
                   Verify guestbook entry
                 </button>
@@ -751,11 +849,13 @@ export function Reply({
                   Use connected account · {compact(account)}
                 </button>
               )}
-              {next === "address" && remembered && remembered.toLowerCase() !== account?.toLowerCase() && (
-                <button onClick={() => send("Use " + remembered, withAddress(query, remembered))}>
-                  Use last address · {compact(remembered)}
-                </button>
-              )}
+              {next === "address" &&
+                remembered &&
+                remembered.toLowerCase() !== account?.toLowerCase() && (
+                  <button onClick={() => send("Use " + remembered, withAddress(query, remembered))}>
+                    Use last address · {compact(remembered)}
+                  </button>
+                )}
               {next === "asset" &&
                 [{ symbol: "AVAX", address: "AVAX" }, ...tokens].map((token) => (
                   <button
@@ -771,7 +871,12 @@ export function Reply({
                 <>
                   <button
                     title="Share this address with the Avalanche Data API"
-                    onClick={() => send("Recent activity · " + compact(funds.address), { task: "discover", address: funds.address })}
+                    onClick={() =>
+                      send("Recent activity · " + compact(funds.address), {
+                        task: "discover",
+                        address: funds.address,
+                      })
+                    }
                   >
                     Recent activity · {compact(funds.address)}
                   </button>

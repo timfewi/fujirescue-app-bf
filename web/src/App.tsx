@@ -478,7 +478,7 @@ export function App() {
                   <p className="user-message">{message}</p>
                   <Reply
                     answer={answer}
-                    noGuestbook={config?.guestbook === null}
+                    guestbook={config?.guestbook}
                     latest={i === turns.length - 1 && followUp === answer && !pending}
                     send={send}
                     lesson={openLesson}
