@@ -547,9 +547,9 @@ export function App() {
                 aria-label={"Search step"}
                 style={{
                   background:
-                    "linear-gradient(90deg, var(--mint) " +
+                    "linear-gradient(90deg, var(--accent) " +
                     ((step + 1) / frames.length) * 100 +
-                    "%, #263946 0%)",
+                    "%, var(--line) 0%)",
                 }}
               />
             )}

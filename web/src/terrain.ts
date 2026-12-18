@@ -47,19 +47,19 @@ function ramp(stops: number[][], light: number) {
 const paints = Array.from({ length: 128 }, (_, i) => {
   const rgb = ramp(
     [
-      [14, 39, 62],
-      [17, 70, 100],
-      [15, 116, 146],
-      [30, 183, 181],
-      [98, 249, 216],
-      [218, 255, 248],
+      [54, 25, 30],
+      [122, 15, 28],
+      [206, 21, 37],
+      [255, 48, 57],
+      [255, 162, 164],
+      [255, 255, 255],
     ],
     i / 127,
   );
   return [1, 0.69, 0.34, 0.17].map((n) => "rgb(" + rgb.map((c) => Math.round(c * n)).join(",") + ")");
 });
-const amber = ["#fff1c0", "#ffae52", "#ff642c", "#a93414"];
-const problem = ["#ffc5bd", "#ff765c", "#e44335", "#842f34"];
+const amber = ["#fff7b5", "#ffbf35", "#df7414", "#943d0d"];
+const problem = ["#ffd3eb", "#ff62a7", "#b61e68", "#761043"];
 
 export function drawTerrain(
   canvas: HTMLCanvasElement,
@@ -166,7 +166,7 @@ export function drawTerrain(
     const Y = (x: number, z: number) => oy + ((x - centerX) * s + (z - centerZ) * c) * pitch * u;
     ctx.clearRect(0, 0, w, h);
     // Faint coordinate plane, extended past the perimeter of the search space.
-    ctx.strokeStyle = "#65c8e733";
+    ctx.strokeStyle = "#ff868133";
     ctx.lineWidth = 0.55;
     ctx.beginPath();
     for (let i = -54; i <= 54; i += 3) {
@@ -176,12 +176,12 @@ export function drawTerrain(
       ctx.lineTo(X(58, i), Y(58, i));
     }
     ctx.stroke();
-    halo(w * 0.53, h * 0.49, w * 0.36, "#0a95ba30");
+    halo(w * 0.53, h * 0.49, w * 0.36, "#f2274030");
     for (let i = 1; i <= 86; i++) {
       const px = rand(i * 3) * w,
         py = fraction(rand(i + 344) - 0.017 * clock) * h;
       const a = 0.42 + 0.37 * sin(i * 3.1 + clock * 1.7);
-      ctx.fillStyle = "rgba(104,218,244," + a + ")";
+      ctx.fillStyle = "rgba(255,215,215," + a + ")";
       ctx.fillRect(px, py, i % 4 ? 1 : 2, i % 4 ? 1 : 2);
     }
     const dx = u * c * 0.46,
@@ -253,7 +253,9 @@ export function drawTerrain(
     for (const [j, mark] of markers.entries()) {
       const x = max(48, min(w - 48, mark.x)),
         y = max(24, min(h - 25, mark.y));
-      const color = mark.warning ? "#ff735a" : "#ff9b50";
+      const tone = mark.warning ? problem : amber;
+      const rgb = mark.warning ? "255,138,190" : "255,201,77";
+      const color = "rgb(" + rgb + ")";
       const r = state.preview ? max(u * 0.96, 6) : max(6, u * 0.63);
       const high = max(18, y - (state.preview ? 2.2 * r : 4.7 * r) - (move ? sin(clock * 2) * 2 : 0));
       ctx.strokeStyle = color;
@@ -262,18 +264,18 @@ export function drawTerrain(
       ctx.moveTo(x, y);
       ctx.lineTo(x, high);
       ctx.stroke();
-      halo(x, high, r * 4.8, "#ff702578");
+      halo(x, high, r * 4.8, "rgba(" + rgb + ",0.47)");
       for (let k = 0; k < 2; k++) {
         const progress = fraction(clock * 0.56 + k * 0.5);
-        ctx.strokeStyle = "rgba(255,154,79," + 0.8 * (1 - progress) + ")";
+        ctx.strokeStyle = "rgba(" + rgb + "," + 0.8 * (1 - progress) + ")";
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.ellipse(x, y, r * (1 + progress * 5), r * (0.45 + progress * 2.15), 0, 0, Math.PI * 2);
         ctx.stroke();
       }
-      polygon(amber[1], x - r, high, x, high + r * 0.5, x, high + r * 1.55, x - r, high + r);
-      polygon(amber[2], x, high + r * 0.5, x + r, high, x + r, high + r, x, high + r * 1.55);
-      polygon(amber[0], x - r, high, x, high - r * 0.5, x + r, high, x, high + r * 0.5);
+      polygon(tone[1], x - r, high, x, high + r * 0.5, x, high + r * 1.55, x - r, high + r);
+      polygon(tone[2], x, high + r * 0.5, x + r, high, x + r, high + r, x, high + r * 1.55);
+      polygon(tone[0], x - r, high, x, high - r * 0.5, x + r, high, x, high + r * 0.5);
       if (mark.label) {
         ctx.font = "bold 12px JetBrains, monospace";
         const len = ctx.measureText(mark.label).width + 18;
@@ -284,7 +286,7 @@ export function drawTerrain(
         ctx.fill();
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "#101e29";
+        ctx.fillStyle = "#2e0b15";
         ctx.fillText(mark.label, x, ty + 0.5);
       }
     }
