@@ -1,5 +1,18 @@
 import { answerFor, ask, latestSent, type Answer, type Health, type Query } from "./chat";
 import type { Result, Step } from "./data";
+import demoResults from "./demoResults.json";
+
+// Only the exact simulated lookups have bundled evidence. Never reuse a sample
+// for a real receipt, a custom question or a follow-up with extra constraints.
+export function offlineDemo(query: Query): Result | undefined {
+  const { task, mode, code, tx_hash, ...extra } = query;
+  if (mode !== "demo" || task !== "receipt" || Object.values(extra).some((v) => v !== undefined))
+    return;
+  return (demoResults as Result[]).find(
+    (result) =>
+      result.expected_message === (code ?? null) && result.requested_hash === (tx_hash ?? null),
+  );
+}
 
 export async function investigate(
   query: Query,
@@ -8,6 +21,10 @@ export async function investigate(
   onStep?: (step: Step) => void,
   chain?: number,
 ): Promise<Answer> {
+  signal.throwIfAborted();
+  const sample = offlineDemo(query);
+  if (sample) return answerFor(query, sample);
+
   const { task, reviewed, ...fields } = query;
   if (task === "health") return checkHealth(query, signal, onStep, chain);
   const discover = task === "discover";

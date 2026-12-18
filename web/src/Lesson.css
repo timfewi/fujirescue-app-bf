@@ -101,13 +101,6 @@
 .lesson .lesson-ok {
   color: var(--success);
 }
-.lesson .lesson-copy {
-  display: flex;
-  text-align: left;
-}
-.lesson .lesson-copy:hover {
-  color: var(--accent);
-}
 @media (max-width: 849px) {
   .lesson {
     grid-template-columns: 1fr;

@@ -45,7 +45,7 @@ Run `wrangler dev --local` for a local Worker preview. Keep local secrets out of
 
 Without both `XAI_API_KEY` and `JURY_SECRET` as Worker secrets, hosted Grok access stays off. Ordinary redeployments preserve existing secrets. Anyone with the private invite link can activate Grok. Share it directly with reviewers and keep it out of tickets, public submissions and version control.
 
-The invite is exchanged for a signed, secure, HTTP-only cookie valid for eight hours. The browser removes the link fragment before rendering. Select **Local** in the composer, then **grok-4.7** to opt in. The public page works without the link and uses local rules. Both chat and workshop diagnostics check the session on the server.
+The invite is exchanged for a signed, secure, HTTP-only cookie valid for eight hours. The browser removes the link fragment before rendering. The composer selects **grok-4.7** by default for authorized sessions unless the server configures another model. Choose **Local rules** to disable Grok until reload. The public page works without the link and uses local rules. Both chat and workshop diagnostics check the session on the server.
 
 To provision a new invite or revoke a shared link and its sessions, run the following from the repository root. This rotates the jury secret. It assumes the xAI secret is already provisioned with `wrangler secret put XAI_API_KEY`.
 

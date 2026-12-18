@@ -6,11 +6,11 @@
 
 **Product goal:** Take a beginner from “Where are my funds?” through a first MetaMask-approved transaction to deploying their own guestbook on Avalanche Fuji. If they get stuck, explain what happened with on-chain evidence before suggesting another action.
 
-Start a chat with **Check a transaction** to check an existing attempt or **Balances & transfers** to diagnose gas or transfer problems. **Guestbook entry** and **Create a guestbook** offer live Fuji lessons. Each send requires its own preview and a deliberate MetaMask approval.
+Start a chat with **Check a transaction** to check an existing attempt or **Balances & transfers** to diagnose gas or transfer problems. **Guestbook** and **Examples → Create a guestbook** offer live Fuji lessons. Each send requires its own preview and a deliberate MetaMask approval.
 
 For **Send tokens** and **Interact with a contract**, see the [chat command examples](../wallet-actions.md). These editors use your explicit inputs, independently of the guided guestbook deployment.
 
-You can also leave **All topics** on and ask a question. Try “Check my balance” and reply with a public wallet address, or “My first transaction” to review a suggested tutorial. The assistant works locally without an API key. [Opting in to Grok](../../README.md#optional-grok-integration) enables model routing with a maximum of three tool calls per question. A model outage falls back to local rules. Neither mode can sign for you.
+You can also leave **All topics** on and ask a question. Try “Check my balance” and reply with a public wallet address, or “My first transaction” to review a suggested tutorial. The assistant works locally without an API key. [Grok access](../../README.md#optional-grok-integration) enables model routing with a maximum of three tool calls per question. A model outage falls back to local rules. Neither mode can sign for you.
 
 ## Quick Lab walkthrough
 
@@ -53,7 +53,7 @@ Report “zero on this network at this block” separately from “couldn't chec
 
 ## Publish one public guestbook entry
 
-Choose **Guestbook entry → How to post a message → Show posting steps**. Only the browser builds the wallet request. Never share a seed phrase or private key.
+Choose **Guestbook → Post a message → Show posting steps**. Only the browser builds the wallet request. Never share a seed phrase or private key.
 
 1. **Prepare.** Use a separate test account on Fuji and get [test AVAX](https://build.avax.network/console/primary-network/faucet) for gas. If this is a previous attempt, resolve it first. Start a new entry only on explicit request.
 2. **Check your destination.** Choose **Check workshop guestbook**. If it is unavailable or misconfigured, ask the facilitator to check the [pinned build](../guestbook.md). Choose **Write a public message** and reply with 1–280 UTF-8 bytes, such as `WIEN-17`. It will be stored permanently on Fuji.
@@ -65,7 +65,7 @@ Choose **Guestbook entry → How to post a message → Show posting steps**. Onl
 
 ## First contract tutorial
 
-1. Choose **Create a guestbook → How to create a guestbook → Show setup steps**. Use **Already created one?** for an existing deployment. Otherwise connect a dedicated Fuji account and review the [source, compiler and hashes](../guestbook.md).
+1. Choose **Examples → Create a guestbook → Show setup steps**. Use **Already created one?** for an existing deployment. Otherwise connect a dedicated Fuji account and review the [source, compiler and hashes](../guestbook.md).
 2. Choose **Preview setup fee**. Creation uses the pinned bytecode, zero value and no recipient. Compare the deployer and fee. You can cancel here or reject in MetaMask.
 3. For an intended deployment, choose **Review in MetaMask**. After manual approval, save the hash and choose **Check status**. The Lab checks the actual creation transaction, receipt, `contractAddress`, runtime and `total()`.
 4. Copy the verified address and open it in the explorer via the receipt. **Write a message here** uses this deployment with the same account. Posting needs its own simulation and confirmation.

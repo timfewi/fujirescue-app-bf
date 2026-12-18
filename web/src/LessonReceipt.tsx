@@ -1,30 +1,11 @@
+import { CopyButton, CopyValue } from "./CopyValue";
 import { useEffect, useEffectEvent, useLayoutEffect, useState } from "react";
-import { ArrowRight, Check, Copy, ExternalLink } from "lucide-react";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import { monitor } from "./monitor";
 import type { Deployment } from "./contracts";
 import { checkAttempt, type Attempt, type Check as Verification } from "./walletReview";
 
 export type Rescue = (hash: string, guestbook: string, signer: string, message: string) => void;
-
-function CopyValue({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <button
-      className="lesson-copy"
-      title="Copy"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(value);
-          setCopied(true);
-        } catch {
-          window.prompt("Copy value", value);
-        }
-      }}
-    >
-      <code>{value}</code> {copied ? <Check size={16} /> : <Copy size={16} />}
-    </button>
-  );
-}
 
 function Proof({ message }: { message: string }) {
   const [answer, setAnswer] = useState<string>();
@@ -32,9 +13,9 @@ function Proof({ message }: { message: string }) {
   return (
     <>
       <h3>Message recorded in the guestbook</h3>
-      <code>
+      <CopyValue value={message} label="message">
         <bdi>{JSON.stringify(message)}</bdi>
-      </code>
+      </CopyValue>
       <p>Both sample transactions succeeded. Which message matches your entry?</p>
       <div>
         {[other, message].map((choice) => (
@@ -60,7 +41,10 @@ export type RequestInput = (
   initial?: string,
 ) => void;
 
-export type ProgressHandler = (attempt: Attempt, state: Verification["state"] | "submitted") => void;
+export type ProgressHandler = (
+  attempt: Attempt,
+  state: Verification["state"] | "submitted",
+) => void;
 
 type ReceiptProps = {
   auto: boolean;
@@ -114,10 +98,13 @@ export function LessonReceipt({
     const record: Attempt = attempt ? { ...attempt, hash } : { kind: "deploy", sender, hash };
     const controller = new AbortController();
     const { signal } = controller;
-    void monitor(signal, (s) => checkAttempt(record, s), (result) => report(record, result))
-      .finally(() => {
-        if (!signal.aborted) setBusy(false);
-      });
+    void monitor(
+      signal,
+      (s) => checkAttempt(record, s),
+      (result) => report(record, result),
+    ).finally(() => {
+      if (!signal.aborted) setBusy(false);
+    });
     return () => controller.abort();
   }, [busy, valid, prompting, attempt, hash, sender]);
 
@@ -125,30 +112,31 @@ export function LessonReceipt({
     <>
       <section>
         <h3>
-          {prompting
-            ? "Check MetaMask"
-            : attempt
-              ? "4 · Check the result"
-              : "Find your guestbook"}
+          {prompting ? "Check MetaMask" : attempt ? "4 · Check the result" : "Find your guestbook"}
         </h3>
         {attempt ? (
           <dl>
             <dt>Sender</dt>
-            <dd>{attempt.sender}</dd>
+            <dd>
+              <CopyValue value={attempt.sender} />
+            </dd>
             {attempt.kind === "sign" && (
               <>
                 <dt>Guestbook</dt>
-                <dd>{attempt.guestbook}</dd>
+                <dd>
+                  <CopyValue value={attempt.guestbook} />
+                </dd>
                 <dt>Expected text</dt>
                 <dd>
-                  <bdi>{JSON.stringify(attempt.message)}</bdi>
+                  <bdi>{JSON.stringify(attempt.message)}</bdi>{" "}
+                  <CopyButton value={attempt.message} label="message" />
                 </dd>
               </>
             )}
           </dl>
         ) : (
           <>
-            {sender && <code>{sender}</code>}
+            {sender && <CopyValue value={sender} />}
             <button
               className="outline"
               disabled={busy}
@@ -165,7 +153,7 @@ export function LessonReceipt({
         )}
         {account && sender && sender.toLowerCase() !== account.toLowerCase() && (
           <p>
-            Connected account (unused) <code>{account}</code>
+            Connected account (unused) <CopyValue value={account} />
           </p>
         )}
         {prompting ? (
@@ -180,7 +168,9 @@ export function LessonReceipt({
           </>
         ) : (
           <>
-            {attempt && <p>Submission uncertain. Copy the transaction ID from MetaMask activity.</p>}
+            {attempt && (
+              <p>Submission uncertain. Copy the transaction ID from MetaMask activity.</p>
+            )}
             {hash && <CopyValue value={hash} />}
             <button
               className="outline"

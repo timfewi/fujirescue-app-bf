@@ -38,7 +38,7 @@ Choose **Examples → Real Fuji receipt** to inspect a public Fuji transaction. 
 For your own lookup, start a new chat. Live checks run by default.
 
 - **With a transaction link**, type `Check my guestbook entry` followed by the explorer URL or public hash. Choose **Verify guestbook entry** after confirmation if the server has no guestbook configured. Reply with the exact message and public guestbook address when asked.
-- **With only the message**, choose **Find my guestbook entry** under **Check a transaction** or **Guestbook entry**. Send the exact text. If asked, paste the guestbook address. A public sender address can narrow the results. Connecting MetaMask is optional.
+- **With only the message**, choose **Find an entry** under **Check a transaction** or **Guestbook**. Send the exact text. If asked, paste the guestbook address. A public sender address can narrow the results. Connecting MetaMask is optional.
 
 If the search finds no recent match, try the hash from your wallet activity. A hash lookup can check transactions older than the 2,000-block search window.
 
@@ -50,4 +50,4 @@ If the search finds no recent match, try the hash from your wallet activity. A h
 2. Choose **Examples → Wrong message**. The Lab checks a different simulated hash against the same expected text.
 3. Choose **View report**. Execution succeeded at the same guestbook, but block 7,840 recorded `Hello Vienna`. That receipt cannot prove `ALP-42`.
 
-For live checks, enter the expected message from your task, independently of the receipt. Whitespace matters. For text that looks like a hash or contains line breaks, choose **Find my guestbook entry**. Use Shift + Enter for a new line. Use the original hash for pending or unresolved submissions. Never submit another transaction just to find a receipt.
+For live checks, enter the expected message from your task, independently of the receipt. Whitespace matters. For text that looks like a hash or contains line breaks, choose **Find an entry**. Use Shift + Enter for a new line. Use the original hash for pending or unresolved submissions. Never submit another transaction just to find a receipt.

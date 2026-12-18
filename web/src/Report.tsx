@@ -1,41 +1,15 @@
-import { useState } from "react";
-import {
-  ArrowUpRight,
-  Blocks,
-  Check,
-  CircleAlert,
-  CircleCheck,
-  Copy,
-  Hash,
-  ReceiptText,
-} from "lucide-react";
+import { CopyButton, CopyValue } from "./CopyValue";
+import { ArrowUpRight, Blocks, CircleAlert, CircleCheck, Hash, ReceiptText } from "lucide-react";
 import { messages, tips, type Result } from "./data";
 import { Investigation } from "./Investigation";
 
-function CopyValue({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      window.prompt("Copy value", value);
-    }
-  }
+function CompactValue({ value }: { value: string }) {
   return (
-    <button
-      type="button"
-      className="copy"
-      onClick={copy}
-      title={value}
-      aria-label={copied ? "Copied" : "Copy" + " " + value}
-    >
+    <CopyButton value={value} className="copy">
       <span>
         {value.slice(0, 9)}…{value.slice(-7)}
       </span>
-      {copied ? <Check size={14} /> : <Copy size={14} />}
-    </button>
+    </CopyButton>
   );
 }
 
@@ -55,15 +29,24 @@ export function Report({ result, demo, inspect }: Props) {
   const [title, body] = messages()[result?.state || ""] || ["", ""];
   return (
     <section className="report">
-      <span className={"origin " + (demo ? "sim" : "")}>{demo ? "Demo · Sample data" : "Live · Fuji test network"}</span>
+      <span className={"origin " + (demo ? "sim" : "")}>
+        {demo ? "Demo · Sample data" : "Live · Fuji test network"}
+      </span>
       {result && (
         <div className="outcome">
-          {result.extracted && <p className="prior">Detected message · {result.extracted}</p>}
+          {result.extracted && (
+            <p className="prior">
+              Detected message · {result.extracted}{" "}
+              <CopyButton value={result.extracted} label="detected message" />
+            </p>
+          )}
           {result.original_state && (
             <p className="prior">
               Original transaction ID · {messages()[result.original_state]?.[0]}.{" "}
               {result.original_receipt?.message && (
-                <code>{JSON.stringify(result.original_receipt.message)}</code>
+                <CopyValue value={result.original_receipt.message} label="original message">
+                  {JSON.stringify(result.original_receipt.message)}
+                </CopyValue>
               )}{" "}
               Separate message lookup below.
             </p>
@@ -85,32 +68,41 @@ export function Report({ result, demo, inspect }: Props) {
             {result.requested_hash && !result.original_state && !receipt && (
               <>
                 <dt>Transaction ID</dt>
-                <dd>{result.requested_hash}</dd>
+                <dd>
+                  <CopyValue value={result.requested_hash} />
+                </dd>
               </>
             )}
             {result.original_state && result.requested_hash && (
               <>
                 <dt>Original transaction ID</dt>
-                <dd>{result.requested_hash}</dd>
+                <dd>
+                  <CopyValue value={result.requested_hash} />
+                </dd>
               </>
             )}
             {result.expected_contract && (
               <>
                 <dt>Expected guestbook</dt>
-                <dd>{result.expected_contract}</dd>
+                <dd>
+                  <CopyValue value={result.expected_contract} />
+                </dd>
               </>
             )}
             {result.expected_signer && (
               <>
                 <dt>Expected sender</dt>
-                <dd>{result.expected_signer}</dd>
+                <dd>
+                  <CopyValue value={result.expected_signer} />
+                </dd>
               </>
             )}
             {result.expected_message && (
               <>
                 <dt>Expected message</dt>
                 <dd>
-                  <bdi>{JSON.stringify(result.expected_message)}</bdi>
+                  <bdi>{JSON.stringify(result.expected_message)}</bdi>{" "}
+                  <CopyButton value={result.expected_message} label="message" />
                 </dd>
               </>
             )}
@@ -118,7 +110,8 @@ export function Report({ result, demo, inspect }: Props) {
               <>
                 <dt>Recorded message</dt>
                 <dd>
-                  <bdi>{JSON.stringify(receipt.message)}</bdi>
+                  <bdi>{JSON.stringify(receipt.message)}</bdi>{" "}
+                  <CopyButton value={receipt.message} label="message" />
                 </dd>
               </>
             )}
@@ -134,10 +127,13 @@ export function Report({ result, demo, inspect }: Props) {
             </div>
           )}
           {result.candidates.map((tx) => (
-            <button className="candidate" key={tx} onClick={() => inspect(tx)}>
-              <Hash size={14} />
-              {tx.slice(0, 14)}…{tx.slice(-10)} <ArrowUpRight size={16} />
-            </button>
+            <div className="flex items-center mt-3" key={tx}>
+              <button className="candidate" onClick={() => inspect(tx)}>
+                <Hash size={14} />
+                {tx.slice(0, 14)}…{tx.slice(-10)} <ArrowUpRight size={16} />
+              </button>
+              <CopyButton value={tx} />
+            </div>
           ))}
           {receipt && (
             <div className="evidence">
@@ -149,7 +145,7 @@ export function Report({ result, demo, inspect }: Props) {
                 <div>
                   <dt>ID (hash)</dt>
                   <dd>
-                    <CopyValue value={receipt.tx_hash} />
+                    <CompactValue value={receipt.tx_hash} />
                   </dd>
                 </div>
                 <div>
@@ -163,13 +159,13 @@ export function Report({ result, demo, inspect }: Props) {
                 <div>
                   <dt>From</dt>
                   <dd>
-                    <CopyValue value={receipt.sender} />
+                    <CompactValue value={receipt.sender} />
                   </dd>
                 </div>
                 <div>
                   <dt>To</dt>
                   <dd>
-                    {receipt.target ? <CopyValue value={receipt.target} /> : "Contract creation"}
+                    {receipt.target ? <CompactValue value={receipt.target} /> : "Contract creation"}
                   </dd>
                 </div>
               </dl>

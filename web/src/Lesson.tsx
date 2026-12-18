@@ -1,3 +1,4 @@
+import { CopyButton, CopyValue } from "./CopyValue";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ExternalLink, Wallet } from "lucide-react";
 import {
@@ -9,7 +10,12 @@ import {
   type Readiness,
 } from "./contracts";
 import type { WalletState } from "./MetaMask";
-import { LessonReceipt, type Rescue, type RequestInput, type ProgressHandler } from "./LessonReceipt";
+import {
+  LessonReceipt,
+  type Rescue,
+  type RequestInput,
+  type ProgressHandler,
+} from "./LessonReceipt";
 import { fujiId } from "./wallet";
 import { approve, loadAttempt, saveAttempt, type Attempt, type Review } from "./walletReview";
 import "./Lesson.css";
@@ -31,10 +37,10 @@ function WalletStep({ wallet }: Pick<Props, "wallet">) {
     <section>
       <h3>1 · Connect a test account</h3>
       <p>
-        Choose a separate test account in MetaMask. Connecting shares its public address with
-        this page. You’ll decide whether to approve the transaction later.
+        Choose a separate test account in MetaMask. Connecting shares its public address with this
+        page. You’ll decide whether to approve the transaction later.
       </p>
-      {account && <code>{account}</code>}
+      {account && <CopyValue value={account} />}
       {pending ? (
         <p role="status">Check MetaMask…</p>
       ) : !account ? (
@@ -85,9 +91,13 @@ function Template() {
           <dt>Settings</dt>
           <dd>{JSON.stringify(artifact.settings)}</dd>
           <dt>Creation bytecode hash</dt>
-          <dd>{artifact.creationHash}</dd>
+          <dd>
+            <CopyValue value={artifact.creationHash} />
+          </dd>
           <dt>Runtime hash</dt>
-          <dd>{artifact.runtimeHash}</dd>
+          <dd>
+            <CopyValue value={artifact.runtimeHash} />
+          </dd>
         </dl>
       </details>
       <details>
@@ -95,6 +105,7 @@ function Template() {
         <a href={artifact.sourceUrl} target="_blank" rel="noreferrer">
           Team1 source <ExternalLink size={13} />
         </a>
+        <CopyButton value={artifact.source} label="contract source" />
         <pre tabIndex={0}>{artifact.source}</pre>
       </details>
     </>
@@ -234,7 +245,7 @@ function Composer({
                 <p className={target.status === "ready" ? "lesson-ok" : "lesson-warn"}>
                   {"hash" in target ? "Your guestbook" : "Workshop guestbook"} · {target.status}
                 </p>
-                <code>{target.address}</code>
+                {target.address && <CopyValue value={target.address} />}
                 {target.status !== "ready" && (
                   <>
                     <p>Ask your workshop host to check the guestbook before you post.</p>
@@ -246,7 +257,8 @@ function Composer({
                 )}
                 {wrongDeployer && "sender" in target && (
                   <p className="lesson-warn">
-                    Switch to the account that created this guestbook. <code>{target.sender}</code>
+                    Switch to the account that created this guestbook.{" "}
+                    <CopyValue value={target.sender} />
                   </p>
                 )}
                 {target.total != null && (
@@ -274,7 +286,8 @@ function Composer({
             </p>
             {message && (
               <p>
-                Public message · <bdi>{JSON.stringify(message)}</bdi> · {bytes}/280 bytes
+                Public message · <bdi>{JSON.stringify(message)}</bdi>{" "}
+                <CopyButton value={message} label="message" /> · {bytes}/280 bytes
               </p>
             )}
             <button
@@ -290,21 +303,24 @@ function Composer({
       <section>
         <h3>3 · Preview the fee</h3>
         <p>
-          A preview shares the details with the lab server and Fuji to estimate the fee. It
-          won’t publish anything or guarantee success. MetaMask shows the final fee.
+          A preview shares the details with the lab server and Fuji to estimate the fee. It won’t
+          publish anything or guarantee success. MetaMask shows the final fee.
         </p>
         {review ? (
           <>
             <dl>
               <dt>Your account</dt>
-              <dd>{review.preview.tx.from}</dd>
+              <dd>
+                <CopyValue value={review.preview.tx.from} />
+              </dd>
               {!deploy && (
                 <>
                   <dt>Guestbook</dt>
-                  <dd>{review.preview.tx.to}</dd>
+                  <dd>{review.preview.tx.to && <CopyValue value={review.preview.tx.to} />}</dd>
                   <dt>Public message · sign(string)</dt>
                   <dd>
-                    <bdi>{JSON.stringify(message)}</bdi>
+                    <bdi>{JSON.stringify(message)}</bdi>{" "}
+                    <CopyButton value={message} label="message" />
                   </dd>
                 </>
               )}
@@ -320,8 +336,9 @@ function Composer({
               <dd>{review.preview.balance} test AVAX</dd>
             </dl>
             <p>
-              Approving in MetaMask will {deploy ? "create this public guestbook" : "publish this message permanently"} on
-              Fuji if the transaction succeeds. Compare these details and cancel if anything differs.
+              Approving in MetaMask will{" "}
+              {deploy ? "create this public guestbook" : "publish this message permanently"} on Fuji
+              if the transaction succeeds. Compare these details and cancel if anything differs.
             </p>
             <p>This tab saves the public details and transaction ID for later checks.</p>
             <div>
@@ -356,8 +373,8 @@ function Composer({
         )}
         <h3>4 · Check the result</h3>
         <p>
-          Save the transaction ID (hash). After approval this lesson checks it automatically
-          while open. You can stop the checks at any time.
+          Save the transaction ID (hash). After approval this lesson checks it automatically while
+          open. You can stop the checks at any time.
         </p>
       </section>
     </>

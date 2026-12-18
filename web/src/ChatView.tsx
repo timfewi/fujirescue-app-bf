@@ -1,3 +1,4 @@
+import { MessageText } from "./CopyValue";
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   ArrowRight,
@@ -57,29 +58,29 @@ export const agents = {
     icon: Sparkles,
     title: "What would you like to do?",
     description: "Fuji is Avalanche’s practice network.",
-    prompt: "Ask a question or paste a transaction link…",
+    prompt: "Ask or paste a transaction ID…",
   },
   receipt: {
     name: "Check a transaction",
     icon: ReceiptText,
     title: "Did it go through?",
     description: "Look up a receipt to see if your transaction succeeded. No wallet needed.",
-    prompt: "Paste a transaction link, ID or public wallet address…",
+    prompt: "Paste a link, ID or address…",
   },
   funds: {
     name: "Balances & transfers",
     icon: Wallet,
     title: "Where are my test funds?",
     description: "Check a balance or trace a transfer. Connect MetaMask to send test tokens.",
-    prompt: "Paste a public wallet address or a transfer link…",
+    prompt: "Paste an address or transfer link…",
   },
   post: {
-    name: "Guestbook entry",
+    name: "Guestbook",
     icon: BookOpen,
-    title: "Leave a guestbook message",
+    title: "Write or find an entry",
     description:
-      "This is a public message board. Anyone can see your note and wallet address. Published entries can’t be edited or deleted.",
-    prompt: "Ask how to write or find a guestbook entry…",
+      "Post a permanent public message to an existing guestbook, or look up a past entry. To create your own guestbook, open Examples.",
+    prompt: "Ask about a guestbook entry…",
   },
   deploy: {
     name: "Create a guestbook",
@@ -87,13 +88,13 @@ export const agents = {
     title: "Create your own guestbook",
     description:
       "Set up a public message board that anyone can sign. You’ll need a MetaMask wallet and test AVAX to pay the network fee.",
-    prompt: "Ask how to create a guestbook…",
+    prompt: "Ask about guestbook setup…",
   },
 };
-const ids = Object.keys(agents) as Agent[];
+const ids = ["auto", "receipt", "funds", "post"] as const;
 const groups = [
   ["Look up", ["receipt", "funds"]],
-  ["Public guestbook", ["post", "deploy"]],
+  ["Write & find", ["post"]],
 ] as const;
 
 export type Turn = { message: string; answer: Answer; submission?: Submission };
@@ -201,7 +202,7 @@ export function Sidebar({
 }
 
 const receipt = ["Check a transaction", ReceiptText, ask({ task: "receipt" }, "lookup")] as const;
-const entry = ["Find my guestbook entry", BookOpen, ask({ task: "receipt" }, "code")] as const;
+const entry = ["Find an entry", BookOpen, ask({ task: "receipt" }, "code")] as const;
 const balance = ["Check my balance", Wallet, ask({ task: "funds" }, "address")] as const;
 const healthCheck = [
   "Wallet health check",
@@ -241,7 +242,7 @@ const interact = [
   }),
 ] as const;
 const guestbook = ["What’s a guestbook?", BookOpen, explain("guestbook")] as const;
-const write = ["How to post a message", PenLine, { task: "post" }] as const;
+const write = ["Post a message", PenLine, { task: "post" }] as const;
 const create = ["How to create a guestbook", Blocks, { task: "deploy" }] as const;
 const basics = ["Crypto basics", BookOpen, { task: "auto", question: "Crypto basics" }] as const;
 const guideQuestions = {
@@ -267,10 +268,34 @@ const starters: Record<Agent, Suggestion[]> = {
   deploy: [create, guestbook],
 };
 
+const shortLabels: Record<string, string> = {
+  "Check a transaction": "Transaction",
+  "Check my balance": "Balance",
+  "Send AVAX or tokens": "Send tokens",
+  "Swap or stake AVAX": "Swap or stake",
+  "Interact with a contract": "Contract",
+  "Try a demo without a wallet": "Try a demo",
+};
+
+function TaskLabel({ label }: { label: string }) {
+  const short = shortLabels[label];
+  return short ? (
+    <>
+      <span className="task-full">{label}</span>
+      <span className="task-short">{short}</span>
+    </>
+  ) : (
+    label
+  );
+}
+
 function SendButton({ send }: { send: Send }) {
   return (
-    <button onClick={() => send("Send AVAX or tokens", startTransfer())}>
-      <ArrowUpRight size={16} /> Send AVAX or tokens
+    <button
+      aria-label="Send AVAX or tokens"
+      onClick={() => send("Send AVAX or tokens", startTransfer())}
+    >
+      <ArrowUpRight size={16} /> <TaskLabel label="Send AVAX or tokens" />
     </button>
   );
 }
@@ -278,9 +303,9 @@ function SendButton({ send }: { send: Send }) {
 function SuggestionButton({ item, send }: { item: Suggestion; send: Send }) {
   const [label, Icon, request] = item;
   return (
-    <button onClick={() => send(label, request)}>
+    <button aria-label={label} onClick={() => send(label, request)}>
       <Icon size={16} />
-      {label}
+      <TaskLabel label={label} />
     </button>
   );
 }
@@ -301,7 +326,7 @@ export function Starters({
   const simple = welcome && agent === "auto";
   const items = simple ? [receipt, balance, sendTokens, defi, interact] : starters[agent];
   return (
-    <div className="chips starters">
+    <div className={simple ? "chips starters task-grid" : "chips starters"}>
       {items.map((item) =>
         item === sendTokens && (agent === "funds" || (simple && connected)) ? (
           <SendButton key={item[0]} send={send} />
@@ -309,10 +334,14 @@ export function Starters({
           <SuggestionButton key={item[0]} item={item} send={send} />
         ),
       )}
-      {demo && !(simple && connected) && (
-        <button onClick={demo}>
+      {demo && (
+        <button
+          className="demo-starter"
+          aria-label={simple ? "Try a demo without a wallet" : "Try a demo"}
+          onClick={demo}
+        >
           <CirclePlay size={16} />
-          {simple ? "Try a demo without a wallet" : "Try a demo"}
+          {simple ? <TaskLabel label="Try a demo without a wallet" /> : "Try a demo"}
         </button>
       )}
     </div>
@@ -393,10 +422,10 @@ export function Composer({
     setRefining(true);
     setNotice("");
     try {
-      const revised = await refinePrompt(draft, agent, grok, controller.signal);
+      const revised = await refinePrompt(draft, grok, controller.signal);
       if (controller.signal.aborted) return;
       if (revised === draft || revised.length > 400) {
-        setNotice("No improvement available within the 400-character limit.");
+        setNotice("No wording changes suggested.");
         return;
       }
       setUndo({ original: draft, revised });
@@ -611,7 +640,11 @@ export function Reply({
           {result?.agent === "fallback" && <small>Grok unavailable · Local check</small>}
           {result?.agent === "grok" && <small>Grok</small>}
         </h3>
-        {text && <p>{text}</p>}
+        {text && (
+          <p>
+            <MessageText text={text} />
+          </p>
+        )}
         {children}
         {needsGuestbook && (
           <p className="hint">
@@ -920,11 +953,14 @@ export function Pending({ message, steps }: { message: string; steps: Step[] }) 
   );
 }
 
-export function Safety() {
+export function Safety({ grok }: { grok: boolean }) {
   return (
     <footer>
       <ShieldCheck size={15} />
-      Keep passwords, private keys and recovery words out of chat.
+      <span>
+        {grok && "Grok may process prompts and workshop counts. Charges may apply. "}
+        Keep passwords, private keys and recovery words out of chat.
+      </span>
     </footer>
   );
 }

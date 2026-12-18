@@ -1,4 +1,5 @@
 .wallet-action {
+  grid-template-columns: minmax(0, 1fr);
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 16px;

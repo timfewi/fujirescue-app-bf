@@ -1,3 +1,4 @@
+import { MessageText } from "./CopyValue";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight, Moon, PanelLeft, Plus, Sun, Users, X } from "lucide-react";
 import {
@@ -33,6 +34,7 @@ import { Workshop } from "./Workshop";
 import { investigate } from "./investigationClient";
 import { monitor } from "./monitor";
 import { Report } from "./Report";
+import { Guide } from "./Guide";
 import { WelcomeBlocks } from "./Visual";
 import { Replay } from "./Replay";
 import { fujiId } from "./wallet";
@@ -94,7 +96,8 @@ export function App() {
   const [config, setConfig] = useState<Config>();
   const [tokens, setTokens] = useState<Asset[]>([]);
   const transfer = useTransfer();
-  const [grok, setGrok] = useState(false);
+  const [useLocal, setUseLocal] = useState(false);
+  const grok = !!config?.grok && !useLocal;
   const [threads, setThreads] = useState<Thread[]>([]);
   const [current, setCurrent] = useState(blank);
   const [draft, setDraft] = useState("");
@@ -456,26 +459,23 @@ export function App() {
           <WalletButton wallet={wallet} open={() => setPanel("wallet")} />
         </header>
         <div className={empty ? "chat welcome" : "chat"}>
-          {empty && (
-            <div className="introduction">
-              <WelcomeBlocks dark={dark} />
-              <h1>{agents[agent].title}</h1>
-              {agent === "auto" ? (
-                <ol className="quick-guide" aria-label="How to get started">
-                  <li>Choose a task</li>
-                  <li>Paste an address or ID</li>
-                  <li>Review the result</li>
-                </ol>
-              ) : (
+          {empty &&
+            (agent === "auto" ? (
+              <Guide dark={dark} title={agents.auto.title} demo={() => example()} />
+            ) : (
+              <div className="introduction">
+                <WelcomeBlocks dark={dark} />
+                <h1>{agents[agent].title}</h1>
                 <p>{agents[agent].description}</p>
-              )}
-            </div>
-          )}
+              </div>
+            ))}
           <div className="thread" ref={thread} hidden={empty}>
             <div className="column" role="log" aria-label="Conversation">
               {turns.map(({ message, answer, submission }, i) => (
                 <Fragment key={current.id + "-" + i}>
-                  <p className="user-message">{message}</p>
+                  <p className="user-message">
+                    <MessageText text={message} />
+                  </p>
                   <Reply
                     answer={answer}
                     guestbook={config?.guestbook}
@@ -606,7 +606,7 @@ export function App() {
               grok={grok}
               model={config?.model}
               grokAvailable={!!config?.grok}
-              selectModel={lessonInput ? undefined : setGrok}
+              selectModel={lessonInput ? undefined : (enabled) => setUseLocal(!enabled)}
               error={error}
               paste={async () => {
                 try {
@@ -629,7 +629,7 @@ export function App() {
             )}
           </div>
         </div>
-        <Safety />
+        <Safety grok={grok} />
       </main>
       <dialog
         ref={dialog}
@@ -687,6 +687,17 @@ export function App() {
               )}
               {panel === "examples" && (
                 <>
+                  <h3>Guestbook</h3>
+                  <p>
+                    Post an entry to add a public message to an existing guestbook. Create a
+                    guestbook to deploy a new contract that others can sign.
+                  </p>
+                  <button
+                    disabled={!!pending}
+                    onClick={() => void send("Create a guestbook", { task: "deploy" })}
+                  >
+                    <span>Create a guestbook</span> <small>Setup guide</small>
+                  </button>
                   <h3>Swap or stake AVAX</h3>
                   <p>
                     Pick an example to try in chat. You can change the amount and see sample results
@@ -713,7 +724,7 @@ export function App() {
                   </p>
                   {[1, 2, 3, 4, 5, 6, 0].map((index) => (
                     <button key={index} disabled={!!pending} onClick={() => example(index)}>
-                      {examples()[index][0]}
+                      {index === 1 ? "Find a guestbook entry" : examples()[index][0]}
                       <small>{index ? "Demo" : "Live"}</small>
                     </button>
                   ))}
@@ -728,7 +739,10 @@ export function App() {
                     message without connecting a wallet.
                   </p>
                   <h3>What’s a guestbook?</h3>
-                  <p>{basics.guestbook}</p>
+                  <p>
+                    {basics.guestbook} Choose Guestbook to write or find a message. To set up your
+                    own public board, open Examples and choose Create a guestbook.
+                  </p>
                   <h3>Do I need a wallet?</h3>
                   <p>
                     {basics.wallet} {basics.fee}
@@ -762,7 +776,7 @@ export function App() {
                       <button
                         className="outline"
                         aria-pressed={grok}
-                        onClick={() => setGrok(!grok)}
+                        onClick={() => setUseLocal(grok)}
                       >
                         {grok ? "Turn off Grok" : "Use Grok this session"} · {config.model}
                       </button>

@@ -1,0 +1,744 @@
+[
+  {
+    "guidance": null,
+    "intent": null,
+    "funds": null,
+    "state": "verified",
+    "receipt": {
+      "tx_hash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+      "block": 7864,
+      "sender": "0x1212121212121212121212121212121212121212",
+      "target": "0xabababababababababababababababababababab",
+      "timestamp": 1797563464,
+      "success": true,
+      "signed": true,
+      "message": "ALP-42"
+    },
+    "scan": {
+      "first": 6001,
+      "last": 8000,
+      "completed": 1,
+      "total": 1,
+      "matches": 1
+    },
+    "path": {
+      "ranges": [
+        [
+          6001,
+          6100
+        ],
+        [
+          6101,
+          6200
+        ],
+        [
+          6201,
+          6300
+        ],
+        [
+          6301,
+          6400
+        ],
+        [
+          6401,
+          6500
+        ],
+        [
+          6501,
+          6600
+        ],
+        [
+          6601,
+          6700
+        ],
+        [
+          6701,
+          6800
+        ],
+        [
+          6801,
+          6900
+        ],
+        [
+          6901,
+          7000
+        ],
+        [
+          7001,
+          7100
+        ],
+        [
+          7101,
+          7200
+        ],
+        [
+          7201,
+          7300
+        ],
+        [
+          7301,
+          7400
+        ],
+        [
+          7401,
+          7500
+        ],
+        [
+          7501,
+          7600
+        ],
+        [
+          7601,
+          7700
+        ],
+        [
+          7701,
+          7800
+        ],
+        [
+          7801,
+          7900
+        ],
+        [
+          7901,
+          8000
+        ]
+      ],
+      "probes": [
+        {
+          "target": 1797563464,
+          "pivot": 9,
+          "left": 10,
+          "right": 19,
+          "timestamp": 1797562600
+        },
+        {
+          "target": 1797563464,
+          "pivot": 14,
+          "left": 15,
+          "right": 19,
+          "timestamp": 1797563100
+        },
+        {
+          "target": 1797563464,
+          "pivot": 17,
+          "left": 18,
+          "right": 19,
+          "timestamp": 1797563400
+        },
+        {
+          "target": 1797563464,
+          "pivot": 18,
+          "left": 18,
+          "right": 18,
+          "timestamp": 1797563500
+        }
+      ],
+      "selected": [
+        18
+      ],
+      "read": [
+        18
+      ],
+      "blocks": [
+        7864
+      ],
+      "gap": null
+    },
+    "candidates": [],
+    "trace": [
+      {
+        "action": "find_entry",
+        "status": "info",
+        "detail": ""
+      },
+      {
+        "action": "network",
+        "status": "ok",
+        "detail": "43113"
+      },
+      {
+        "action": "guestbook",
+        "status": "ok",
+        "detail": "4"
+      },
+      {
+        "action": "matches",
+        "status": "ok",
+        "detail": "1"
+      },
+      {
+        "action": "windows",
+        "status": "ok",
+        "detail": "1/1"
+      },
+      {
+        "action": "receipt",
+        "status": "ok",
+        "detail": "7864"
+      },
+      {
+        "action": "contract",
+        "status": "ok",
+        "detail": ""
+      },
+      {
+        "action": "event",
+        "status": "ok",
+        "detail": ""
+      }
+    ],
+    "agent": "local",
+    "next_step": "save_proof",
+    "retry_after": null,
+    "original_state": null,
+    "original_receipt": null,
+    "extracted": null,
+    "expected_message": "ALP-42",
+    "expected_contract": "0xabababababababababababababababababababab",
+    "expected_signer": null,
+    "requested_hash": null
+  },
+  {
+    "guidance": null,
+    "intent": null,
+    "funds": null,
+    "state": "wrong_contract",
+    "receipt": {
+      "tx_hash": "0x2222222222222222222222222222222222222222222222222222222222222222",
+      "block": 7975,
+      "sender": "0x1212121212121212121212121212121212121212",
+      "target": "0xcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "timestamp": 1797563575,
+      "success": true,
+      "signed": false,
+      "message": null
+    },
+    "scan": null,
+    "path": null,
+    "candidates": [],
+    "trace": [
+      {
+        "action": "inspect_receipt",
+        "status": "info",
+        "detail": ""
+      },
+      {
+        "action": "network",
+        "status": "ok",
+        "detail": "43113"
+      },
+      {
+        "action": "receipt",
+        "status": "ok",
+        "detail": "7975"
+      },
+      {
+        "action": "contract",
+        "status": "warning",
+        "detail": ""
+      }
+    ],
+    "agent": "local",
+    "next_step": "check_workshop",
+    "retry_after": null,
+    "original_state": null,
+    "original_receipt": null,
+    "extracted": null,
+    "expected_message": null,
+    "expected_contract": "0xabababababababababababababababababababab",
+    "expected_signer": null,
+    "requested_hash": "0x2222222222222222222222222222222222222222222222222222222222222222"
+  },
+  {
+    "guidance": null,
+    "intent": null,
+    "funds": null,
+    "state": "ambiguous",
+    "receipt": null,
+    "scan": {
+      "first": 6001,
+      "last": 8000,
+      "completed": 2,
+      "total": 2,
+      "matches": 2
+    },
+    "path": {
+      "ranges": [
+        [
+          6001,
+          6100
+        ],
+        [
+          6101,
+          6200
+        ],
+        [
+          6201,
+          6300
+        ],
+        [
+          6301,
+          6400
+        ],
+        [
+          6401,
+          6500
+        ],
+        [
+          6501,
+          6600
+        ],
+        [
+          6601,
+          6700
+        ],
+        [
+          6701,
+          6800
+        ],
+        [
+          6801,
+          6900
+        ],
+        [
+          6901,
+          7000
+        ],
+        [
+          7001,
+          7100
+        ],
+        [
+          7101,
+          7200
+        ],
+        [
+          7201,
+          7300
+        ],
+        [
+          7301,
+          7400
+        ],
+        [
+          7401,
+          7500
+        ],
+        [
+          7501,
+          7600
+        ],
+        [
+          7601,
+          7700
+        ],
+        [
+          7701,
+          7800
+        ],
+        [
+          7801,
+          7900
+        ],
+        [
+          7901,
+          8000
+        ]
+      ],
+      "probes": [
+        {
+          "target": 1797563580,
+          "pivot": 9,
+          "left": 10,
+          "right": 19,
+          "timestamp": 1797562600
+        },
+        {
+          "target": 1797563580,
+          "pivot": 14,
+          "left": 15,
+          "right": 19,
+          "timestamp": 1797563100
+        },
+        {
+          "target": 1797563580,
+          "pivot": 17,
+          "left": 18,
+          "right": 19,
+          "timestamp": 1797563400
+        },
+        {
+          "target": 1797563580,
+          "pivot": 18,
+          "left": 19,
+          "right": 19,
+          "timestamp": 1797563500
+        },
+        {
+          "target": 1797562779,
+          "pivot": 9,
+          "left": 10,
+          "right": 19,
+          "timestamp": 1797562600
+        },
+        {
+          "target": 1797562779,
+          "pivot": 14,
+          "left": 10,
+          "right": 14,
+          "timestamp": 1797563100
+        },
+        {
+          "target": 1797562779,
+          "pivot": 12,
+          "left": 10,
+          "right": 12,
+          "timestamp": 1797562900
+        },
+        {
+          "target": 1797562779,
+          "pivot": 11,
+          "left": 10,
+          "right": 11,
+          "timestamp": 1797562800
+        },
+        {
+          "target": 1797562779,
+          "pivot": 10,
+          "left": 11,
+          "right": 11,
+          "timestamp": 1797562700
+        }
+      ],
+      "selected": [
+        11,
+        19
+      ],
+      "read": [
+        19,
+        11
+      ],
+      "blocks": [
+        7980,
+        7179
+      ],
+      "gap": null
+    },
+    "candidates": [
+      "0x3333333333333333333333333333333333333333333333333333333333333333",
+      "0x4444444444444444444444444444444444444444444444444444444444444444"
+    ],
+    "trace": [
+      {
+        "action": "find_entry",
+        "status": "info",
+        "detail": ""
+      },
+      {
+        "action": "network",
+        "status": "ok",
+        "detail": "43113"
+      },
+      {
+        "action": "guestbook",
+        "status": "ok",
+        "detail": "4"
+      },
+      {
+        "action": "matches",
+        "status": "info",
+        "detail": "2"
+      },
+      {
+        "action": "windows",
+        "status": "ok",
+        "detail": "2/2"
+      }
+    ],
+    "agent": "local",
+    "next_step": "narrow_search",
+    "retry_after": null,
+    "original_state": null,
+    "original_receipt": null,
+    "extracted": null,
+    "expected_message": "ECHO-09",
+    "expected_contract": "0xabababababababababababababababababababab",
+    "expected_signer": null,
+    "requested_hash": null
+  },
+  {
+    "guidance": null,
+    "intent": null,
+    "funds": null,
+    "state": "partial",
+    "receipt": null,
+    "scan": {
+      "first": 6001,
+      "last": 8000,
+      "completed": 0,
+      "total": 1,
+      "matches": 0
+    },
+    "path": {
+      "ranges": [
+        [
+          6001,
+          6100
+        ],
+        [
+          6101,
+          6200
+        ],
+        [
+          6201,
+          6300
+        ],
+        [
+          6301,
+          6400
+        ],
+        [
+          6401,
+          6500
+        ],
+        [
+          6501,
+          6600
+        ],
+        [
+          6601,
+          6700
+        ],
+        [
+          6701,
+          6800
+        ],
+        [
+          6801,
+          6900
+        ],
+        [
+          6901,
+          7000
+        ],
+        [
+          7001,
+          7100
+        ],
+        [
+          7101,
+          7200
+        ],
+        [
+          7201,
+          7300
+        ],
+        [
+          7301,
+          7400
+        ],
+        [
+          7401,
+          7500
+        ],
+        [
+          7501,
+          7600
+        ],
+        [
+          7601,
+          7700
+        ],
+        [
+          7701,
+          7800
+        ],
+        [
+          7801,
+          7900
+        ],
+        [
+          7901,
+          8000
+        ]
+      ],
+      "probes": [
+        {
+          "target": 1797563490,
+          "pivot": 9,
+          "left": 10,
+          "right": 19,
+          "timestamp": 1797562600
+        },
+        {
+          "target": 1797563490,
+          "pivot": 14,
+          "left": 15,
+          "right": 19,
+          "timestamp": 1797563100
+        },
+        {
+          "target": 1797563490,
+          "pivot": 17,
+          "left": 18,
+          "right": 19,
+          "timestamp": 1797563400
+        },
+        {
+          "target": 1797563490,
+          "pivot": 18,
+          "left": 18,
+          "right": 18,
+          "timestamp": 1797563500
+        }
+      ],
+      "selected": [
+        18
+      ],
+      "read": [],
+      "blocks": [],
+      "gap": 18
+    },
+    "candidates": [],
+    "trace": [
+      {
+        "action": "find_entry",
+        "status": "info",
+        "detail": ""
+      },
+      {
+        "action": "network",
+        "status": "ok",
+        "detail": "43113"
+      },
+      {
+        "action": "guestbook",
+        "status": "ok",
+        "detail": "5"
+      },
+      {
+        "action": "matches",
+        "status": "ok",
+        "detail": "1"
+      },
+      {
+        "action": "windows",
+        "status": "warning",
+        "detail": "0/1"
+      }
+    ],
+    "agent": "local",
+    "next_step": "try_again",
+    "retry_after": null,
+    "original_state": null,
+    "original_receipt": null,
+    "extracted": null,
+    "expected_message": "GAP-10",
+    "expected_contract": "0xabababababababababababababababababababab",
+    "expected_signer": null,
+    "requested_hash": null
+  },
+  {
+    "guidance": null,
+    "intent": null,
+    "funds": null,
+    "state": "wrong_code",
+    "receipt": {
+      "tx_hash": "0x6666666666666666666666666666666666666666666666666666666666666666",
+      "block": 7840,
+      "sender": "0x1212121212121212121212121212121212121212",
+      "target": "0xabababababababababababababababababababab",
+      "timestamp": 1797563440,
+      "success": true,
+      "signed": false,
+      "message": "Hello Vienna"
+    },
+    "scan": null,
+    "path": null,
+    "candidates": [],
+    "trace": [
+      {
+        "action": "inspect_receipt",
+        "status": "info",
+        "detail": ""
+      },
+      {
+        "action": "network",
+        "status": "ok",
+        "detail": "43113"
+      },
+      {
+        "action": "receipt",
+        "status": "ok",
+        "detail": "7840"
+      },
+      {
+        "action": "contract",
+        "status": "ok",
+        "detail": ""
+      },
+      {
+        "action": "event",
+        "status": "warning",
+        "detail": ""
+      }
+    ],
+    "agent": "local",
+    "next_step": "check_workshop",
+    "retry_after": null,
+    "original_state": null,
+    "original_receipt": null,
+    "extracted": null,
+    "expected_message": "ALP-42",
+    "expected_contract": "0xabababababababababababababababababababab",
+    "expected_signer": null,
+    "requested_hash": "0x6666666666666666666666666666666666666666666666666666666666666666"
+  },
+  {
+    "guidance": null,
+    "intent": null,
+    "funds": null,
+    "state": "reverted",
+    "receipt": {
+      "tx_hash": "0x5555555555555555555555555555555555555555555555555555555555555555",
+      "block": 7985,
+      "sender": "0x1212121212121212121212121212121212121212",
+      "target": "0xabababababababababababababababababababab",
+      "timestamp": 1797563585,
+      "success": false,
+      "signed": false,
+      "message": null
+    },
+    "scan": null,
+    "path": null,
+    "candidates": [],
+    "trace": [
+      {
+        "action": "inspect_receipt",
+        "status": "info",
+        "detail": ""
+      },
+      {
+        "action": "network",
+        "status": "ok",
+        "detail": "43113"
+      },
+      {
+        "action": "receipt",
+        "status": "error",
+        "detail": "7985"
+      }
+    ],
+    "agent": "local",
+    "next_step": "check_workshop",
+    "retry_after": null,
+    "original_state": null,
+    "original_receipt": null,
+    "extracted": null,
+    "expected_message": null,
+    "expected_contract": "0xabababababababababababababababababababab",
+    "expected_signer": null,
+    "requested_hash": "0x5555555555555555555555555555555555555555555555555555555555555555"
+  }
+]

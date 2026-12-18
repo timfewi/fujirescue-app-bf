@@ -1,3 +1,4 @@
+import { CopyButton, CopyValue } from "./CopyValue";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ExternalLink, LoaderCircle, Unplug, Wallet } from "lucide-react";
 import { compact } from "./playback";
@@ -56,9 +57,10 @@ export function useMetaMask() {
     account: snapshot.session?.account,
     chain: snapshot.session?.chain,
     isCurrent: (session: Session) => controller.current?.isCurrent(session) ?? false,
-    connect: () => controller.current?.connect().then((connected) => {
-      if (connected) remember(true);
-    }),
+    connect: () =>
+      controller.current?.connect().then((connected) => {
+        if (connected) remember(true);
+      }),
     switchNetwork: () => controller.current?.switchNetwork(),
     disconnect: () => {
       remember(false);
@@ -72,22 +74,25 @@ export type WalletState = ReturnType<typeof useMetaMask>;
 export function WalletButton({ wallet, open }: { wallet: WalletState; open: () => void }) {
   const { account, chain, pending } = wallet;
   return (
-    <button
-      className="wallet-button"
-      aria-haspopup="dialog"
-      aria-label={account ? `MetaMask account ${account}` : "Wallet options"}
-      onClick={open}
-    >
-      {pending ? <LoaderCircle className="animate-spin" size={17} /> : <Wallet size={17} />}
-      {account ? (
-        <>
-          <span className="mono">{compact(account)}</span>
-          <span className={chain === fujiId ? "live-dot" : "demo-dot"} />
-        </>
-      ) : (
-        <span>Wallet</span>
-      )}
-    </button>
+    <div className="wallet-controls">
+      <button
+        className="wallet-button"
+        aria-haspopup="dialog"
+        aria-label={account ? `MetaMask account ${account}` : "Wallet options"}
+        onClick={open}
+      >
+        {pending ? <LoaderCircle className="animate-spin" size={17} /> : <Wallet size={17} />}
+        {account ? (
+          <>
+            <span className="mono">{compact(account)}</span>
+            <span className={chain === fujiId ? "live-dot" : "demo-dot"} />
+          </>
+        ) : (
+          <span>Wallet</span>
+        )}
+      </button>
+      {account && <CopyButton value={account} label="wallet address" />}
+    </div>
   );
 }
 
@@ -114,7 +119,7 @@ export function WalletPanel({
               <span className={chain === fujiId ? "live-dot" : "demo-dot"} />
               {chain === fujiId ? "Avalanche Fuji" : "Other network"} · Chain {chain}
             </div>
-            <code>{account}</code>
+            <CopyValue value={account} label="wallet address" />
           </div>
           {chain !== fujiId && (
             <div>
@@ -137,8 +142,9 @@ export function WalletPanel({
       </p>
       {!account && (
         <p>
-          This browser remembers your choice and reconnects while MetaMask allows access. Choose Disconnect to stop. Connecting shares your public address only with this page.
-          You’ll review each transaction separately in MetaMask.
+          This browser remembers your choice and reconnects while MetaMask allows access. Choose
+          Disconnect to stop. Connecting shares your public address only with this page. You’ll
+          review each transaction separately in MetaMask.
         </p>
       )}
       {pending ? (

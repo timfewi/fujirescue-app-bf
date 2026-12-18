@@ -1,9 +1,17 @@
+import { CopyButton, CopyValue } from "./CopyValue";
 import { useEffect, useRef, useState } from "react";
 import { formatEther } from "viem";
-import { Check, Copy, Radio, Users } from "lucide-react";
+import { Radio, Users } from "lucide-react";
 import type { WalletState } from "./MetaMask";
 import { compact } from "./playback";
-import { issues, request, type Progress, type Room, type Row, type useWorkshop } from "./useWorkshop";
+import {
+  issues,
+  request,
+  type Progress,
+  type Room,
+  type Row,
+  type useWorkshop,
+} from "./useWorkshop";
 import "./Workshop.css";
 
 const labels = {
@@ -78,7 +86,6 @@ function Diagnosis({ rows, grok }: { rows: Progress[]; grok: boolean }) {
 function Board({ room, grok, leave }: { room: Room; grok: boolean; leave: () => void }) {
   const [rows, setRows] = useState<Row[]>();
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -113,23 +120,13 @@ function Board({ room, grok, leave }: { room: Room; grok: boolean; leave: () => 
     <>
       <div className="room-actions">
         <strong>Instructor dashboard</strong>
-        <button
-          className="outline"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(room.code);
-              setCopied(true);
-            } catch {
-              window.prompt("Copy join code", room.code);
-            }
-          }}
-        >
-          {copied ? <Check size={16} /> : <Copy size={16} />} Join code <code>{room.code}</code>
-        </button>
+        <CopyButton value={room.code} label="join code" className="outline">
+          Join code <code>{room.code}</code>
+        </CopyButton>
       </div>
       <p>
-        Share the code with people using this Lab server. Keep this tab open. Reloading loses instructor
-        access.
+        Share the code with people using this Lab server. Keep this tab open. Reloading loses
+        instructor access.
       </p>
       {error && <p role="alert">{error}</p>}
       {rows && (
@@ -234,12 +231,12 @@ export function Workshop({ workshop, wallet, grok }: Props) {
         <span data-state={progress.setup}>{labels[progress.setup]}</span>
       </div>
       <p>
-        Check Fuji, the shared guestbook and gas for a sample message. This sends your public address to
-        the Lab and Fuji. No signature needed.
+        Check Fuji, the shared guestbook and gas for a sample message. This sends your public
+        address to the Lab and Fuji. No signature needed.
       </p>
       {wallet.account && (
         <p>
-          Test account · <code>{compact(wallet.account)}</code>
+          Test account · <CopyValue value={wallet.account}>{compact(wallet.account)}</CopyValue>
         </p>
       )}
       {progress.setup === "wallet" ? (
@@ -260,12 +257,14 @@ export function Workshop({ workshop, wallet, grok }: Props) {
         </button>
       )}
       {wallet.notice && (
-        <p role="status">{wallet.notice === "missing" ? "MetaMask not detected." : wallet.notice}</p>
+        <p role="status">
+          {wallet.notice === "missing" ? "MetaMask not detected." : wallet.notice}
+        </p>
       )}
       {check?.setup === "ready" && check.fee && (
         <p>
-          Sample fee · {formatEther(BigInt(check.fee))} test AVAX at block {check.block}. Preview your
-          actual message separately.
+          Sample fee · {formatEther(BigInt(check.fee))} test AVAX at block {check.block}. Preview
+          your actual message separately.
         </p>
       )}
       {progress.setup === "gas" && (
@@ -284,8 +283,8 @@ export function Workshop({ workshop, wallet, grok }: Props) {
             Post · {labels[progress.post]} &nbsp; Deploy · {labels[progress.deploy]}
           </p>
           <p>
-            Sharing continues when this panel closes. Readiness refreshes every minute after you check
-            this account.
+            Sharing continues when this panel closes. Readiness refreshes every minute after you
+            check this account.
           </p>
           <button className="outline" onClick={leave}>
             Stop sharing
@@ -295,9 +294,9 @@ export function Workshop({ workshop, wallet, grok }: Props) {
         <>
           <h3>Join a workshop</h3>
           <p>
-            Share setup and lesson statuses until you leave or reload. A checked account refreshes every
-            minute. The instructor sees no addresses, hashes or messages and can ask Grok to prioritize
-            anonymous issue counts.
+            Share setup and lesson statuses until you leave or reload. A checked account refreshes
+            every minute. The instructor sees no addresses, hashes or messages and can ask Grok to
+            prioritize anonymous issue counts.
           </p>
           <form
             className="room-actions"

@@ -326,8 +326,8 @@ header .icon-btn {
 .welcome-blocks {
   position: relative;
   width: min(960px, 100%);
-  height: min(365px, 54vw, 38dvh);
-  min-height: min(175px, 28dvh);
+  height: min(365px, 50vw, 35dvh);
+  min-height: min(165px, 22dvh);
   margin: auto auto 6px;
 }
 .welcome-blocks canvas {
@@ -360,31 +360,6 @@ h1 {
   color: var(--muted);
   text-wrap: balance;
   font-size: 14px;
-}
-.quick-guide {
-  display: flex;
-  justify-content: center;
-  gap: 12px 24px;
-  margin: 16px auto 6px;
-  color: var(--muted);
-  font-size: 14px;
-  counter-reset: step;
-}
-.quick-guide li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  counter-increment: step;
-}
-.quick-guide li::before {
-  content: counter(step);
-  background: var(--field);
-  color: var(--text);
-  font-weight: 600;
-  font-size: 12px;
-  width: 23px;
-  line-height: 23px;
-  border-radius: 50%;
 }
 .column {
   width: min(960px, calc(100% - 64px));
@@ -726,8 +701,12 @@ dialog p {
 }
 .examples > button {
   width: 100%;
-  border-radius: 9px;
-  padding: 11px;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  font-size: 14px;
+  white-space: nowrap;
 }
 .examples small {
   margin-left: auto;
@@ -762,6 +741,7 @@ dialog p {
   color: var(--muted);
 }
 .wallet-panel {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 16px;
 }
@@ -790,10 +770,12 @@ dialog p {
   background: var(--field);
   padding: 14px;
 }
+.wallet-details .copy-value {
+  margin-top: 8px;
+}
 .wallet-details code {
   display: block;
   font: 500 13px/1.6 var(--mono);
-  margin-top: 8px;
   overflow-wrap: anywhere;
   user-select: all;
 }
@@ -862,9 +844,15 @@ dd,
   color: var(--accent);
   border-radius: 10px;
   justify-content: center;
-  margin-top: 14px;
   width: 100%;
   font-size: 13px;
+}
+.explorer {
+  margin-top: 14px;
+}
+.candidate {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .candidate svg:last-child,
 .scan-note span,
@@ -967,11 +955,6 @@ dd,
     font-size: 12px;
     padding: 8px 10px;
   }
-  .quick-guide {
-    flex-direction: column;
-    gap: 6px;
-    margin-top: 12px;
-  }
   .composer {
     padding: 15px 11px 10px;
     border-radius: 21px;
@@ -994,9 +977,7 @@ dd,
   .reply {
     gap: 8px;
   }
-  .reply .chips button {
-    white-space: normal;
-  }
+
   footer {
     font-size: 11.5px;
     min-height: 46px;
@@ -1013,9 +994,7 @@ dd,
     padding-inline: 8px;
     gap: 4px;
   }
-  .starters button svg {
-    display: none;
-  }
+
   header {
     gap: 5px;
     padding-inline: 8px;
@@ -1046,6 +1025,7 @@ dd,
 }
 
 .transfer {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 12px;
   min-width: 0;
@@ -1079,6 +1059,7 @@ dd,
   font-size: 14px;
 }
 .transfer dl {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 7px;
 }
@@ -1092,6 +1073,8 @@ dd,
   font-size: 14px;
 }
 .transfer dd {
+  min-width: 0;
+  max-width: 100%;
   font: inherit;
 }
 .transfer-actions a {
@@ -1130,7 +1113,8 @@ dd,
   font-size: 13px;
   font-weight: 600;
 }
-.transfer input, .transfer select {
+.transfer input,
+.transfer select {
   min-width: 0;
   width: 100%;
   background: var(--panel);
@@ -1139,4 +1123,142 @@ dd,
   padding: 10px;
   font: 400 16px var(--mono);
 }
-.transfer [role="alert"] { color: var(--accent); }
+.transfer [role="alert"] {
+  color: var(--accent);
+}
+
+.copy-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  vertical-align: middle;
+}
+.copy-value code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+button.clipboard {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  border-radius: 7px;
+  color: var(--muted);
+  vertical-align: middle;
+}
+button.clipboard:hover,
+button.clipboard:focus-visible {
+  background: var(--hover);
+  color: var(--text);
+}
+.wallet-controls {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+@media (max-width: 480px) {
+  .wallet-controls:has(.clipboard) .mono {
+    display: none;
+  }
+}
+
+.compose-area {
+  container-type: inline-size;
+}
+.task-short {
+  display: none;
+}
+.task-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.task-grid button {
+  min-height: 46px;
+  border-radius: 13px;
+  gap: 11px;
+  font-weight: 500;
+  justify-content: flex-start;
+  box-shadow: none;
+}
+.task-grid button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+@container (max-width: 720px) {
+  .task-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 470px) {
+  .task-grid .task-short {
+    display: inline;
+  }
+  .task-grid .task-full {
+    display: none;
+  }
+  .task-grid button {
+    min-height: 42px;
+    padding-inline: 10px;
+    gap: 6px;
+  }
+}
+@media (max-width: 560px) {
+  .welcome h1 {
+    font-size: clamp(22px, 6.3vw, 30px);
+  }
+  .examples > button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 365px) {
+  .examples > button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .examples .defi-example svg {
+    display: none;
+  }
+}
+.copy-value code.hex-value {
+  display: block;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+@media (max-width: 560px) {
+  .reply .chips button,
+  .lesson .chips button {
+    max-width: 100%;
+    padding-inline: 10px;
+    font-size: 12px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .reply > div > h3 {
+    flex-wrap: wrap;
+  }
+  .reply .badge {
+    display: none;
+  }
+  .sidebar nav button {
+    white-space: nowrap;
+  }
+  .sidebar nav > button {
+    font-size: 13px;
+  }
+  .composer textarea::placeholder {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .agent-menu:not(.model-menu) summary span {
+    display: none;
+  }
+}

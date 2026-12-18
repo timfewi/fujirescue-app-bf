@@ -50,21 +50,21 @@ export type Result = {
 export type Step = Result["trace"][number];
 export const sampleHash = "0x19bd32b1be2be88bd8a22d4ab302bc34d35765f3f928415bb8c732bc44c9113c";
 export const defiExamples = [
-  ["Discover DEXes on Fuji", "Learn where to exchange AVAX and how staking differs."],
-  ["Swap 0.01 AVAX to USDC", "Compare two exchanges to see which offers more USDC."],
-  ["Swap 0.01 AVAX to USDC on LFJ", "Choose LFJ, also known as Trader Joe."],
-  ["Swap 0.01 AVAX to USDC via Pangolin", "Try the same swap on Pangolin instead."],
-  ["Stake 0.01 AVAX", "See how many stAVAX shares GoGoPool could give you."],
+  ["Discover DEXes on Fuji", "Compare swaps and staking"],
+  ["Swap 0.01 AVAX to USDC", "Compare two exchanges"],
+  ["Swap 0.01 AVAX to USDC on LFJ", "Use LFJ (Trader Joe)"],
+  ["Swap 0.01 AVAX to USDC via Pangolin", "Use Pangolin"],
+  ["Stake 0.01 AVAX", "Estimate your stAVAX shares"],
 ] as const;
 
 export const examples = () => [
-  ["Real Fuji receipt", sampleHash, "Did this transaction succeed?"],
-  ["Did my guestbook message arrive?", "ALP-42", "I see my entry. Do I have to sign again?"],
-  ["Wrong guestbook", "0x" + "22".repeat(32), "Did I use the right guestbook?"],
-  ["Two identical messages", "ECHO-09", "Which of the two entries is mine?"],
-  ["Network unavailable", "GAP-10", "Is the search complete?"],
-  ["Wrong message", "0x" + "66".repeat(32), "Was the message ALP-42?", "ALP-42"],
-  ["Failed transaction", "0x" + "55".repeat(32), "Why can't I see my entry?"],
+  ["Real Fuji receipt", sampleHash],
+  ["Did my guestbook message arrive?", "ALP-42"],
+  ["Wrong guestbook", "0x" + "22".repeat(32)],
+  ["Two identical messages", "ECHO-09"],
+  ["Network unavailable", "GAP-10"],
+  ["Wrong message", "0x" + "66".repeat(32), "ALP-42"],
+  ["Failed transaction", "0x" + "55".repeat(32)],
 ];
 
 export function messages(): Record<string, [string, string]> {
@@ -109,20 +109,23 @@ export function messages(): Record<string, [string, string]> {
     ],
     wrong_signer: ["Different wallet", "The sender does not match the given wallet."],
     wrong_code: ["Different message", "The guestbook recorded a different message."],
-    missing_event: ["Entry unconfirmed", "The receipt doesn’t show a single clear guestbook entry."],
+    missing_event: [
+      "Entry unconfirmed",
+      "The receipt doesn’t show a single clear guestbook entry.",
+    ],
     ambiguous: [
       "Multiple matches",
       "This message appears more than once. Use the transaction ID from your wallet to tell the entries apart.",
     ],
-    partial: [
-      "Incomplete search",
-      "I couldn’t read all the records. The entry may still exist.",
-    ],
+    partial: ["Incomplete search", "I couldn’t read all the records. The entry may still exist."],
     not_found: [
       "No recent match",
       "The entry may be older than the last 2,000 blocks. Try the transaction ID from your wallet.",
     ],
-    pending: ["Pending", "Fuji has seen the transaction. Wait for confirmation before sending again."],
+    pending: [
+      "Pending",
+      "Fuji has seen the transaction. Wait for confirmation before sending again.",
+    ],
     unknown: [
       "Transaction ID not found",
       "Check that your wallet used Fuji. Keep the ID and check again later.",
@@ -141,7 +144,10 @@ export function messages(): Record<string, [string, string]> {
       "Fuji unavailable",
       "I couldn’t get a reliable answer from Fuji. The result is still unknown.",
     ],
-    network_mismatch: ["Wrong network", "The service responded from a different network. I stopped the check."],
+    network_mismatch: [
+      "Wrong network",
+      "The service responded from a different network. I stopped the check.",
+    ],
   };
 }
 

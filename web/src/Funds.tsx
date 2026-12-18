@@ -1,3 +1,4 @@
+import { CopyValue } from "./CopyValue";
 import { ArrowRight, ArrowUpRight, CircleAlert, CircleCheck } from "lucide-react";
 import "./Funds.css";
 
@@ -61,7 +62,8 @@ const outcomes: Record<string, string> = {
   config_error: "Ask the workshop host to check the list of supported tokens.",
   limited: "Fuji is handling too many requests. Please try again later.",
   matched: "I found a transfer with the expected recipient, token and amount.",
-  review_mismatch: "The transaction differs from your wallet preview. Check the sender, destination and token movements in Transfer details.",
+  review_mismatch:
+    "The transaction differs from your wallet preview. Check the sender, destination and token movements in Transfer details.",
   observed: "The recipient and token match. Choose Compare amount to check the amount too.",
   wrong_recipient:
     "This asset went to a different address. Ask the sender to check the destination.",
@@ -91,7 +93,7 @@ function Balances({ result }: { result: BalanceResult }) {
           {asset !== "AVAX" && (
             <details>
               <summary>Token address</summary>
-              <code>{asset}</code>
+              <CopyValue value={asset} />
             </details>
           )}
         </div>
@@ -114,7 +116,10 @@ function Balances({ result }: { result: BalanceResult }) {
             : "I couldn’t check how much test AVAX you have for fees."}
         </p>
       )}
-      <p className="hint">This check covers test AVAX and the tokens supported by this lab. Other tokens may be missing.</p>
+      <p className="hint">
+        This check covers test AVAX and the tokens supported by this lab. Other tokens may be
+        missing.
+      </p>
     </>
   );
 }
@@ -127,14 +132,14 @@ function MovementRow({ move }: { move: Movement }) {
       </strong>
       {move.asset !== "AVAX" && (
         <div>
-          Contract <code>{move.asset}</code>
+          Contract <CopyValue value={move.asset} />
         </div>
       )}
       <div>
-        From <code>{move.sender}</code>
+        From <CopyValue value={move.sender} />
       </div>
       <div>
-        To <code>{move.recipient}</code>
+        To <CopyValue value={move.recipient} />
       </div>
     </>
   );
@@ -148,7 +153,7 @@ function Transfer({ result }: { result: TransferResult }) {
           Expected amount · <strong>{result.amount ?? "Unspecified"}</strong>
         </div>
         <div>
-          Expected asset · <code>{result.asset}</code>
+          Expected asset · {result.asset === "AVAX" ? "AVAX" : <CopyValue value={result.asset} />}
         </div>
       </div>
       <div className="funds-row">
@@ -159,20 +164,22 @@ function Transfer({ result }: { result: TransferResult }) {
         {result.sender && (
           <>
             <div>
-              Sender <code>{result.sender}</code>
+              Sender <CopyValue value={result.sender} />
             </div>
             <div>
-              Destination <code>{result.destination ?? "Contract creation"}</code>
+              Destination{" "}
+              {result.destination ? <CopyValue value={result.destination} /> : "Contract creation"}
             </div>
             <div>Transaction value · {result.value} AVAX</div>
           </>
         )}
+        <CopyValue value={result.tx_hash} />
         <a
           target="_blank"
           rel="noopener noreferrer"
           href={"https://explorer-test.avax.network/c-chain/tx/" + result.tx_hash}
         >
-          <code>{result.tx_hash}</code> · Fuji Explorer <ArrowUpRight size={14} />
+          Fuji Explorer <ArrowUpRight size={14} />
         </a>
       </div>
       {result.movements.map((move, index) => (
@@ -211,7 +218,7 @@ export function FundsReport({ result }: { result: FundsResult }) {
         </span>
         <div>
           {result.kind === "balance" ? "Address" : "Expected recipient"}{" "}
-          <code>{result.address}</code>
+          <CopyValue value={result.address} />
         </div>
         {result.kind === "transfer" && <Transfer result={result} />}
       </details>
@@ -235,7 +242,7 @@ export function Indexed({
   return (
     <section className="funds-report">
       <div className="activity-source">
-        <code>{data.address}</code>
+        <CopyValue value={data.address} />
         <div>
           <span>Avalanche Data API · Fuji · {data.pages}/4 pages</span>
           <span>Checked {date(data.fetched_at)}</span>
@@ -274,11 +281,13 @@ export function Indexed({
             </p>
             <p>
               {tx.sender === data.address ? "To" : "From"}{" "}
-              <code>
-                {tx.sender === data.address ? (tx.target ?? "Contract creation") : tx.sender}
-              </code>
+              {tx.sender === data.address && !tx.target ? (
+                "Contract creation"
+              ) : (
+                <CopyValue value={tx.sender === data.address ? tx.target! : tx.sender} />
+              )}
             </p>
-            <code>{tx.tx_hash}</code>
+            <CopyValue value={tx.tx_hash} />
             <button type="button" className="next-action" onClick={() => receipt(tx.tx_hash)}>
               Check receipt <ArrowRight size={15} />
             </button>
@@ -292,7 +301,7 @@ export function Indexed({
               <summary>Token contracts · {data.tokens.length} leads</summary>
               {data.tokens.map((token) => (
                 <div className="funds-row" key={token.address}>
-                  <bdi>{token.symbol}</bdi> <code>{token.address}</code>
+                  <bdi>{token.symbol}</bdi> <CopyValue value={token.address} />
                 </div>
               ))}
             </details>
@@ -309,7 +318,7 @@ export function Indexed({
                 {date(item.timestamp)} · Block {item.block}
               </p>
               <MovementRow move={item} />
-              <code>{item.tx_hash}</code>
+              <CopyValue value={item.tx_hash} />
               <button type="button" className="next-action" onClick={() => inspect(item)}>
                 Check this transfer <ArrowRight size={15} />
               </button>

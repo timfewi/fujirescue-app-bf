@@ -25,9 +25,8 @@ test("the chat starts with one composer and no task forms", () => {
   for (const name of [
     "Check a transaction",
     "Balances &amp; transfers",
-    "Guestbook entry",
-    "Create a guestbook",
-    "How to get started",
+    "Guestbook",
+    "New here? Take a tour",
     "Check my balance",
     "Try a demo without a wallet",
   ])
@@ -35,7 +34,11 @@ test("the chat starts with one composer and no task forms", () => {
 });
 
 test("basic questions get local explanations without starting a transaction", () => {
-  for (const question of ["What’s a guestbook?", "What is the guestbook?", "Was ist dieses Guestbook?"]) {
+  for (const question of [
+    "What’s a guestbook?",
+    "What is the guestbook?",
+    "Was ist dieses Guestbook?",
+  ]) {
     const reply = parseMessage(question, "deploy", []);
     expect(reply).toMatchObject({ topic: "guestbook", query: { task: "auto" } });
     if (!("text" in reply)) throw Error("Expected a local explanation");
@@ -43,7 +46,14 @@ test("basic questions get local explanations without starting a transaction", ()
     expect(reply.text).toContain("wallet address");
     expect(reply.text).toContain("can’t edit or delete");
   }
-  for (const term of ["test AVAX", "a wallet", "a wallet address", "Fuji", "a hash", "a smart contract"])
+  for (const term of [
+    "test AVAX",
+    "a wallet",
+    "a wallet address",
+    "Fuji",
+    "a hash",
+    "a smart contract",
+  ])
     expect(parseMessage("What is " + term + "?", "auto", [])).toHaveProperty("text");
 });
 
@@ -131,8 +141,9 @@ test("uncertain transactions stay read-only even with a lesson agent selected", 
   expect(parseMessage("My deployment failed", "deploy", [])).toMatchObject({ task: "receipt" });
   expect(parseMessage("Help me post my first message", "auto", [])).toMatchObject({ task: "post" });
   expect(parseMessage("Deploy a guestbook", "auto", [])).toMatchObject({ task: "deploy" });
-  expect(parseMessage("How to create a guestbook", "auto", [], follow("Track a transfer")))
-    .toMatchObject({ task: "deploy" });
+  expect(
+    parseMessage("How to create a guestbook", "auto", [], follow("Track a transfer")),
+  ).toMatchObject({ task: "deploy" });
 });
 
 test("contract requests after a balance check don't reuse a wallet or assume a transfer", () => {
@@ -187,7 +198,9 @@ test("a missing hash suggests wallet activity unless this is an entry search", (
   const receipt = ask({ task: "receipt" }, "lookup");
   const entry = ask({ task: "receipt", question: "Check my guestbook entry" }, "lookup");
   expect(parseMessage(explorer, "auto", [], entry)).toMatchObject({
-    task: "receipt", tx_hash: sampleHash, question: entry.query.question,
+    task: "receipt",
+    tx_hash: sampleHash,
+    question: entry.query.question,
   });
   for (const missing of ["I lost the link", "I lost the transaction ID"]) {
     expect(follow(missing, receipt)).toMatchObject({
@@ -245,11 +258,23 @@ test("a generic lookup accepts an address, but never treats prose as an entry", 
 
 test("a misspelled request to initiate keeps the swap target and never reuses a previous hash", () => {
   const question = "can you swap to 1 usdc";
-  const guide = answerFor({ task: "auto", question }, {
-    state: "guide", guidance: "Swap explanation", next_step: "guide_swap", agent: "local",
-    receipt: null, scan: null, path: null, original_state: null, retry_after: null,
-    extracted: null, candidates: [], trace: [],
-  });
+  const guide = answerFor(
+    { task: "auto", question },
+    {
+      state: "guide",
+      guidance: "Swap explanation",
+      next_step: "guide_swap",
+      agent: "local",
+      receipt: null,
+      scan: null,
+      path: null,
+      original_state: null,
+      retry_after: null,
+      extracted: null,
+      candidates: [],
+      trace: [],
+    },
+  );
   const memory = remember(guide, { address, check: { task: "receipt", tx_hash: sampleHash } });
   expect(memory).toEqual({ address });
   for (const message of ["pleas einitate for me", "please initiate it", "Can you do it for me?"]) {
@@ -259,10 +284,16 @@ test("a misspelled request to initiate keeps the swap target and never reuses a 
     expect(reply.text).toContain("Nothing was submitted");
     expect(reply.query).toEqual({ task: "auto" });
   }
-  expect(parseMessage("please initiate it", "auto", [])).not.toHaveProperty("action", "a swap for 1 USDC");
-  expect(parseMessage("Check " + sampleHash, "auto", [], guide)).toMatchObject({ tx_hash: sampleHash });
-  expect(parseMessage("please initiate it", "auto", [], ask({ task: "receipt" }, "code")))
-    .toMatchObject({ code: "please initiate it" });
+  expect(parseMessage("please initiate it", "auto", [])).not.toHaveProperty(
+    "action",
+    "a swap for 1 USDC",
+  );
+  expect(parseMessage("Check " + sampleHash, "auto", [], guide)).toMatchObject({
+    tx_hash: sampleHash,
+  });
+  expect(
+    parseMessage("please initiate it", "auto", [], ask({ task: "receipt" }, "code")),
+  ).toMatchObject({ code: "please initiate it" });
 });
 
 test("purchase requests do not fill an outstanding transfer amount or token", () => {
@@ -271,7 +302,10 @@ test("purchase requests do not fill an outstanding transfer amount or token", ()
     expect(parseMessage(question, "funds", [token], pending)).toEqual({ task: "auto", question });
   }
   expect(parseMessage("1 USDC", "funds", [token], pending)).toMatchObject({
-    task: "transfer", tx_hash: sampleHash, amount: "1", asset: token.address,
+    task: "transfer",
+    tx_hash: sampleHash,
+    amount: "1",
+    asset: token.address,
   });
 });
 

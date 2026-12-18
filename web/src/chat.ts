@@ -165,17 +165,17 @@ export function ask(query: Query, next: Detail): Answer {
     return {
       query,
       next,
-      text: "Paste the transaction link or ID from your wallet’s activity. If you lost it, choose “Find my guestbook entry” to search by the exact message.",
+      text: "Paste the transaction link or ID from your wallet’s activity. If you lost it, choose “Find an entry” to search by the exact message.",
     };
   return { query, text: prompts[next], next };
 }
 
 export function demoQuery(index: number): Query {
-  const [, input, question, expected] = examples()[index];
+  const [, input, expected] = examples()[index];
   return {
     task: "receipt",
     mode: index === 0 ? "live" : "demo",
-    question,
+    question: index === 0 ? "Did this transaction succeed?" : undefined,
     tx_hash: input.startsWith("0x") ? input : undefined,
     code: input.startsWith("0x") ? expected : input,
   };

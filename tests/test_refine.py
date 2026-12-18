@@ -36,6 +36,9 @@ def test_refine_preserves_literals_and_rejects_changed_values(monkeypatch):
             reply = "Was [VALUE_0] AVAX received at [VALUE_1]?"
             result = await client.post("/api/refine", json=draft)
             assert result.json() == {"prompt": f"Was 0.1 AVAX received at {address}?"}
+            for addition in (" on Fuji", " and explain the next steps"):
+                reply = f"Was [VALUE_0] AVAX received at [VALUE_1]{addition}?"
+                assert (await client.post("/api/refine", json=draft)).status_code == 502
             reply = "Send 50 AVAX to [VALUE_1]"
             assert (await client.post("/api/refine", json=draft)).status_code == 502
 
