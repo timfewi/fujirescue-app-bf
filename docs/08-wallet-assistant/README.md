@@ -2,6 +2,10 @@
 
 [Run and configure the Lab](../../README.md) · [Issue briefs](issues.md) · [Verification and pilot log](pilot.md)
 
+[Figma design brief](figma-design.md) · [Desktop reference SVG](figma-rescue.svg)
+
+**Product goal:** Take a beginner from “Where are my funds?” through a first MetaMask-approved transaction to deploying their own guestbook on Avalanche Fuji. If they get stuck, explain what happened with on-chain evidence before suggesting another action.
+
 Open **Receipt rescue** to check an existing attempt before starting a new one. Use **Funds & transfers** to diagnose gas or transfer problems. The **First transaction** and **Deploy contract** tabs are live Fuji lessons. Each send requires its own preview and a deliberate MetaMask approval.
 
 **Ask assistant** accepts a question and optional public evidence. Try “Check my balance” with an address under **Funds details**, or “My first transaction” to review a suggested tutorial. The assistant works locally without an API key. [Opting in to Grok](../../README.md#optional-grok-integration) enables model routing with a maximum of three tool calls per question. A model outage falls back to local rules. Neither mode can sign for you.

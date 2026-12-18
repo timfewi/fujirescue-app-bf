@@ -6,6 +6,8 @@ Receipt and funds checks are read only and work without a wallet. **The two live
 
 [Workshop walkthrough](docs/08-wallet-assistant/README.md) · [Issue briefs](docs/08-wallet-assistant/issues.md) · [Checks and pilot status](docs/08-wallet-assistant/pilot.md)
 
+**Design:** [Figma brief and Avalanche-inspired reference screen](docs/08-wallet-assistant/figma-design.md)
+
 ## Run locally
 
 Install [Bun 1.4.5](https://bun.sh/), [uv](https://docs.astral.sh/uv/) and Python 3.11–3.14. On NixOS the launcher resolves uv from nixpkgs if needed and uses the system Python.

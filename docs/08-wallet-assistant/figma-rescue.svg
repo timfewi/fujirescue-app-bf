@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" fill="none" font-family="Manrope, Arial, sans-serif">
+  <title>Fuji Rescue — comparing two simulated Avalanche Fuji receipts</title>
+  <desc>Both transactions succeeded. Only receipt A contains WIEN-17. Receipt B contains WIEN-71. No second signature is necessary.</desc>
+  <defs>
+    <linearGradient id="sun" x1="0" y1="0" x2="0.15" y2="1">
+      <stop stop-color="#FF6266"/><stop offset="0.42" stop-color="#F52534"/><stop offset="1" stop-color="#710414"/>
+    </linearGradient>
+    <radialGradient id="alpenglow">
+      <stop stop-color="#FF273D" stop-opacity=".46"/><stop offset="1" stop-color="#E6212F" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="face" x1="0" y1="0" x2=".28" y2="1">
+      <stop stop-color="#FF6066"/><stop offset=".36" stop-color="#C3192D"/><stop offset="1" stop-color="#220A13"/>
+    </linearGradient>
+    <linearGradient id="shadow" x1=".2" y1="0" x2=".75" y2=".9">
+      <stop stop-color="#681326"/><stop offset=".54" stop-color="#260D19"/><stop offset="1" stop-color="#09090D"/>
+    </linearGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#070709" stop-opacity="0"/><stop offset="1" stop-color="#070709"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="900" fill="#070709"/>
+  <g id="Alpine-landscape">
+    <ellipse cx="1106" cy="260" rx="480" ry="194" fill="url(#alpenglow)"/>
+    <g stroke="#FAA7AE" stroke-opacity=".09">
+      <path d="M720 80V424 M800 80V424 M880 80V424 M960 80V424 M1040 80V424 M1120 80V424 M1200 80V424 M1280 80V424 M1360 80V424"/>
+      <path d="M660 160H1440 M660 240H1440 M660 320H1440 M660 400H1440"/>
+    </g>
+    <circle cx="1136" cy="256" r="141" fill="url(#sun)"/>
+    <path d="M996 237H1276 M995 247H1277 M995 258H1277 M996 270H1276 M998 283H1274 M1001 297H1271 M1007 312H1265" stroke="#1B0811" stroke-width="3" opacity=".45"/>
+    <path d="M592 398L753 317 778 322 879 254 922 270 975 301 1100 327 1234 272 1260 277 1349 202 1440 247V438H592Z" fill="#3C101C"/>
+    <path d="M656 388L879 254 851 288 841 289 763 361ZM1194 319L1349 202 1332 238 1315 244 1246 322Z" fill="#9A2331"/>
+    <path d="M561 425L752 367 824 330 877 319 957 260 982 253 1040 192 1062 209 1084 217 1135 254 1170 266 1245 321 1296 302 1330 306 1440 263V440H561Z" fill="url(#shadow)"/>
+    <path d="M561 425L752 367 824 330 877 319 957 260 982 253 1040 192 1005 268 982 280 956 324 888 349 858 380 769 407Z" fill="url(#face)"/>
+    <path d="M1040 192L1017 263 1021 289 977 326 937 349 904 390 1028 342 1051 310 1058 257Z" fill="#9B192B"/>
+    <path d="M1040 192L1062 209 1084 217 1135 254 1170 266 1245 321 1154 290 1122 288 1090 257 1071 246Z" fill="#260B16"/>
+    <path d="M993 243L1040 192 1062 209 1084 217 1110 237 1076 223 1066 225 1041 201 1047 229 1039 217 1021 245 1028 218 1004 241Z" fill="#FFD4D4"/>
+    <path d="M816 349L901 305 957 260 982 253 956 279 927 295 875 337ZM940 318L999 260 1018 233 981 267 966 276Z" fill="#FF8385"/>
+    <path d="M679 411L861 377 899 372 1030 323 1087 316 1157 334 1265 290 1296 302 1440 255V444H679Z" fill="#130A11"/>
+    <path d="M1009 395L1157 334 1265 290 1240 313 1199 331 1173 358ZM1274 339L1345 285 1440 255 1440 265 1354 305Z" fill="#761120"/>
+    <g stroke="#FF5B63" stroke-width="1.25" opacity=".72">
+      <path d="M608 428L838 383 904 377 1031 325 1087 316 1157 334 1265 290 1296 302 1440 255"/>
+      <path d="M650 433L856 389 913 384 1034 335 1089 324 1157 341 1269 298 1301 310 1440 263"/>
+      <path d="M710 434L878 395 926 391 1042 345 1093 333 1158 349 1277 306 1309 318 1440 273"/>
+      <path d="M761 441L895 403 950 396 1052 357 1100 342 1160 358 1283 315 1315 327 1440 284"/>
+      <path d="M799 445L909 414 966 407 1060 368 1107 353 1166 368 1291 325 1328 336 1440 296"/>
+      <path d="M869 448L983 417 1073 382 1115 365 1176 380 1301 336 1342 346 1440 311"/>
+      <path d="M913 453L995 431 1084 398 1127 379 1186 394 1311 349 1355 358 1440 327"/>
+    </g>
+    <path d="M680 389L823 330 879 318 958 260 982 253 1040 192" stroke="#FFB7B6" stroke-width="2"/>
+    <path d="M878 318L918 357 990 340 1040 192" stroke="#FF787E" stroke-opacity=".65" stroke-dasharray="3 5"/>
+    <g fill="#FFB7B6">
+      <circle cx="823" cy="330" r="3"/><circle cx="879" cy="318" r="3"/><circle cx="958" cy="260" r="3"/>
+    </g>
+    <rect x="540" y="350" width="900" height="104" fill="url(#fog)"/>
+    <g id="Receipt-A-beacon">
+      <path d="M1040 192L994 146H946" stroke="#FFFFFF" stroke-width="1.5"/>
+      <circle cx="1040" cy="192" r="17" stroke="white" stroke-opacity=".55"/>
+      <circle cx="1040" cy="192" r="7" fill="white" stroke="#710414" stroke-width="2"/>
+      <rect x="798" y="126" width="148" height="40" rx="8" fill="#FFFFFF"/>
+      <text x="814" y="152" fill="#09090B" font-family="JetBrains Mono, monospace" font-size="16" font-weight="700">A / WIEN-17</text>
+    </g>
+  </g>
+  <g id="Navigation">
+    <rect width="1440" height="80" fill="#0B0B0D"/>
+    <path d="M0 80H1440" stroke="#2A2A2F"/>
+    <g transform="translate(80 20)">
+      <rect width="40" height="40" rx="11" fill="white"/>
+      <g transform="translate(3 5) scale(.8)">
+        <circle cx="31" cy="10" r="8" fill="#F52534"/>
+        <path fill="#151518" d="M1 34 15 7a4 4 0 0 1 7 0l6 12 3-5 10 20H28l-9-18-9 18z"/>
+        <path fill="#D71928" d="M14 34l5-10 5 10z"/>
+      </g>
+    </g>
+    <text x="134" y="48" font-size="24" letter-spacing="-1" font-weight="800" fill="#FFFFFF">Fuji Rescue</text>
+    <g font-family="JetBrains Mono, monospace" font-size="13" font-weight="600">
+      <path d="M318 29V51" stroke="#48484E"/>
+      <text x="339" y="45" fill="#A7A7AE" letter-spacing="1.5">READ ONLY</text>
+      <text x="909" y="45" fill="#FFFFFF">Avalanche Fuji</text>
+      <text x="1045" y="45" fill="#A7A7AE">43113</text>
+      <rect x="1124" y="23" width="133" height="34" rx="17" fill="#321E14" stroke="#654326"/>
+      <circle cx="1142" cy="40" r="4" fill="#FFB96B"/>
+      <text x="1155" y="45" fill="#FFB96B" letter-spacing="1">SIMULATION</text>
+    </g>
+    <path d="M1284 27V53" stroke="#38383E"/>
+    <text x="1309" y="46" font-weight="700" font-size="16" fill="white">Reset</text>
+  </g>
+  <g id="Verdict">
+    <circle cx="93" cy="150" r="13" fill="#8BE4B5"/>
+    <path d="M87 150L91 154 99 146" stroke="#070709" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="119" y="156" font-family="JetBrains Mono, monospace" font-size="15" font-weight="600" letter-spacing="2" fill="#8BE4B5">TASK VERIFIED</text>
+    <text x="76" y="248" font-size="88" font-weight="800" letter-spacing="-4" fill="#FFFFFF">Entry found<tspan fill="#FF5058">.</tspan></text>
+    <text x="80" y="298" font-size="29" font-weight="600" letter-spacing="-.8" fill="#E0E0E6">No need to sign again.</text>
+    <rect x="80" y="337" width="244" height="54" rx="12" fill="#FF5058"/>
+    <text x="103" y="370" font-size="17" font-weight="800" fill="#070709">Inspect receipt A</text>
+    <path d="M285 364H303M296 357L303 364 296 371" stroke="#070709" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="340" y="337" width="186" height="54" rx="12" fill="#131316" stroke="#535359"/>
+    <text x="433" y="370" text-anchor="middle" font-size="17" font-weight="700" fill="#FFFFFF">Check another</text>
+  </g>
+  <g id="Compare">
+    <path d="M80 454H1360" stroke="#2A2A2F"/>
+    <text x="80" y="516" font-weight="800" font-size="32" fill="#FFFFFF" letter-spacing="-1">Same guestbook. Different messages.</text>
+    <text x="1360" y="512" font-family="JetBrains Mono, monospace" font-size="16" text-anchor="end" fill="#A7A7AE">EXPECTED  <tspan fill="#FFFFFF" font-weight="700">WIEN-17</tspan></text>
+    <g id="Receipt-A" transform="translate(80 548)">
+      <rect width="628" height="222" rx="18" fill="#131316" stroke="#34594B"/>
+      <rect x="28" y="24" width="32" height="32" rx="8" fill="#293F36"/>
+      <text x="44" y="46" text-anchor="middle" font-size="18" font-weight="800" fill="#8BE4B5">A</text>
+      <text x="74" y="46" font-weight="700" font-size="17" fill="#E6E6EB">Found by message</text>
+      <path d="M465 39L470 44 479 35" stroke="#8BE4B5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+      <text x="491" y="46" font-size="17" font-weight="700" fill="#8BE4B5">Succeeded</text>
+      <text x="26" y="127" font-family="JetBrains Mono, monospace" font-size="52" font-weight="700" fill="#FFFFFF">WIEN-<tspan fill="#8BE4B5">17</tspan></text>
+      <text x="600" y="119" text-anchor="end" font-size="21" font-weight="800" fill="#8BE4B5">Exact match</text>
+      <path d="M28 156H600" stroke="#3B3B40" stroke-dasharray="5 5"/>
+      <text x="28" y="196" font-family="JetBrains Mono, monospace" font-size="15" fill="#B8B8C0">BLOCK 7,864</text>
+      <text x="560" y="196" text-anchor="end" font-size="16" font-weight="700" fill="#FFFFFF">View event</text>
+      <path d="M581 190H598M591 183L598 190 591 197" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g id="Receipt-B" transform="translate(732 548)">
+      <rect width="628" height="222" rx="18" fill="#131316" stroke="#67472B"/>
+      <rect x="28" y="24" width="32" height="32" rx="8" fill="#44311D"/>
+      <text x="44" y="46" text-anchor="middle" font-size="18" font-weight="800" fill="#FFB96B">B</text>
+      <text x="74" y="46" font-weight="700" font-size="17" fill="#E6E6EB">Checked by hash</text>
+      <path d="M465 39L470 44 479 35" stroke="#8BE4B5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+      <text x="491" y="46" font-size="17" font-weight="700" fill="#8BE4B5">Succeeded</text>
+      <text x="26" y="127" font-family="JetBrains Mono, monospace" font-size="52" font-weight="700" fill="#FFFFFF">WIEN-<tspan fill="#FFB96B">71</tspan></text>
+      <text x="600" y="119" text-anchor="end" font-size="21" font-weight="800" fill="#FFB96B">Different text</text>
+      <path d="M28 156H600" stroke="#3B3B40" stroke-dasharray="5 5"/>
+      <text x="28" y="196" font-family="JetBrains Mono, monospace" font-size="15" fill="#B8B8C0">BLOCK 7,901</text>
+      <text x="560" y="196" text-anchor="end" font-size="16" font-weight="700" fill="#FFFFFF">View event</text>
+      <path d="M581 190H598M591 183L598 190 591 197" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+  <g id="Agent-trace">
+    <rect x="80" y="798" width="1280" height="66" rx="14" fill="#0D0D10" stroke="#2A2A2F"/>
+    <path d="M104 831H110L115 820 121 842 126 831H132" stroke="#FF5058" stroke-width="2" stroke-linejoin="round"/>
+    <text x="148" y="837" fill="white" font-size="17" font-weight="700">Grok trace</text>
+    <path d="M269 818V844M739 818V844" stroke="#38383D"/>
+    <g font-family="JetBrains Mono, monospace" font-size="15">
+      <text x="301" y="837" fill="#BEBEC8">A   Search events → Check receipt</text>
+      <text x="774" y="837" fill="#BEBEC8">B   Check receipt</text>
+    </g>
+    <text x="1301" y="837" text-anchor="end" fill="white" font-size="16" font-weight="700">Show steps</text>
+    <path d="M1320 828L1326 834 1332 828" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
