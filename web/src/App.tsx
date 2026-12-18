@@ -14,7 +14,6 @@ import {
   ask,
   basics,
   demoQuery,
-  investigate,
   isEntryLookup,
   parseMessage,
   remember,
@@ -30,6 +29,7 @@ import { Lesson } from "./Lesson";
 import type { RequestInput } from "./LessonReceipt";
 import { useWorkshop } from "./useWorkshop";
 import { Workshop } from "./Workshop";
+import { investigate } from "./investigationClient";
 import { monitor } from "./monitor";
 import { Report } from "./Report";
 import { WelcomeBlocks } from "./Visual";
@@ -138,19 +138,31 @@ export function App() {
     const query = { ...followUp.query, question: undefined };
     if (!query.reviewed && followUp.result?.expected_contract)
       query.guestbook = followUp.result.expected_contract;
-    void monitor(signal, (s) => investigate(query, false, s), (answer) => {
-      if ((answer.result?.funds?.state ?? answer.result?.state) === "pending") return true;
-      const updated = turns.map((t) => t.answer === followUp ? { ...t, answer } : t);
-      const next = { ...current, turns: updated, followUp: answer, memory: remember(answer, current.memory) };
-      setCurrent(next);
-      setThreads((list) => list.map((t) => t.id === next.id ? next : t));
-      setSelected((value) => value === followUp ? answer : value);
-      return false;
-    }, 2000).catch(() => {
-      if (!signal.aborted) setError("Monitoring interrupted. Check the original hash again.");
-    }).finally(() => {
-      if (!signal.aborted) setTracking(undefined);
-    });
+    void monitor(
+      signal,
+      (s) => investigate(query, false, s),
+      (answer) => {
+        if ((answer.result?.funds?.state ?? answer.result?.state) === "pending") return true;
+        const updated = turns.map((t) => (t.answer === followUp ? { ...t, answer } : t));
+        const next = {
+          ...current,
+          turns: updated,
+          followUp: answer,
+          memory: remember(answer, current.memory),
+        };
+        setCurrent(next);
+        setThreads((list) => list.map((t) => (t.id === next.id ? next : t)));
+        setSelected((value) => (value === followUp ? answer : value));
+        return false;
+      },
+      2000,
+    )
+      .catch(() => {
+        if (!signal.aborted) setError("Monitoring interrupted. Check the original hash again.");
+      })
+      .finally(() => {
+        if (!signal.aborted) setTracking(undefined);
+      });
     return () => controller.abort();
   }, [watching, current, followUp, turns]);
 
@@ -248,10 +260,11 @@ export function App() {
       if (chat.id !== current.id) return chat;
       return {
         ...chat,
-        turns: chat.turns.map((turn) => turn.answer === answer ? { ...turn, submission } : turn),
-        memory: chat.followUp === answer && submission?.state === "submitted"
-          ? { check: { task: "receipt", tx_hash: submission.hash, signer: submission.sender } }
-          : chat.memory,
+        turns: chat.turns.map((turn) => (turn.answer === answer ? { ...turn, submission } : turn)),
+        memory:
+          chat.followUp === answer && submission?.state === "submitted"
+            ? { check: { task: "receipt", tx_hash: submission.hash, signer: submission.sender } }
+            : chat.memory,
       };
     };
     setCurrent(update);
@@ -374,9 +387,16 @@ export function App() {
             role="status"
             title={`Lab checks always use Avalanche Fuji C-Chain (testnet, ${fujiId}).`}
           >
-            {!wallet.account ? "Lab · Fuji Testnet" : wallet.chain === fujiId
-              ? "Wallet · Fuji Testnet"
-              : <strong>Wallet · {Number.isSafeInteger(wallet.chain) ? "Chain " + wallet.chain : "Unknown network"}</strong>}
+            {!wallet.account ? (
+              "Lab · Fuji Testnet"
+            ) : wallet.chain === fujiId ? (
+              "Wallet · Fuji Testnet"
+            ) : (
+              <strong>
+                Wallet ·{" "}
+                {Number.isSafeInteger(wallet.chain) ? "Chain " + wallet.chain : "Unknown network"}
+              </strong>
+            )}
           </span>
           <button
             className="icon-btn theme-toggle"
@@ -386,16 +406,18 @@ export function App() {
           >
             {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
-          {workshop.room && <button
-            className="workshop-button"
-            aria-label="Workshop"
-            aria-haspopup="dialog"
-            data-active="true"
-            onClick={() => setPanel("workshop")}
-          >
-            <Users size={18} />
-            <span>{workshop.room.number ? "Sharing" : "Dashboard"}</span>
-          </button>}
+          {workshop.room && (
+            <button
+              className="workshop-button"
+              aria-label="Workshop"
+              aria-haspopup="dialog"
+              data-active="true"
+              onClick={() => setPanel("workshop")}
+            >
+              <Users size={18} />
+              <span>{workshop.room.number ? "Sharing" : "Dashboard"}</span>
+            </button>
+          )}
           <WalletButton wallet={wallet} open={() => setPanel("wallet")} />
         </header>
         <div className={empty ? "chat welcome" : "chat"}>
@@ -409,7 +431,9 @@ export function App() {
                   <li>Paste an address or ID</li>
                   <li>Review the result</li>
                 </ol>
-              ) : <p>{agents[agent].description}</p>}
+              ) : (
+                <p>{agents[agent].description}</p>
+              )}
             </div>
           )}
           <div className="thread" ref={thread} hidden={empty}>
@@ -570,14 +594,21 @@ export function App() {
                   <X size={19} />
                 </button>
               </div>
-              {panel === "workshop" && (
-                <Workshop workshop={workshop} wallet={wallet} grok={grok} />
-              )}
+              {panel === "workshop" && <Workshop workshop={workshop} wallet={wallet} grok={grok} />}
               {panel === "wallet" && (
                 <WalletPanel
-                  transfer={(wallet.chain === fujiId || transfer.pending || transfer.result) &&
-                    <SendFunds wallet={wallet} tokens={tokens} transfer={transfer}
-                      track={query => void send("Track transfer " + compact(query.tx_hash!), query)} />}
+                  transfer={
+                    (wallet.chain === fujiId || transfer.pending || transfer.result) && (
+                      <SendFunds
+                        wallet={wallet}
+                        tokens={tokens}
+                        transfer={transfer}
+                        track={(query) =>
+                          void send("Track transfer " + compact(query.tx_hash!), query)
+                        }
+                      />
+                    )
+                  }
                   wallet={wallet}
                   busy={!!pending}
                   health={() => {
@@ -601,8 +632,8 @@ export function App() {
                 <>
                   <p>
                     Demos use made-up guestbook transactions. Start a message with “Demo” to try
-                    your own simulated search. The live example checks a public transaction on
-                    Fuji. None of these examples connects a wallet or posts a message.
+                    your own simulated search. The live example checks a public transaction on Fuji.
+                    None of these examples connects a wallet or posts a message.
                   </p>
                   {[1, 2, 3, 4, 5, 6, 0].map((index) => (
                     <button key={index} disabled={!!pending} onClick={() => example(index)}>
@@ -616,14 +647,16 @@ export function App() {
                 <>
                   <h3>New to Fuji?</h3>
                   <p>
-                    {basics.fuji} Ask about sending or swapping tokens, paste a transaction link
-                    or check a public wallet address. Choose “Try a demo” to find a sample
-                    guestbook message without connecting a wallet.
+                    {basics.fuji} Ask about sending or swapping tokens, paste a transaction link or
+                    check a public wallet address. Choose “Try a demo” to find a sample guestbook
+                    message without connecting a wallet.
                   </p>
                   <h3>What’s a guestbook?</h3>
                   <p>{basics.guestbook}</p>
                   <h3>Do I need a wallet?</h3>
-                  <p>{basics.wallet} {basics.fee}</p>
+                  <p>
+                    {basics.wallet} {basics.fee}
+                  </p>
                   <h3>How can I check what happened?</h3>
                   <p>
                     {basics.hash} If you’re unsure whether it went through, check the original
@@ -639,14 +672,15 @@ export function App() {
                   <p>
                     Ask a new question to change topics. Use × to cancel an exact guestbook message
                     reply first. Press Shift + Enter for a new line. Reloading clears chats, but
-                    public posts are permanent. Try “Swap 0.1 AVAX to USDC” or “Stake 0.1 AVAX”
-                    to simulate a Fuji transaction. MetaMask handles signing.
+                    public posts are permanent. Try “Swap 0.1 AVAX to USDC” or “Stake 0.1 AVAX” to
+                    simulate a Fuji transaction. MetaMask handles signing.
                   </p>
                   {config?.grok && (
                     <>
                       <p>
                         Grok receives questions with hex IDs removed, available inputs and check
-                        states. In Workshop, Grok also prioritizes anonymous issue counts automatically. Charges may apply.
+                        states. In Workshop, Grok also prioritizes anonymous issue counts
+                        automatically. Charges may apply.
                       </p>
                       <button
                         className="outline"
