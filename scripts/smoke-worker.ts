@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+
+const base = new URL(Bun.argv[2]);
+async function request(path: string, data?: object) {
+  const response = await fetch(new URL(path, base), {
+    signal: AbortSignal.timeout(15000),
+    ...(data && {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }),
+  });
+  assert.equal(response.status, 200, path);
+  return response;
+}
+
+assert.match(await (await request("/")).text(), /<div id="root">/);
+assert.deepEqual(await (await request("/api/health")).json(), { status: "ok" });
+const config = await (await request("/api/config")).json();
+assert.equal(config.grok, false, "Anonymous access must use local rules");
+
+const response = await request("/api/investigate?stream=true", { mode: "demo", code: "ALP-42" });
+const frames = (await response.text())
+  .trim()
+  .split("\n")
+  .map((line) => JSON.parse(line));
+assert.ok(frames.some((frame) => frame.step));
+assert.equal(frames.at(-1)?.result?.state, "verified");
+assert.equal(frames.at(-1)?.result?.agent, "local");
+
+// Only exercise writable Durable Object state on the local simulator.
+if (base.hostname === "127.0.0.1") {
+  const host = await (await request("/api/workshop/create", {})).json();
+  try {
+    await request("/api/workshop/join", { code: host.code });
+    const board = await (await request("/api/workshop/board", host)).json();
+    assert.equal(board.length, 1);
+  } finally {
+    await request("/api/workshop/leave", host);
+  }
+}
+console.log("Worker checks passed for", base.origin);

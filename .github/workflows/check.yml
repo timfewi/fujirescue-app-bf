@@ -1,7 +1,13 @@
 name: Check
+
 on: [push, pull_request]
+
 permissions:
   contents: read
+
+env:
+  HUSKY: "0"
+
 jobs:
   verify:
     env:
@@ -10,9 +16,66 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
       - if: runner.os != 'Windows'
         run: ./lab check
       - if: runner.os == 'Windows'
         run: .\lab.cmd check
+
+  worker:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: worker-${{ github.ref }}
+      cancel-in-progress: false
+    env:
+      WRANGLER_SEND_METRICS: "false"
+      CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: "false"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.13.13"
+      - run: bun install --frozen-lockfile
+      - run: bun run worker:build
+      - run: node_modules/.bin/wrangler deploy --dry-run --config wrangler.prebuilt.json
+      - name: Test the packaged Worker locally
+        run: |
+          node_modules/.bin/wrangler dev --local --config wrangler.prebuilt.json --ip 127.0.0.1 --port 8787 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-delay 2 --retry-connrefused --max-time 10 -fsS http://127.0.0.1:8787/api/health
+          bun scripts/smoke-worker.ts http://127.0.0.1:8787
+      - name: Skip superseded main commits
+        id: release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$current" = "$GITHUB_SHA" ]; then echo "publish=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Deploy the tested build to Cloudflare
+        if: steps.release.outputs.publish == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Set the CLOUDFLARE_API_TOKEN Actions secret}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Set the CLOUDFLARE_ACCOUNT_ID Actions variable}"
+          node_modules/.bin/wrangler deploy --config wrangler.prebuilt.json
+      - name: Verify the public release
+        if: steps.release.outputs.publish == 'true'
+        run: bun scripts/smoke-worker.ts https://fuji-rescue-lab.timwitter0.workers.dev
