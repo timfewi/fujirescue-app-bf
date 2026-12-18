@@ -62,8 +62,6 @@ test("a pending chat receipt updates in place with a read-only poll", async ({ p
     });
   });
   await page.goto("/");
-  await page.getByLabel("Choose model, Local").click();
-  await page.getByRole("button", { name: "grok-4.7" }).click();
   await expect(page.getByLabel("Choose model, grok-4.7")).toBeVisible();
   await page.getByLabel("Message", { exact: true }).fill(hash);
   await page.getByLabel("Message", { exact: true }).press("Enter");

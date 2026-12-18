@@ -43,7 +43,7 @@ Run `wrangler dev --local` for a local Worker preview. Keep local secrets out of
 
 ## Public Grok access
 
-Run `wrangler secret put XAI_API_KEY` to enable Grok for all visitors. The key stays on the Worker. Anyone can request paid calls through the API. The browser starts with **Local rules** on every page load. Choose the configured model from the model menu to enable Grok for chat, prompt refinement and workshop diagnostics.
+Run `wrangler secret put XAI_API_KEY` to enable Grok for all visitors. The key stays on the Worker. Anyone can request paid calls through the API. When the key is configured, the browser starts with the configured model (default **grok-4.7**) selected on every page load. Choose **Local rules** in the model menu to disable Grok until reload.
 
 The service permits up to 30 model calls in a rolling minute and 500 total across all visitors, including failed attempts. Redeployments preserve the counter. Each call requests low reasoning effort and at most 512 output tokens. One investigation may use up to three calls. The Lab falls back to local rules when the quota is exhausted. For immediate shutdown, run `wrangler secret delete XAI_API_KEY`.
 
@@ -51,4 +51,4 @@ The call limit does not guarantee a maximum bill. Check prepaid credits and invo
 
 ## Verify the release
 
-Check `/api/health`, then open a fresh private browser window. Confirm that Local rules are selected, the demo verifies ALP-42 and the sample Fuji transaction is confirmed. Open a workshop, join in a second window, check the board and end the workshop. When the key is configured, verify that anyone can select Grok and reloading restores Local rules. Sending a Grok query consumes quota.
+Check `/api/health`, then open a fresh private browser window. Confirm that Local rules are selected when no key is configured, the demo verifies ALP-42 and the sample Fuji transaction is confirmed. Open a workshop, join in a second window, check the board and end the workshop. When the key is configured, verify that Grok is selected by default and reloading restores Grok. Sending a Grok query consumes quota.
