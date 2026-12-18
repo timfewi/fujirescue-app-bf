@@ -69,12 +69,11 @@ async def investigate(
         result = await inspector.perform(action)
         if planner:
             planner.observe(result.state)
-        options = TIPS.get(result.state, ["check_workshop", "contact_mentor"])
-        if (
-            not q.guestbook
-            and not q.code
-            and result.state in ("wrong_signer", "reverted", "unknown")
-        ):
+        options = TIPS.get(
+            result.state,
+            ["check_workshop", "contact_mentor"] if q.entry_lookup else ["try_again"],
+        )
+        if not q.entry_lookup and result.state in ("wrong_signer", "reverted", "unknown"):
             options = ["try_again"] if result.state == "unknown" else ["open_receipt"]
         if action == "inspect_receipt" and result.state in RECOVERABLE and q.guestbook and q.code:
             options = [*options, "find_entry"]

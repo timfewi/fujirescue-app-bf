@@ -37,8 +37,7 @@ function restore({ thread }: ChatRecord): Thread[] {
       }
     }
     if (!submission && (answer.outgoing || answer.draft)) {
-      if (!answer.sent && !answer.text)
-        answer.text = "Draft closed. Start a new draft to continue.";
+      if (!answer.sent) answer.text = "Draft closed. Start a new draft to continue.";
       delete answer.outgoing;
       delete answer.draft;
     }

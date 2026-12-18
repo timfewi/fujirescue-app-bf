@@ -39,7 +39,7 @@ export async function investigate(
             task === "post"
               ? "Post a guestbook entry"
               : task === "deploy"
-                ? "Deploy a contract"
+                ? "Deploy a guestbook"
                 : fields.question,
           use_grok: grok && !!fields.question,
         };

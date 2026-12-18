@@ -258,6 +258,7 @@ export function Sidebar({
 }
 
 const receipt = ["Check a transaction", ReceiptText, ask({ task: "receipt" }, "lookup")] as const;
+const recent = ["Recent transactions", History, ask({ task: "discover" }, "address")] as const;
 const entry = ["Find an entry", BookOpen, ask({ task: "receipt" }, "code")] as const;
 const balance = ["Check my balance", Wallet, ask({ task: "funds" }, "address")] as const;
 const healthCheck = [
@@ -311,7 +312,7 @@ const guideQuestions = {
 type Suggestion = readonly [string, LucideIcon, Query | Answer];
 const starters: Record<Agent, Suggestion[]> = {
   auto: [receipt, balance, sendTokens, defi, interact, transfer, basics, guestbook],
-  receipt: [receipt, ["Recent transactions", History, ask({ task: "discover" }, "address")], entry],
+  receipt: [receipt, recent, transfer],
   funds: [
     sendTokens,
     defi,
@@ -663,7 +664,7 @@ export function Reply({
   guestbook?: string | null;
 }) {
   const { query, text, next, result, discovery, failed, health } = answer;
-  const agent = agentFor(query.task);
+  const agent = next === "code" || next === "guestbook" ? "post" : agentFor(query.task);
   const funds = result?.funds;
   const intent = result?.intent;
   const contractGuide = answer.topic === "contract";
@@ -672,8 +673,7 @@ export function Reply({
   const guestbookReceipt =
     isEntryLookup(query) ||
     (guestbook && result?.receipt?.target?.toLowerCase() === guestbook.toLowerCase());
-  const needsGuestbook =
-    noGuestbook && (contractGuide || answer.topic === "guestbook" || intent?.lesson === "post");
+  const needsGuestbook = noGuestbook && (answer.topic === "guestbook" || intent?.lesson === "post");
   const showReceipt =
     result &&
     !intent &&
@@ -691,7 +691,11 @@ export function Reply({
       <Badge agent={agent} />
       <div>
         <h3>
-          {agent === "auto" ? "Fuji Rescue" : agents[agent].name}
+          {query.task === "discover"
+            ? "Recent transactions"
+            : agent === "auto"
+              ? "Fuji Rescue"
+              : agents[agent].name}
           {query.mode === "demo" && <span>Demo</span>}
           {result?.agent === "fallback" && <small>Grok unavailable · Local check</small>}
           {result?.agent === "grok" && <small>Grok</small>}
@@ -785,7 +789,7 @@ export function Reply({
               <SuggestionButton item={stake} send={send} />
             </>
           )}
-          {((answer.topic && answer.topic !== "defi") || needsGuestbook) && (
+          {(answer.topic === "guestbook" || needsGuestbook) && (
             <button onClick={demo}>
               <CirclePlay size={16} /> Try a demo
             </button>
@@ -800,8 +804,6 @@ export function Reply({
           {contractGuide ? (
             <>
               <SuggestionButton item={interact} send={send} />
-              {!noGuestbook && <SuggestionButton item={write} send={send} />}
-              <SuggestionButton item={create} send={send} />
               <SuggestionButton item={receipt} send={send} />
             </>
           ) : result?.next_step === "guide_send" ? (
@@ -834,7 +836,10 @@ export function Reply({
                 </button>
               )}
             </>
-          ) : answer.action && (!result || result.next_step === "guide_swap") ? (
+          ) : answer.action &&
+            (!result ||
+              result.next_step === "guide_swap" ||
+              result.next_step === "guide_limit_order") ? (
             <>
               <SuggestionButton item={balance} send={send} />
               <SuggestionButton item={receipt} send={send} />
@@ -912,10 +917,16 @@ export function Reply({
           )}
           {latest && (
             <>
-              {next === "lookup" && (
+              {next === "lookup" && isEntryLookup(query) && (
                 <button onClick={() => send(entry[0], ask(query, "code"))}>{entry[0]}</button>
               )}
-              {(next === "hash" || next === "lookup") && !isEntryLookup(query) && (
+              {next === "lookup" && !isEntryLookup(query) && (
+                <>
+                  <SuggestionButton item={recent} send={send} />
+                  <SuggestionButton item={transfer} send={send} />
+                </>
+              )}
+              {next === "hash" && (
                 <button
                   onClick={() => send("Find recent activity", ask({ task: "discover" }, "address"))}
                 >

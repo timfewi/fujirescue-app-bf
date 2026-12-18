@@ -38,7 +38,7 @@ Choose **Examples → Real Fuji receipt** to inspect a public Fuji transaction. 
 For your own lookup, start a new chat. Live checks run by default.
 
 - **With a transaction link**, type `Check my guestbook entry` followed by the explorer URL or public hash. Choose **Verify guestbook entry** after confirmation if the server has no guestbook configured. Reply with the exact message and public guestbook address when asked.
-- **With only the message**, choose **Find an entry** under **Check a transaction** or **Guestbook**. Send the exact text. If asked, paste the guestbook address. A public sender address can narrow the results. Connecting MetaMask is optional.
+- **With only the message**, choose **Find an entry** under **Guestbook**. Send the exact text. If asked, paste the guestbook address. A public sender address can narrow the results. Connecting MetaMask is optional. A generic transaction check never assumes the guestbook; choose **Recent transactions** there if you only have a public wallet address.
 
 If the search finds no recent match, try the hash from your wallet activity. A hash lookup can check transactions older than the 2,000-block search window.
 

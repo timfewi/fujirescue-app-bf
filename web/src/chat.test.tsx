@@ -1,7 +1,16 @@
 import { expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { App } from "./App";
-import { answerFor, ask, demoQuery, explain, parseMessage, remember, type Answer } from "./chat";
+import {
+  answerFor,
+  ask,
+  demoQuery,
+  explain,
+  isEntryLookup,
+  parseMessage,
+  remember,
+  type Answer,
+} from "./chat";
 import { sampleHash } from "./data";
 
 const address = "0x" + "12".repeat(20);
@@ -254,6 +263,21 @@ test("a generic lookup accepts an address, but never treats prose as an entry", 
     next: "hash",
     query: { task: "transfer" },
   });
+});
+
+test("a generic lookup never assumes the guestbook", () => {
+  const lookup = ask({ task: "receipt" }, "lookup");
+  expect(isEntryLookup(lookup.query)).toBe(false);
+  expect(lookup.text).not.toMatch(/guestbook|find an entry/i);
+  expect(follow("Find my entry", lookup)).toMatchObject({
+    query: { task: "discover" },
+    next: "address",
+  });
+  expect(follow("I lost the guestbook link", lookup).next).toBe("code");
+  expect(
+    isEntryLookup(ask({ task: "receipt", question: "Check my guestbook entry" }, "lookup").query),
+  ).toBe(true);
+  expect(ask({ task: "receipt" }, "code").text).toContain("exact guestbook message");
 });
 
 test("a misspelled request to initiate keeps the swap target and never reuses a previous hash", () => {

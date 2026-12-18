@@ -94,6 +94,15 @@ test("chat switches topics, handles incomplete IDs and opens an offline demo", a
   await expect(page.locator(".reply").last()).toContainText("Demo");
 });
 
+test("a generic transaction check offers activity, not a guestbook search", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Check a transaction" }).click();
+  const reply = page.locator(".reply").last();
+  await expect(reply).toContainText("Paste a Fuji transaction link");
+  await expect(reply.getByRole("button", { name: "Recent transactions" })).toBeVisible();
+  await expect(reply.getByRole("button", { name: "Find an entry" })).toHaveCount(0);
+});
+
 test("wrong network, switch, account changes, revoke, reconnect and reload", async ({ page }) => {
   await wallet(page);
   const network = page.locator(".network");
@@ -154,11 +163,11 @@ test("sender search filters incoming activity for typed and connected addresses"
   await wallet(page);
   await page.getByText("Search with this account").click();
   await expect(page.locator(".activity-empty")).toHaveCount(1);
-  await ask(page, "Find receipts from", /public address/);
+  await ask(page, "Find receipts from", /public wallet address/);
   await page.getByText(/Use connected account/).click();
   await expect(page.locator(".activity-empty")).toHaveCount(2);
   await ask(page, "Find receipts from " + account, /No sent transactions/);
-  await ask(page, "Recent activity", /public address/);
+  await ask(page, "Recent activity", /public wallet address/);
   await page.getByText(/Use connected account/).click();
   await expect(page.getByText("Check receipt", { exact: true })).toBeVisible();
   expect(await calls(page)).toEqual(["eth_requestAccounts", "eth_chainId"]);

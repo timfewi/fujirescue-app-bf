@@ -121,13 +121,12 @@ async def verify_post(post: PostCheck, stream: bool = False):
 async def run(q: Inquiry, request: Request, stream: bool = False):
     if q.mode == "demo":
         q.guestbook = BOOK
-    else:
+    elif q.entry_lookup:
         pinned = guestbook()
         if pinned and q.guestbook and q.guestbook.lower() != pinned.lower():
             raise HTTPException(422, "Unexpected workshop address")
         # A workshop pin constrains entry checks, not unrelated Fuji transactions.
-        if q.code or re.search(r"\b(guestbook|entry|entries)\b", q.question, re.I):
-            q.guestbook = pinned or q.guestbook
+        q.guestbook = pinned or q.guestbook
     return await respond(q, stream, key=grok_key(request) if q.use_grok else "")
 
 

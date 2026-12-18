@@ -33,6 +33,8 @@ DESCRIPTIONS = {
     "guide_usd": "Distinguish US dollars from USDC when a user asks to buy USD.",
     "guide_usdc": "Explain test USDC on Fuji and how to check for it.",
     "guide_swap": "Explain decentralized exchanges, token swaps and approvals.",
+    "guide_limit_order": "Explain why Fuji Rescue’s immediate swaps cannot place limit orders.",
+    "guide_deploy": "Explain the limits of contract deployment in the Lab.",
     "guide_bridge": "Explain moving assets between networks and the limits of Fuji checks.",
     "guide_gas": "Explain network fees and test AVAX.",
     "guide_wallet": "Explain wallet addresses, keys and connecting a wallet.",

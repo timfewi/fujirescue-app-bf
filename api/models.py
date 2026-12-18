@@ -8,6 +8,7 @@ from .rpc import ADDRESS, HASH
 
 TX_IN_TEXT = re.compile(r"(?<!\w)0x[a-fA-F0-9]{64}(?!\w)")
 CODE_IN_TEXT = re.compile(r"\b(?!ERC-)[A-Z]{2,12}-[A-Z0-9]{2,12}\b")
+GUESTBOOK = re.compile(r"\bguest ?book\b", re.I)
 ADDRESS_IN_TEXT = re.compile(r"(?<!\w)0x[a-fA-F0-9]{40}(?!\w)")
 
 
@@ -42,6 +43,12 @@ class Inquiry(BaseModel):
     asset: Literal["AVAX"] | Address | None = None
     amount: Amount | None = None
 
+    @property
+    def entry_lookup(self) -> bool:
+        return bool(
+            self.mode == "demo" or self.guestbook or self.code or GUESTBOOK.search(self.question)
+        )
+
     @model_validator(mode="after")
     def extract(self):
         if not self.address:
@@ -55,11 +62,7 @@ class Inquiry(BaseModel):
             raise ValueError("Check one transaction at a time")
         if hashes:
             self.tx_hash = next(iter(hashes)).lower()
-        if self.code is None and (
-            self.mode == "demo"
-            or self.guestbook
-            or re.search(r"\b(guestbook|entry|message|code)\b", self.question, re.I)
-        ):
+        if self.code is None and self.entry_lookup:
             codes = set(CODE_IN_TEXT.findall(self.question))
             if len(codes) == 1:
                 self.code = next(iter(codes))

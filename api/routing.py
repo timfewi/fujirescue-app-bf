@@ -30,6 +30,12 @@ GUIDES = {
         "has no cash value. You don’t need to spend real dollars to practice. I can’t buy "
         "USDC for you, but I can check your test balance or trace a transfer."
     ),
+    "guide_limit_order": (
+        "Fuji Rescue doesn’t support limit orders. No order was placed. "
+        "A sell limit of 25 USDC per AVAX means you’ll only sell at 25 or higher. "
+        "The order can stay open and may never fill. Here, a swap runs once after approval. "
+        "Its minimum output can stop a bad trade, but it won’t wait for your target price."
+    ),
     "guide_swap": (
         "A decentralized exchange (DEX) swaps one token for another. Try “Swap 0.01 AVAX "
         "to USDC” to compare quotes from LFJ and Pangolin on Fuji. Review the minimum "
@@ -63,7 +69,13 @@ GUIDES = {
     "guide_contract": (
         "Choose Interact with a contract to read a Fuji contract or prepare a zero-value "
         "write using its address, function signature and arguments. Writes require simulation "
-        "and approval in MetaMask. You can also use the guided guestbook lessons."
+        "and approval in MetaMask. To check a previous call, paste its transaction hash. "
+        "The guestbook is a guided example."
+    ),
+    "guide_deploy": (
+        "Fuji Rescue can only deploy its built-in guestbook contract. For that exercise, "
+        "choose Examples → Create a guestbook. To check an existing deployment, paste its "
+        "transaction hash."
     ),
 }
 
@@ -106,8 +118,8 @@ def routes(q: Inquiry) -> list[str]:
         if q.mode == "live" and q.address and q.tx_hash and q.asset:
             return ["trace_transfer", "ask_transfer"]
         return ["ask_transfer"]
-    entry = q.guestbook or re.search(r"\b(guestbook|entry|entries)\b", question)
-    receipt = re.search(r"\b(receipts?|transactions?|hash)\b", question)
+    entry = q.entry_lookup
+    receipt = re.search(r"\b(receipts?|transactions?|hash|txs?)\b", question)
     movement = re.search(r"\b(transfer\w*|sent|received|arriv\w*)\b", question)
     if q.tx_hash:
         if movement and not (receipt or q.code or entry):
@@ -135,12 +147,12 @@ def routes(q: Inquiry) -> list[str]:
                 return ["ask_hash"]
             return ["guide_contract"]
     if q.mode == "live" and not past and not receipt:
-        if re.search(r"\b(deploy|deploying|first contract)\b", question) and re.search(
-            r"\b(guestbook|contract)\b", question
-        ):
+        if entry and re.search(r"\b(deploy|deploying|create|set up)\b", question):
             return ["first_contract", "ask_topic"]
-        if re.search(r"\b(first (fuji )?entry|post|publish|sign the guestbook)\b", question):
+        if entry and re.search(r"\b(first (fuji )?entry|post|publish|write|sign)\b", question):
             return ["first_post", "ask_topic"]
+        if contract and re.search(r"\b(deploy|deploying|first contract|create)\b", question):
+            return ["guide_deploy"]
     if entry or q.mode == "demo":
         options = (
             ["ask_hash", "ask_code"] if receipt or q.mode == "demo" else ["ask_code", "ask_hash"]
@@ -149,7 +161,18 @@ def routes(q: Inquiry) -> list[str]:
             options.append("extract_entry")
         return options
 
+    if (
+        not past
+        and not receipt
+        and re.search(
+            r"\blimit[\s-]+(?:orders?|buys?|sells?|swaps?)\b|\b(?:buy|sell) limit\b", question
+        )
+    ):
+        return ["guide_limit_order"]
+
     lookup = re.search(r"\b(track|trace|find|verify|check|where|status|history)\b", question)
+    if lookup and not receipt and re.search(r"\b(entry|entries)\b", question):
+        return ["ask_activity"]
     if not past and not lookup and not re.search(r"\bbalances?\b", question):
         if re.search(r"\bfirst (fuji )?transaction\b", question):
             return ["guide_basics", "first_post", "ask_topic"]

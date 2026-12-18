@@ -140,7 +140,7 @@ def test_transfer_and_consent(monkeypatch):
 )
 def test_model_cannot_supply_a_write_or_arguments(tool):
     result, calls = ask(
-        tool, arguments={"to": OTHER, "data": "0x1234"}, question="Deploy a contract"
+        tool, arguments={"to": OTHER, "data": "0x1234"}, question="Deploy a guestbook"
     )
     assert len(calls) == 1 and result.agent == "fallback"
     assert result.intent.model_dump() == {"lesson": "deploy"}
@@ -165,6 +165,25 @@ def test_contract_interaction_explains_supported_choices(question):
     result, _ = ask("", consent=False, question=question)
     assert result.next_step == "guide_contract" and "guestbook" in result.guidance
     assert not result.intent and not result.funds and not result.receipt
+
+
+@pytest.mark.parametrize(
+    "question, state, step",
+    [
+        ("Find an entry", "needs_activity", "ask_activity"),
+        ("Deploy a contract", "guide", "guide_deploy"),
+        ("How do I place a limit order?", "guide", "guide_limit_order"),
+    ],
+)
+def test_generic_requests_do_not_assume_the_guestbook(question, state, step):
+    result, _ = ask("", consent=False, question=question)
+    assert (result.state, result.next_step) == (state, step)
+    assert not result.intent
+
+
+def test_guestbook_questions_still_request_an_entry_message():
+    result, _ = ask("", consent=False, question="Check my guestbook entry")
+    assert result.next_step == "ask_code" and not result.intent
 
 
 def test_contract_problems_check_existing_calls_before_offering_lessons():

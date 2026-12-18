@@ -645,7 +645,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
                 send={send}
                 welcome
                 connected={!!wallet.account}
-                demo={agent === "funds" || agent === "deploy" ? undefined : () => example()}
+                demo={agent === "auto" || agent === "post" ? () => example() : undefined}
               />
             )}
           </div>
