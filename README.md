@@ -12,6 +12,7 @@ Learn crypto basics, check balances, find transaction receipts and track transfe
 | [Balances](docs/funds.md) | Read AVAX and up to eight configured ERC-20 tokens at the same block. Fuji USDC is included by default. |
 | [Transfer tracking](docs/funds.md) | Compare recipient, asset and optional amount for direct AVAX and supported ERC-20 transfers. Without a hash, browse up to 20 recent transactions and 20 token contracts. |
 | [Send tokens](docs/wallet-actions.md) | Send test AVAX or ERC-20 tokens from chat or the wallet menu. Preview the amount, recipient and fee before approval. |
+| [Swap or stake AVAX](docs/wallet-actions.md#swap-or-stake-avax) | Compare LFJ and Pangolin quotes for native AVAX → Circle test USDC, or preview a GoGoPool liquid staking deposit for stAVAX. |
 | [Contract calls](docs/wallet-actions.md#call-a-contract) | Read a function or simulate a zero-value write using the contract address, function signature and arguments. |
 | MetaMask & gas | Switch to Fuji, simulate a transaction and compare the estimated fee with available test AVAX before approval. |
 | [Guestbook posts](docs/guestbook.md) | Publish 1–280 UTF-8 bytes to a verified guestbook and check the resulting receipt. |
@@ -20,7 +21,7 @@ Learn crypto basics, check balances, find transaction receipts and track transfe
 
 **No wallet required** for receipt and funds checks, offline demos or visual search replays. The chat uses local rules by default. [Grok](#optional-grok-integration) is optional.
 
-**Each transfer, contract write, guestbook post and deployment requires a separate MetaMask approval.** Use a dedicated test account. Guestbook messages are public and permanent. Never enter private keys, recovery phrases or personal information.
+**Each transfer, swap, staking deposit, contract write, guestbook post and deployment requires a separate MetaMask approval.** Use a dedicated test account. Guestbook messages are public and permanent. Never enter private keys, recovery phrases or personal information.
 
 [Workshop walkthrough](docs/08-wallet-assistant/README.md) · [Issue briefs](docs/08-wallet-assistant/issues.md) · [Checks and pilot status](docs/08-wallet-assistant/pilot.md)
 
@@ -61,7 +62,7 @@ Try **“Did it actually work?”** after checking a transaction. The Lab rechec
 - **Send tokens** or type `Send 1 USDC to <recipient>` to [prepare a transfer in chat](docs/wallet-actions.md). You can also use **Wallet → Send AVAX or tokens** for AVAX and configured tokens. Verify the full address, token contract and final fee in MetaMask. Save the hash and choose **Verify transfer** in chat or **Track transfer** in the wallet.
 - **Interact with a contract** or type `read <contract> total() returns (uint256)` to [call a function](docs/wallet-actions.md#call-a-contract). Reads require no signature. Writes attach zero AVAX and require approval.
 - [Wallet health check](docs/funds.md#wallet-health-check) under **Balances & transfers** checks test AVAX, recent activity and the latest unambiguous outgoing receipt.
-- **Crypto basics** explains transfers and swaps. Swaps are guidance only.
+- **Swap or stake AVAX** or type `Discover DEXes`, `Swap 0.01 AVAX to USDC` or `Stake 0.01 AVAX`. [Review quotes, minimum output and fees in chat](docs/wallet-actions.md#swap-or-stake-avax).
 - Type `Find receipts from` followed by a public wallet address to browse recent transactions.
 - **Check a transaction** accepts a hash, explorer link or exact guestbook message.
 - **Balances & transfers** accepts a public address or transfer link.
@@ -93,7 +94,7 @@ For separate devices, use a single `./lab start` process behind an authenticated
 
 ## Buying tokens
 
-Try “Can you swap to 1 USDC?” followed by “Please initiate it for me.” The chat remembers the requested output for that follow-up and offers balance and receipt checks. It cannot initiate a swap. No order or wallet request is created.
+Swaps use an exact AVAX input. If you ask for “1 USDC” as the output, choose **Swap AVAX to USDC** and enter the AVAX you want to spend. Compare the estimated and minimum amounts before approving.
 
 Try “Could you buy me USD for 1 dollar?” The Lab explains that USD means US dollars. Choose **I meant USDC** for the difference between dollars and test USDC, then **Check my balance** or **Track a transfer**. Fuji test tokens have no cash value. The Lab cannot spend money or place buy or sell orders.
 

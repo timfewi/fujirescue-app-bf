@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { formatEther, keccak256 } from "viem";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import { formatEther, formatUnits, keccak256 } from "viem";
 import type { Send } from "./ChatView";
+import { usdc } from "./defi";
 import type { Token } from "./Funds";
 import type { WalletState } from "./MetaMask";
 import { fujiId } from "./wallet";
@@ -97,6 +98,32 @@ export function WalletAction({ initial, submission, record, tokens, wallet, send
                 <dt>Recipient</dt><dd>{draft.recipient}</dd>
                 {quote.tx.data !== "0x" && <><dt>ERC-20 contract</dt><dd>{quote.tx.to}</dd></>}
               </>
+            ) : draft.kind === "swap" || draft.kind === "stake" ? (
+              <>
+                <dt>Call value</dt><dd>{draft.amount} AVAX</dd>
+                <dt>Balance</dt><dd>{quote.balance} AVAX</dd>
+                {quote.swap ? (
+                  <>
+                    {Object.entries(quote.swap.estimates).map(([venue, output]) => (
+                      <Fragment key={venue}>
+                        <dt>{venue}</dt>
+                        <dd>{output ? `${formatUnits(output, 6)} USDC` : "Quote unavailable"}</dd>
+                      </Fragment>
+                    ))}
+                    <dt>Receive</dt><dd><strong>{quote.output} USDC via {quote.swap.venue}</strong></dd>
+                    <dt>Minimum</dt><dd>{formatUnits(quote.swap.minimum, 6)} USDC · 0.5% slippage limit</dd>
+                    <dt>Deadline</dt><dd>{new Date(Number(quote.swap.deadline) * 1000).toLocaleTimeString()}</dd>
+                    <dt>USDC</dt><dd>{usdc}</dd>
+                    <dt>Router</dt><dd>{quote.tx.to}</dd>
+                  </>
+                ) : (
+                  <>
+                    <dt>GoGoPool</dt><dd>{quote.tx.to}</dd>
+                    <dt>Estimate</dt><dd><strong>{quote.output} stAVAX</strong></dd>
+                  </>
+                )}
+                <dt>Recipient</dt><dd>{quote.tx.from}</dd>
+              </>
             ) : (
               <>
                 <dt>Contract</dt><dd>{quote.tx.to}</dd>
@@ -116,6 +143,7 @@ export function WalletAction({ initial, submission, record, tokens, wallet, send
           {!read && (
             <p>
               {draft.kind === "call" && "The contract can change balances or permissions. Verify the function and arguments. "}
+              {draft.kind === "stake" && "This deposit has no minimum share guarantee. Withdrawals may be queued. "}
               Preview valid for 60 seconds. Check the final fee and destination in MetaMask.
             </p>
           )}
@@ -149,6 +177,25 @@ export function WalletAction({ initial, submission, record, tokens, wallet, send
                   <input inputMode="decimal" value={draft.amount} placeholder="0.0" onChange={(e) => setDraft({ ...draft, amount: e.target.value.trim() })} />
                 </label>
               </>
+            ) : draft.kind === "swap" || draft.kind === "stake" ? (
+              <>
+                <strong>{draft.kind === "swap" ? "AVAX → USDC" : "AVAX → stAVAX · GoGoPool"}</strong>
+                <label>Amount in AVAX
+                  <input inputMode="decimal" value={draft.amount} placeholder="0.0" onChange={(e) => setDraft({ ...draft, amount: e.target.value.trim() })} />
+                </label>
+                {draft.kind === "swap" && (
+                  <>
+                    <div className="chips">
+                      {(["Best output", "LFJ", "Pangolin"] as const).map(venue => (
+                        <button key={venue} aria-pressed={draft.venue === venue} onClick={() => setDraft({ ...draft, venue })}>
+                          {venue}
+                        </button>
+                      ))}
+                    </div>
+                    <p>Best output compares USDC before gas. The router wraps AVAX during the swap.</p>
+                  </>
+                )}
+              </>
             ) : (
               <>
                 <div className="chips">
@@ -174,7 +221,7 @@ export function WalletAction({ initial, submission, record, tokens, wallet, send
             <button className="primary" disabled={disabled} onClick={wallet.switchNetwork}>Switch to Fuji</button>
           ) : (
             <button className="primary" disabled={disabled} onClick={() => run()}>
-              {busy ? "Checking…" : read ? "Read contract" : "Simulate transaction"}
+              {busy ? "Checking…" : read ? "Read contract" : draft.kind === "swap" ? "Compare quotes & simulate" : "Simulate transaction"}
             </button>
           )}
           {wallet.notice && <p role="status">{wallet.notice === "missing" ? "MetaMask not detected." : wallet.notice}</p>}

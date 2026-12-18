@@ -10,7 +10,7 @@ const hash = "0x" + "ab".repeat(32);
 const tokens = [{ address: usdc, decimals: 6, symbol: "USDC" }];
 const native: Draft = { kind: "send", amount: "0.01", recipient, asset: "AVAX" };
 const token: Draft = { ...native, amount: "1.000001", asset: "USDC" };
-const word = (n: number) => "0x" + n.toString(16).padStart(64, "0");
+const word = (n: number | bigint) => "0x" + n.toString(16).padStart(64, "0");
 
 function setup() {
   const submitted: unknown[] = [];
@@ -25,6 +25,10 @@ function setup() {
       on() {}, removeListener() {},
       async request({ method, params }) {
         if (method === "eth_sendTransaction") submitted.push(params?.[0]);
+        if (method === "eth_call") {
+          const selector = (params?.[0] as { data: string }).data.slice(0, 10);
+          if (selector in answers) return answers[selector];
+        }
         if (method === "eth_call" && (params?.[0] as { data: string }).data === "0x313ce567")
           return word(6);
         if (method === "eth_call" && (params?.[0] as { data: string }).data.startsWith("0x70a08231"))
@@ -39,7 +43,7 @@ function setup() {
   return { preview, submitted, answers };
 }
 
-test("only explicit commands open a draft, never a lookup or a swap", () => {
+test("only explicit commands open a draft, never a lookup or an output target", () => {
   expect(parseMessage(`Please send 0.01 AVAX to ${recipient}`, "auto", []))
     .toMatchObject({ draft: native });
   expect(parseDraft(`send 1.000001 USDC to ${recipient}`)).toEqual(token);
@@ -48,6 +52,95 @@ test("only explicit commands open a draft, never a lookup or a swap", () => {
     `I sent 1 AVAX to ${recipient}`, "Demo send 1 AVAX", "swap to 1 USDC",
     `send 1 USDC to ${recipient} or ${sender}`, `check transfer ${hash}`,
   ]) expect(parseMessage(msg, "auto", tokens)).not.toHaveProperty("draft");
+});
+
+test("DEX discovery is informational; native input commands open local editors", () => {
+  for (const msg of ["Discover DEXes on Fuji", "Which DEX can I use?", "How does staking work?"]) {
+    const reply = parseMessage(msg, "funds", tokens);
+    expect(reply).toMatchObject({ topic: "defi" });
+    expect(reply).not.toHaveProperty("draft");
+  }
+  expect(parseMessage("Please exchange 0.1 AVAX to USDC", "auto", tokens))
+    .toMatchObject({ draft: { kind: "swap", amount: "0.1", venue: "Best output" } });
+  expect(parseDraft("swap AVAX for USDC via Pangolin"))
+    .toEqual({ kind: "swap", amount: "", venue: "Pangolin" });
+  expect(parseDraft("stake it")).toEqual({ kind: "stake", amount: "" });
+  expect(parseDraft("Stake 0.01 AVAX")).toEqual({ kind: "stake", amount: "0.01" });
+  for (const msg of ["swap 1 USDC to AVAX", "Demo stake 1 AVAX", `stake 1 AVAX with ${recipient}`,
+    "Swap 0.1 AVAX for 2 USDC", `swap 1 AVAX to USDC to ${recipient}`])
+    expect(parseMessage(msg, "auto", tokens)).not.toHaveProperty("draft");
+  expect(parseMessage("stake 1 AVAX", "auto", [], { query: { task: "receipt" }, next: "code", text: "" }))
+    .toEqual({ task: "receipt", code: "stake 1 AVAX" });
+});
+
+const words = (...values: bigint[]) => "0x" + values.map(n => word(n).slice(2)).join("");
+const amount = 10n ** 16n;
+const swap: Draft = { kind: "swap", amount: "0.01", venue: "Best output" };
+const wavax = 0xd00ae08403b9bbb9124bb305c09058e32c39a48cn;
+// Fuji LFJ LBQuoter response for a single V2.2 pair, plus a competing Pangolin quote.
+function market() {
+  const mocks = setup();
+  mocks.answers["0x0f902a40"] = words(
+    32n, 224n, 320n, 384n, 448n, 512n, 608n, 704n,
+    2n, wavax, BigInt(usdc), 1n, 0xf3b3ad0c0ef783d45c70fcdd6e50cb9bffa887e4n,
+    1n, 10n, 1n, 3n, 2n, amount, 188060n, 2n, amount, 188095n, 1n, 1000000000000000n,
+  );
+  mocks.answers["0xb066ea7c"] = word(188060);
+  mocks.answers["0xd06ca61f"] = mocks.answers["0xa2a1623d"] = words(32n, 2n, amount, 32058n);
+  return mocks;
+}
+
+test("best direct swap binds native value, USDC, wallet, slippage and original deadline", async () => {
+  const { preview, submitted } = market();
+  const quote = await preview(swap);
+  expect(quote.output).toBe("0.18806");
+  expect(quote.swap?.estimates).toEqual({ LFJ: 188060n, Pangolin: 32058n });
+  const deadline = BigInt(Math.floor(quote.expires / 1000) + 240);
+  const args = words(187120n, 128n, BigInt(sender), deadline, 96n, 160n, 224n,
+    1n, 10n, 1n, 3n, 2n, wavax, BigInt(usdc));
+  expect(quote.tx).toEqual({
+    from: sender, to: "0x18556DA13313f3532c54711497A8FedAC273220E",
+    value: "0x2386f26fc10000", data: `0xb066ea7c${args.slice(2)}`,
+  });
+  expect(submitted).toHaveLength(0);
+  await submitAction(quote, [], () => true, () => {});
+  expect(submitted).toEqual([{ ...quote.tx, chainId: "0xa869" }]);
+});
+
+test("one unavailable pool permits fallback but never substitutes for an explicit DEX", async () => {
+  const { preview, answers, submitted } = market();
+  const best = await preview(swap);
+  answers["0x0f902a40"] = "0x";
+  await expect(submitAction(best, [], () => true, () => {})).rejects.toThrow("changed");
+  await expect(preview({ ...swap, venue: "LFJ" })).rejects.toThrow("No quote");
+  const fallback = await preview(swap);
+  expect(fallback.swap?.venue).toBe("Pangolin");
+  expect(fallback.output).toBe("0.032058");
+  expect(fallback.tx.to).toBe("0x2D99ABD9008Dc933ff5c0CD271B88309593aB921");
+  answers["0xa2a1623d"] = words(32n, 2n, amount, 1n);
+  await expect(submitAction(fallback, [], () => true, () => {})).rejects.toThrow("differs");
+  answers["0xd06ca61f"] = words(32n, 2n, amount, 0n);
+  await expect(preview(swap)).rejects.toThrow("No direct");
+  expect(submitted).toHaveLength(0);
+});
+
+test("liquid staking attaches AVAX to depositAVAX and requires positive, stable shares plus gas", async () => {
+  const { preview, answers, submitted } = setup();
+  const stake: Draft = { kind: "stake", amount: "0.01" };
+  answers.eth_call = word(9n * 10n ** 15n);
+  const quote = await preview(stake);
+  expect(quote.output).toBe("0.009");
+  expect(quote.tx).toEqual({
+    from: sender, to: "0x3F964A0630b429FFB1797f2CE9fd8e5a45C5AD18",
+    data: "0xa0d065c3", value: "0x2386f26fc10000",
+  });
+  answers.eth_call = word(2);
+  await expect(submitAction(quote, [], () => true, () => {})).rejects.toThrow("changed");
+  answers.eth_getBalance = quote.tx.value;
+  await expect(preview(stake)).rejects.toThrow("Insufficient");
+  answers.eth_call = word(0);
+  await expect(preview(stake)).rejects.toThrow("shares");
+  expect(submitted).toHaveLength(0);
 });
 
 test("AVAX uses exact wei and only a fresh single-use quote can prompt", async () => {

@@ -86,11 +86,9 @@ GUIDES = {
         "USDC for you, but I can check your test balance or trace a transfer."
     ),
     "guide_swap": (
-        "A decentralized exchange (DEX) swaps one token for another. To send tokens to "
-        "someone, choose Send tokens instead. I can’t initiate swaps. For practice, "
-        "use a DEX that explicitly supports Fuji, select the two "
-        "test tokens and review the minimum you’ll receive, fees and any spending approval "
-        "in your wallet. An approval gives a contract permission to spend your tokens."
+        "A decentralized exchange (DEX) swaps one token for another. Try “Swap 0.01 AVAX "
+        "to USDC” to compare quotes from LFJ and Pangolin on Fuji. Review the minimum "
+        "output and fee before approving in MetaMask. Native AVAX needs no token approval."
     ),
     "guide_bridge": (
         "A bridge moves assets between networks. A swap exchanges one token for another. "

@@ -181,6 +181,11 @@ const entry = ["Find my guestbook entry", BookOpen, ask({ task: "receipt" }, "co
 const balance = ["Check my balance", Wallet, ask({ task: "funds" }, "address")] as const;
 const healthCheck = ["Wallet health check", ShieldCheck, ask({ task: "health" }, "address")] as const;
 const transfer = ["Track a transfer", ArrowRightLeft, ask({ task: "transfer" }, "hash")] as const;
+const defi = ["Swap or stake AVAX", ArrowRightLeft, explain("defi")] as const;
+const swap = ["Swap AVAX to USDC", ArrowRightLeft, editAction({
+  kind: "swap", amount: "", venue: "Best output",
+})] as const;
+const stake = ["Stake AVAX", Wallet, editAction({ kind: "stake", amount: "" })] as const;
 const sendTokens = ["Send tokens", ArrowRight, editAction({
   kind: "send", asset: "", amount: "", recipient: "",
 })] as const;
@@ -200,9 +205,9 @@ const guideQuestions = {
 
 type Suggestion = readonly [string, LucideIcon, Query | Answer];
 const starters: Record<Agent, Suggestion[]> = {
-  auto: [receipt, balance, sendTokens, interact, transfer, basics, guestbook],
+  auto: [receipt, balance, sendTokens, defi, interact, transfer, basics, guestbook],
   receipt: [receipt, ["Recent transactions", History, ask({ task: "discover" }, "address")], entry],
-  funds: [sendTokens, healthCheck, balance, transfer, ["Recent activity", History, ask({ task: "discover" }, "address")]],
+  funds: [sendTokens, defi, healthCheck, balance, transfer, ["Recent activity", History, ask({ task: "discover" }, "address")]],
   post: [write, entry],
   deploy: [create, guestbook],
 };
@@ -221,7 +226,7 @@ export function Starters({ agent, send, demo, welcome }: {
   agent: Agent; send: Send; demo?: () => void; welcome?: boolean;
 }) {
   const simple = welcome && agent === "auto";
-  const items = simple ? [receipt, balance, sendTokens, interact] : starters[agent];
+  const items = simple ? [receipt, balance, sendTokens, defi, interact] : starters[agent];
   return (
     <div className="chips starters">
       {items.map((item) => (
@@ -539,7 +544,13 @@ export function Reply({
               </button>
             </>
           )}
-          {(answer.topic || needsGuestbook) && (
+          {(answer.topic === "defi" || answer.action?.startsWith("a swap")) && (
+            <>
+              <SuggestionButton item={swap} send={send} />
+              <SuggestionButton item={stake} send={send} />
+            </>
+          )}
+          {((answer.topic && answer.topic !== "defi") || needsGuestbook) && (
             <button onClick={demo}>
               <CirclePlay size={16} /> Try a demo
             </button>
@@ -690,12 +701,15 @@ export function Reply({
                   </button>
                 ))}
               {funds?.kind === "balance" && (
-                <button
-                  title="Share this address with the Avalanche Data API"
-                  onClick={() => send("Recent activity · " + compact(funds.address), { task: "discover", address: funds.address })}
-                >
-                  Recent activity · {compact(funds.address)}
-                </button>
+                <>
+                  <button
+                    title="Share this address with the Avalanche Data API"
+                    onClick={() => send("Recent activity · " + compact(funds.address), { task: "discover", address: funds.address })}
+                  >
+                    Recent activity · {compact(funds.address)}
+                  </button>
+                  <SuggestionButton item={defi} send={send} />
+                </>
               )}
               {funds?.kind === "transfer" && (
                 <>

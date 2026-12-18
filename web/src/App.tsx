@@ -639,8 +639,8 @@ export function App() {
                   <p>
                     Ask a new question to change topics. Use × to cancel an exact guestbook message
                     reply first. Press Shift + Enter for a new line. Reloading clears chats, but
-                    public posts are permanent. Use Send tokens or Interact with a contract to
-                    prepare a Fuji transaction. MetaMask handles signing. Swaps are guidance only.
+                    public posts are permanent. Try “Swap 0.1 AVAX to USDC” or “Stake 0.1 AVAX”
+                    to simulate a Fuji transaction. MetaMask handles signing.
                   </p>
                   {config?.grok && (
                     <>

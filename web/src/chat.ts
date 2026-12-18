@@ -71,7 +71,7 @@ export type Memory = { address?: string; check?: Query };
 // Keep only explicit lookup targets. Never infer a user's wallet from a receipt.
 export function remember(answer: Answer, prior?: Memory): Memory {
   const { query, result, discovery, health } = answer;
-  if (answer.action) return { address: prior?.address };
+  if (answer.action || answer.topic === "defi") return { address: prior?.address };
   if (answer.topic || result?.guidance) return prior ?? {};
   if (answer.next === "address") return { address: prior?.address };
   if (health) return { address: query.address, check: health.latest };
@@ -106,6 +106,7 @@ export function withAddress(query: Query, address: string): Query {
 }
 
 export const basics = {
+  defi: "A decentralized exchange (DEX) swaps one token for another. Compare LFJ (Trader Joe) and Pangolin for native AVAX → Circle test USDC on Fuji. For liquid staking, GoGoPool takes AVAX and issues stAVAX shares.",
   guestbook: "A guestbook is a public message board on Fuji. You can practice posting a short note like “Hello Fuji!” and check that it arrived. Anyone can see your message, wallet address and posting time. You can’t edit or delete an entry, so leave out personal details.",
   wallet: "A wallet is an app for managing an account and approving transactions. MetaMask is the wallet this lab uses. You can try demos and look up public information without connecting one.",
   address: "A public wallet address identifies an account. On Fuji it starts with 0x. Copy it from your wallet to check a balance. Keep your password, private key and recovery words secret.",
@@ -262,6 +263,13 @@ function isActionFollowUp(text: string) {
 }
 
 export function editAction(draft: Draft): Answer {
+  if (draft.kind === "swap" || draft.kind === "stake") return {
+    query: { task: "funds" },
+    draft,
+    text: draft.kind === "swap"
+      ? "Enter the native AVAX to spend. Compare direct quotes from LFJ and Pangolin for Circle test USDC."
+      : "GoGoPool liquid staking deposits native AVAX on Fuji C-Chain. You receive stAVAX shares in the same wallet.",
+  };
   return {
     query: { task: draft.kind === "send" ? "funds" : "auto" },
     draft,
@@ -285,12 +293,25 @@ export function parseMessage(
   if (pending?.next === "code") return { ...pending.query, code: message };
   const draft = !demo && parseDraft(text);
   if (draft) return editAction(draft);
+  if (!demo && !/0x|https?:|["“”]|\b(guestbook|receipts?|history|transactions?|transfers?|failed|pending|balances?)\b/i.test(text)) {
+    const discovery = /\b(discover|find|show|list|compare|which|where|available|best|supported)\b/i.test(text);
+    if (/\b(defi|staking|stake|gogopool|lfj|pangolin|trader joe)\b/i.test(text) ||
+        /^(?:dex(?:es|s)?|decentralized exchanges?)[?.!]?$/i.test(text) ||
+        (discovery && /\b(dex(?:es|s)?|exchanges?|swaps?)\b/i.test(text)))
+      return explain("defi");
+  }
   if (!pending && !demo) {
     const follow = text.replace(/[?.!]+$/, "").trim();
     if (isActionFollowUp(follow)) {
       const action = previous?.action;
       if (action === "a token transfer")
         return editAction({ kind: "send", asset: "", recipient: "", amount: "" });
+      if (action === "a swap") return editAction({ kind: "swap", amount: "", venue: "Best output" });
+      if (action?.startsWith("a swap for "))
+        return {
+          query: { task: "auto" }, action,
+          text: `I can’t initiate ${action} as an exact output. Enter how much AVAX to spend instead. Nothing was submitted.`,
+        };
       if (previous?.topic === "contract")
         return editAction({ kind: "read", contract: "", signature: "", args: "[]" });
       return {
@@ -444,7 +465,7 @@ export function answerFor(query: Query, result: Result): Answer {
       action,
       result,
       text: result.next_step === "guide_swap" && action !== "a swap"
-        ? `I can’t initiate ${action}. On Fuji, you can practice with test tokens on a supported exchange. Check the input token, minimum output and fee before approving in your wallet.`
+        ? `You asked for ${action}. Fuji swaps use an exact AVAX input. Enter the AVAX to spend to see the estimated and minimum USDC output.`
         : result.guidance,
     };
   }

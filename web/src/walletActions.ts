@@ -14,9 +14,12 @@ import {
   type Hex,
 } from "viem";
 import type { Token } from "./Funds";
+import { depositData, findSwap, stakingVault, swapOutput, type Swap, type SwapDraft } from "./defi";
 import { firstAccount, fujiId, type Session } from "./wallet";
 
 export type Draft =
+  | SwapDraft
+  | { kind: "stake"; amount: string }
   | { kind: "send"; recipient: string; asset: string; amount: string }
   | { kind: "read" | "call"; contract: string; signature: string; args: string };
 
@@ -24,6 +27,17 @@ export type Draft =
 // In particular, never infer a destination from history or a model response.
 export function parseDraft(text: string): Draft | undefined {
   const command = text.replace(/^(?:(?:can|could|would) you )?(?:please )?/i, "");
+  const swap = command.match(
+    /^(?:swap|exchange|convert|trade)\s+(?:(\d+(?:\.\d+)?)\s*)?(?:native )?avax(?: \(evm value\))?(?:\s+(?:to|for|into)\s+usdc)?(?:\s+(?:on|via|using)\s+(lfj|trader joe|pangolin))?[?.!]?$/i,
+  );
+  if (swap) return {
+    kind: "swap", amount: swap[1] ?? "",
+    venue: !swap[2] ? "Best output" : /^pangolin$/i.test(swap[2]) ? "Pangolin" : "LFJ",
+  };
+  const stake = command.match(
+    /^(?:liquid )?stake(?:\s+(?:(\d+(?:\.\d+)?)\s*)?(?:native )?avax|\s+it)?(?:\s+(?:on|via|with)\s+gogopool)?[?.!]?$/i,
+  );
+  if (stake) return { kind: "stake", amount: stake[1] ?? "" };
   const send = command.match(
     /^(?:send|transfer)\s+(\d+(?:\.\d+)?)\s+(0x[\da-f]{40}|[a-z][a-z0-9._-]*)(?:\s+to\s+(0x[\da-f]{40}))?[?.!]?$/i,
   );
@@ -123,27 +137,47 @@ export type Quote = Readonly<{
   fee: bigint;
   expires: number;
   output: string;
+  swap?: Swap;
 }>;
 const available = new WeakSet<Quote>();
 
 export async function previewAction(
   input: Draft, tokens: Token[], session: Session, current: () => boolean,
 ): Promise<Quote> {
+  const quote = await simulate(input, tokens, session, current, Date.now() + 60000);
+  if (quote.draft.kind !== "read") available.add(quote);
+  return quote;
+}
+
+async function simulate(
+  input: Draft, tokens: Token[], session: Session, current: () => boolean, expires: number,
+): Promise<Quote> {
   const draft = Object.freeze({ ...input });
-  const expires = Date.now() + 60000;
   const from = address(session.account);
   const rpc = (method: string, ...params: unknown[]) => session.provider.request({ method, params });
   await checkSession(session, current);
   let tx: Tx;
   let assetBalance: string | undefined;
   let code: Hex = "0x";
+  let swap: Swap | undefined;
   let method: ReturnType<typeof contractData> | undefined;
   const codeAt = async (target: Address) => {
     const bytes = hex(await rpc("eth_getCode", target, "latest"));
     if (bytes === "0x") throw Error("No contract code at that address on Fuji.");
     return bytes;
   };
-  if (draft.kind === "send") {
+  if (draft.kind === "swap") {
+    const amount = transferAmount(draft.amount, 18);
+    // Five minutes from the original preview, including on revalidation.
+    const deadline = BigInt(Math.floor(expires / 1000) + 240);
+    swap = await findSwap(draft.venue, amount, from, deadline,
+      async (to, data) => hex(await rpc("eth_call", { to, data }, "latest")));
+    tx = { from, to: swap.to, value: toHex(amount), data: swap.data };
+    code = await codeAt(tx.to);
+  } else if (draft.kind === "stake") {
+    tx = { from, to: stakingVault, value: toHex(transferAmount(draft.amount, 18)), data: depositData };
+    code = await codeAt(tx.to);
+  } else if (draft.kind === "send") {
     const recipient = address(draft.recipient);
     if (recipient === from) throw Error("Choose a different recipient wallet.");
     if (draft.asset.toUpperCase() === "AVAX") {
@@ -184,7 +218,12 @@ export async function previewAction(
       (response.length !== 66 || BigInt(response) !== 1n))
     throw Error("The ERC-20 transfer simulation did not return success.");
   let output: string = response;
-  if (method?.fn.outputs.length) {
+  if (swap) {
+    output = swapOutput(swap, BigInt(tx.value), response);
+  } else if (draft.kind === "stake") {
+    if (response.length !== 66 || !BigInt(response)) throw Error("No stAVAX shares returned by GoGoPool.");
+    output = formatEther(BigInt(response));
+  } else if (method?.fn.outputs.length) {
     const decoded = decodeFunctionResult({ abi: [method.fn], functionName: method.fn.name, data: response });
     output = JSON.stringify(decoded, (_, value) => typeof value === "bigint" ? String(value) : value);
   }
@@ -197,15 +236,13 @@ export async function previewAction(
     fee = gas * price;
     if (balance < fee + BigInt(tx.value))
       throw Error(`Insufficient test AVAX for the amount and ${formatEther(fee)} AVAX estimated fee.`);
-    if (draft.kind === "send" && tx.data === "0x") assetBalance = formatEther(balance);
+    if (tx.value !== "0x0") assetBalance = formatEther(balance);
   }
   if (!current() || Date.now() >= expires) throw Error("Session or preview expired.");
-  const quote = Object.freeze({
+  return Object.freeze({
     session, draft, tx: Object.freeze(tx), codeHash: keccak256(code), fee, expires, output,
-    balance: assetBalance,
+    balance: assetBalance, swap,
   });
-  if (draft.kind !== "read") available.add(quote);
-  return quote;
 }
 
 export type Submission = { state: "prompt" | "uncertain" } | {
@@ -218,7 +255,7 @@ export async function submitAction(
   const stale = "Preview changed or expired. Simulate again.";
   if (!available.delete(quote) || Date.now() >= quote.expires) throw Error(stale);
   const { session, draft, tx } = quote;
-  const fresh = await previewAction(draft, tokens, session, current);
+  const fresh = await simulate(draft, tokens, session, current, quote.expires);
   if (fresh.tx.from !== tx.from || fresh.tx.to !== tx.to || fresh.tx.value !== tx.value || fresh.tx.data !== tx.data ||
       fresh.codeHash !== quote.codeHash || fresh.fee > quote.fee || fresh.output !== quote.output)
     throw Error(stale);

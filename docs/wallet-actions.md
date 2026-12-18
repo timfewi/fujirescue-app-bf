@@ -1,4 +1,4 @@
-# Send tokens and call contracts from chat
+# Send, swap, stake and call contracts from chat
 
 Open [Fuji Rescue Lab](http://127.0.0.1:5174). Use a separate MetaMask test account on Avalanche Fuji C-Chain (43113). You need test AVAX for fees on writes. Replace each placeholder below with the full public address, including `0x`, without angle brackets.
 
@@ -20,6 +20,31 @@ For AVAX and configured tokens, **Wallet → Send AVAX or tokens** uses the same
 4. Save the hash. **Check receipt** checks execution and sender. **Verify transfer** compares the expected recipient, amount and asset using the [transfer checker](funds.md). It can only verify amounts for supported tokens. An unlisted ERC-20 can be sent by address but may be reported as unsupported by the checker.
 
 Sending USDC requires an existing USDC balance. It does not exchange AVAX for USDC.
+
+## Swap or stake AVAX
+
+Choose **Swap or stake AVAX** or ask `Discover DEXes on Fuji` to see the available protocols without connecting a wallet. These commands open an editable draft:
+
+```text
+Swap 0.01 AVAX to USDC
+Exchange 0.01 AVAX for USDC via Pangolin
+Swap 0.01 AVAX to USDC on LFJ
+Stake 0.01 AVAX
+```
+
+Connect MetaMask on Fuji. The amount is **native AVAX attached as EVM transaction value**, plus a separate network fee. Neither action needs an ERC-20 spending approval. Output goes to the connected account.
+
+### Compare swaps
+
+**Compare quotes & simulate** requests direct WAVAX → USDC quotes from [LFJ’s Liquidity Book quoter](https://developers.lfj.gg/deployment-addresses/fuji) and [Pangolin](https://testnet.snowtrace.io/address/0x2D99ABD9008Dc933ff5c0CD271B88309593aB921). The selected router wraps the AVAX. The output is Circle’s Fuji USDC (`0x5425890298aed601595a70AB815c96711a31Bc65`), independent of custom `FUJI_TOKENS` symbols.
+
+**Best output** selects the largest available USDC estimate before gas. Select a specific DEX to require that venue. No quote means no swap on that venue. The router enforces a minimum output with at most 0.5% slippage and a five-minute deadline. Test pool prices can differ greatly from real market prices.
+
+### Liquid staking
+
+**Simulate transaction** calls `depositAVAX()` on [GoGoPool’s Fuji vault](https://github.com/multisig-labs/gogopool/blob/main/deployed/43113-addresses.json) (`0x3F964A0630b429FFB1797f2CE9fd8e5a45C5AD18`). The preview shows estimated stAVAX shares. The contract does not enforce a minimum share amount. This is a C-Chain liquid staking deposit. P-Chain delegation and withdrawals are outside the chat flow; the protocol may queue withdrawals.
+
+For either action, choose **Review in MetaMask** to recheck the simulation. After approval, **Check receipt** verifies execution and sender. It does not verify the final token amount. Check your wallet for the token balance.
 
 ## Call a contract
 
