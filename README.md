@@ -1,6 +1,6 @@
 # Fuji Rescue Lab
 
-An English-language, read-only receipt finder for the Avalanche Fuji testnet and [Team1 guestbook](https://github.com/avalancheteam1/workshops/blob/main/workshops/guestbook/en/README.md). This standalone prototype was built before the December 18, 2026 competition and stays outside the submission. It never connects to a wallet or signs a transaction.
+An English-language, read-only receipt finder for the Avalanche Fuji testnet and [Team1 guestbook](https://github.com/avalancheteam1/workshops/blob/main/workshops/guestbook/en/README.md). This standalone prototype was built before the December 18, 2026 competition and stays outside the submission. An optional MetaMask connection can fill the sender filter. The Lab never requests a signature or sends a transaction.
 
 ## Run locally
 
@@ -23,7 +23,7 @@ With [just](https://just.systems/) installed, run `just setup` to install both s
 3. Choose **Duplicate code**. Follow either branch to check a single receipt. Choose **RPC outage** to see why a missing response must remain unresolved.
 4. Choose **Live example** to look up a real public testnet receipt. A hash lookup goes straight to the receipt and block check. It requires no simulated search.
 
-The animation replays computed steps. Its timing does not measure RPC latency. Replay and scrubbing reuse the same result. Choosing a case or a recent search starts a fresh check. Recent searches stay in memory until cleared or the page is reloaded.
+The animation replays computed steps. Its timing does not measure RPC latency. Replay and scrubbing reuse the same result. Choosing a case or a recent search starts a fresh check. Searches with a sender filter reopen for review before submission. Recent searches stay in memory until cleared or the page is reloaded.
 
 | One-click case | Source | Expected outcome |
 |---|---|---|
@@ -39,6 +39,14 @@ The animation replays computed steps. Its timing does not measure RPC latency. R
 Use Space to pause or resume, arrow keys to step through a trace, slash to focus the search field, and Escape to leave presentation mode. The speed control cycles through 1×, 2× and 0.5×. With reduced motion enabled, the result opens immediately.
 
 Paste a public transaction hash or explorer URL into the search bar. Only the hash is extracted. The server never fetches a pasted URL. Code searches need the exact entry text and the public address of a [compatible guestbook](https://github.com/ahmedali8/avalancheteam1-builders-brunch-workshops/blob/main/packages/guestbook/contracts/src/Guestbook.sol). Use short, unique codes without leading or trailing spaces. Never enter private keys, seed phrases or personal information.
+
+## Optional MetaMask connection
+
+Choose **Connect MetaMask** in a browser with the [MetaMask extension](https://metamask.io/download/). Approve account access, then choose **Search with this account**. Enter a hash or an entry and select **Check receipt**. You can also select **Use MetaMask** under **Guestbook & wallet** in a live custom search.
+
+Connecting alone does not send an address to the server. Submitting a filtered search sends the displayed public address to the local API. A code search can include it in a public Fuji RPC log filter. The filter follows account changes until submission. Demos, quick lookups and live examples never automatically use the connected account.
+
+The wallet panel shows your network. **Switch to Fuji** asks MetaMask to switch to Avalanche Fuji C-Chain (43113) or add it if missing. This is optional: all live checks use Fuji regardless of your wallet network. **Disconnect** asks MetaMask to revoke site access. If unsupported, remove the permission in MetaMask. Reloading clears the Lab’s connection and recent searches, not wallet permissions.
 
 ## Optional Grok integration
 

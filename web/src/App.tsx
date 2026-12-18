@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { examples, initial, type Config, type Inquiry, type Result } from "./data";
 import { Report } from "./Report";
+import { useMetaMask, WalletButton, WalletPanel } from "./MetaMask";
 import { Visual } from "./Visual";
 import { normalizeLookup, framesFor, compact, groupsFor } from "./playback";
 
@@ -41,17 +42,26 @@ const addressPattern = /^0x[0-9a-f]{40}$/i;
 const icons = [Radio, Link2Off, FileWarning, Split, Unplug, Ban];
 const order = [1, 3, 2, 4, 5, 0];
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+type SearchForm = Inquiry & { useAccount?: boolean };
+const panelNames = {
+  form: "Custom search",
+  help: "Quick guide",
+  report: "Inspection log",
+  wallet: "MetaMask",
+};
+
 export function App() {
+  const wallet = useMetaMask();
   const [config, setConfig] = useState<Config>();
   const [entry, setEntry] = useState("");
-  const [form, setForm] = useState<Inquiry>(initial);
+  const [form, setForm] = useState<SearchForm>(initial);
   const [active, setActive] = useState<Inquiry>({ ...initial, mode: "demo", input: "ALP-42" });
   const [open, setOpen] = useState(false);
   const [grok, setGrok] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
-  const [panel, setPanel] = useState<"form" | "help" | "report">("help");
+  const [panel, setPanel] = useState<keyof typeof panelNames>("help");
   const [speed, setSpeed] = useState(1);
   const [step, setStep] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -66,7 +76,9 @@ export function App() {
   const demo = form.mode === "demo";
   const pinned = demo ? "" : config?.guestbook;
   const isCode = !!form.input.trim() && !normalizeLookup(form.input).startsWith("0x");
-  const showFields = open || (isCode && !demo && !pinned);
+  const showFields = open || !!form.useAccount || (isCode && !demo && !pinned);
+  const { useAccount, ...fields } = form;
+  const signer = useAccount ? wallet.account : form.signer;
   const label = "Hash, explorer link or exercise code";
   const cases = examples();
   const frames = result ? framesFor(result) : [];
@@ -146,7 +158,7 @@ export function App() {
       setPaused(false);
     } else setPaused(!paused);
   }
-  function change(patch: Partial<Inquiry>) {
+  function change(patch: Partial<SearchForm>) {
     setForm({ ...form, ...patch });
     setError("");
   }
@@ -173,7 +185,7 @@ export function App() {
     setGraph(i === 3);
     void investigate(query);
   }
-  function custom(query: Inquiry = { ...initial, input: entry }) {
+  function custom(query: SearchForm = { ...initial, input: entry }) {
     setForm(query);
     setOpen(!!query.signer || !!query.guestbook);
     show("form");
@@ -264,7 +276,8 @@ export function App() {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    void investigate(form);
+    if (signer === undefined) return;
+    void investigate({ ...fields, signer });
   }
   function modalTitle(text: string) {
     return (
@@ -297,7 +310,7 @@ export function App() {
               ref={search}
               spellCheck={false}
               aria-label={label}
-              placeholder={label}
+              placeholder="Hash, explorer link or code"
               value={entry}
               onChange={(e) => setEntry(e.target.value)}
             />
@@ -331,6 +344,7 @@ export function App() {
             <button title={"Quick guide"} aria-label={"Quick guide"} onClick={() => show("help")}>
               <CircleHelp size={18} />
             </button>
+            <WalletButton wallet={wallet} open={() => show("wallet")} />
           </nav>
         </div>
       </header>
@@ -581,9 +595,13 @@ export function App() {
             <History size={15} />
             Recent
             {recent.map((item) => (
-              <button key={item.mode + item.input} onClick={() => void investigate(item)}>
+              <button
+                key={item.mode + item.input}
+                onClick={() => (item.signer ? custom(item) : void investigate(item))}
+              >
                 {item.mode === "demo" ? "Demo · " : "Live · "}
                 {compact(item.input)}
+                {item.signer && " · " + compact(item.signer)}
               </button>
             ))}
             <button title={"Clear history"} aria-label={"Clear history"} onClick={() => setRecent([])}>
@@ -606,20 +624,22 @@ export function App() {
         </footer>
       </main>
       <dialog
-        aria-label={
-          panel === "form" ? "Custom search" : panel === "help" ? "Quick guide" : "Inspection log"
-        }
+        aria-label={panelNames[panel]}
         ref={dialog}
         onClose={() => setError("")}
       >
+        {panel === "wallet" && (
+          <>
+            {modalTitle(panelNames.wallet)}
+            <WalletPanel
+              wallet={wallet}
+              search={() => custom({ ...initial, input: entry, useAccount: true })}
+            />
+          </>
+        )}
         {panel === "form" && (
           <>
-            <div className="panel-title">
-              <h2>Custom search</h2>
-              <button aria-label={"Close"} onClick={() => dialog.current?.close()}>
-                <X size={20} />
-              </button>
-            </div>
+            {modalTitle(panelNames.form)}
             <form onSubmit={submit} className="inquiry">
               <div className="switch" role="group" aria-label={"Source"}>
                 {(["live", "demo"] as const).map((mode) => (
@@ -629,7 +649,8 @@ export function App() {
                     aria-pressed={form.mode === mode}
                     onClick={() => {
                       if (form.mode !== mode) {
-                        change({ ...initial, mode });
+                        setForm({ ...initial, mode });
+                        setError("");
                         setOpen(false);
                       }
                     }}
@@ -689,7 +710,7 @@ export function App() {
                 className="extra-toggle"
                 aria-expanded={showFields}
                 onClick={() => setOpen(!showFields)}
-                disabled={!demo && isCode && !pinned}
+                disabled={form.useAccount || (!demo && isCode && !pinned)}
               >
                 <ChevronDown size={16} />
                 {demo ? "Filter by wallet" : "Guestbook & wallet"}
@@ -709,14 +730,30 @@ export function App() {
                     </label>
                   )}
                   <label>
-                    Public wallet address <small>optional</small>
+                    {form.useAccount ? "MetaMask account" : "Public wallet address"}
+                    <small>optional</small>
                     <input
                       className="mono"
-                      value={form.signer}
-                      placeholder="0x…"
+                      value={signer ?? ""}
+                      readOnly={form.useAccount}
+                      placeholder={signer === undefined ? "MetaMask disconnected" : "0x…"}
                       onChange={(e) => change({ signer: e.target.value })}
                     />
                   </label>
+                  {!demo && (wallet.account || form.useAccount) && (
+                    <button
+                      type="button"
+                      className="preset"
+                      onClick={() => {
+                        change({ useAccount: !form.useAccount });
+                        setOpen(true);
+                      }}
+                    >
+                      {form.useAccount
+                        ? "Use manual address"
+                        : `Use MetaMask · ${compact(wallet.account!)}`}
+                    </button>
+                  )}
                 </div>
               )}
               {error && (
@@ -728,7 +765,7 @@ export function App() {
                 <button
                   type="submit"
                   className="primary"
-                  disabled={busy || (!form.input.trim() && !form.question.trim())}
+                  disabled={busy || signer === undefined || (!form.input.trim() && !form.question.trim())}
                 >
                   {busy ? "Checking" : "Check receipt"}
                   <ArrowRight size={18} />
@@ -753,7 +790,7 @@ export function App() {
         )}
         {panel === "report" && result && (
           <>
-            {modalTitle("Inspection log")}
+            {modalTitle(panelNames.report)}
             <Report result={result} demo={test} inspect={inspect} />
           </>
         )}
