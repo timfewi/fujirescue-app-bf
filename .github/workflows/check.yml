@@ -52,6 +52,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run worker:build
       - run: node_modules/.bin/wrangler deploy --dry-run --config wrangler.prebuilt.json
+      - run: node_modules/.bin/playwright install --with-deps --only-shell chromium
       - name: Test the packaged Worker locally
         run: |
           node_modules/.bin/wrangler dev --local --config wrangler.prebuilt.json --ip 127.0.0.1 --port 8787 &
@@ -59,6 +60,7 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-delay 2 --retry-connrefused --max-time 10 -fsS http://127.0.0.1:8787/api/health
           bun scripts/smoke-worker.ts http://127.0.0.1:8787
+          WORKER_E2E=1 bun run e2e
       - name: Skip superseded main commits
         id: release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
