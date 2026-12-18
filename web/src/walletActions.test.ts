@@ -234,8 +234,59 @@ test("liquid staking attaches AVAX to depositAVAX and requires positive, stable 
   ).rejects.toThrow("changed");
   answers.eth_getBalance = quote.tx.value;
   await expect(preview(stake)).rejects.toThrow("Insufficient");
+  answers.eth_getBalance = "0xde0b6b3a7640000";
   answers.eth_call = word(0);
   await expect(preview(stake)).rejects.toThrow("shares");
+  expect(submitted).toHaveLength(0);
+});
+
+test("staking retries unavailable reads with the exact deposit and rechecks before wallet approval", async () => {
+  const { preview, answers, submitted } = setup();
+  const original = globalThis.fetch;
+  const reads: { method: string; params: unknown[] }[] = [];
+  answers.eth_call = answers.eth_estimateGas = Error("RPC unavailable");
+  globalThis.fetch = Object.assign(
+    async (url: unknown, init?: RequestInit) => {
+      expect(url).toBe("https://api.avax-test.network/ext/bc/C/rpc");
+      const request = JSON.parse(String(init?.body));
+      reads.push(request);
+      const result = request.method === "eth_call" ? word(8705480860483992n) : "0x17f3d";
+      return Response.json({ jsonrpc: "2.0", id: request.id, result });
+    },
+    { preconnect: original.preconnect },
+  );
+  try {
+    const quote = await preview({ kind: "stake", amount: "0.01" });
+    expect(quote.output).toBe("0.008705480860483992");
+    expect(quote.fee).toBe(0x17f3dn);
+    expect(submitted).toHaveLength(0);
+    await submitAction(
+      quote,
+      [],
+      () => true,
+      () => {},
+    );
+    const checks = [
+      { method: "eth_call", params: [quote.tx, "latest"] },
+      { method: "eth_estimateGas", params: [quote.tx] },
+    ];
+    expect(reads).toMatchObject([...checks, ...checks]);
+    expect(submitted).toEqual([{ ...quote.tx, chainId: "0xa869" }]);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("staking stops on insufficient funds, a vault revert or a declined wallet request", async () => {
+  const { preview, answers, submitted } = setup();
+  const stake: Draft = { kind: "stake", amount: "0.01" };
+  answers.eth_call = Error("execution reverted");
+  answers.eth_getBalance = "0x1";
+  await expect(preview(stake)).rejects.toThrow("Insufficient AVAX");
+  answers.eth_getBalance = "0xde0b6b3a7640000";
+  await expect(preview(stake)).rejects.toThrow("GoGoPool rejected");
+  answers.eth_call = Object.assign(Error(), { code: 4001 });
+  await expect(preview(stake)).rejects.toThrow("declined");
   expect(submitted).toHaveLength(0);
 });
 

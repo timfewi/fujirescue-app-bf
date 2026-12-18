@@ -5,7 +5,13 @@ import { usdc } from "./defi";
 import type { Token } from "./Funds";
 import type { WalletState } from "./MetaMask";
 import { fujiId } from "./wallet";
-import { previewAction, submitAction, type Draft, type Quote, type Submission } from "./walletActions";
+import {
+  previewAction,
+  submitAction,
+  type Draft,
+  type Quote,
+  type Submission,
+} from "./walletActions";
 import "./WalletAction.css";
 
 type Props = {
@@ -27,14 +33,31 @@ function Submitted({ status, send }: { status: Submission; send: Send }) {
       <strong>Submitted on Fuji · awaiting verification</strong>
       <code>{hash}</code>
       <div className="chips">
-        <button onClick={() => send("Check submitted receipt", {
-          task: "receipt", tx_hash: hash, signer: sender,
-        })}>Check receipt</button>
+        <button
+          onClick={() =>
+            send("Check submitted receipt", {
+              task: "receipt",
+              tx_hash: hash,
+              signer: sender,
+            })
+          }
+        >
+          Check receipt
+        </button>
         {draft.kind === "send" && (
-          <button onClick={() => send("Verify submitted transfer", {
-            task: "transfer", tx_hash: hash, address: draft.recipient, amount: draft.amount,
-            asset: draft.asset.toUpperCase() === "AVAX" ? "AVAX" : target,
-          })}>Verify transfer</button>
+          <button
+            onClick={() =>
+              send("Verify submitted transfer", {
+                task: "transfer",
+                tx_hash: hash,
+                address: draft.recipient,
+                amount: draft.amount,
+                asset: draft.asset.toUpperCase() === "AVAX" ? "AVAX" : target,
+              })
+            }
+          >
+            Verify transfer
+          </button>
         )}
       </div>
     </div>
@@ -54,7 +77,9 @@ export function WalletAction({ initial, submission, record, tokens, wallet, send
 
   useLayoutEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; };
+    return () => {
+      mounted.current = false;
+    };
   }, []);
   useLayoutEffect(() => {
     if (quote || notice) card.current?.scrollIntoView({ block: "nearest" });
@@ -75,7 +100,9 @@ export function WalletAction({ initial, submission, record, tokens, wallet, send
       record(status);
       if (!status) setNotice("Request declined. Nothing was submitted.");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "The wallet check failed. Review the inputs.");
+      setNotice(
+        error instanceof Error ? error.message : "The wallet check failed. Review the inputs.",
+      );
     } finally {
       setBusy(false);
     }
@@ -90,18 +117,33 @@ export function WalletAction({ initial, submission, record, tokens, wallet, send
         <>
           <strong>{read ? "Read result" : "Review simulation"}</strong>
           <dl>
-            <dt>From</dt><dd>{quote.tx.from}</dd>
+            <dt>From</dt>
+            <dd>{quote.tx.from}</dd>
             {draft.kind === "send" ? (
               <>
-                <dt>Send</dt><dd>{draft.amount} {draft.asset}</dd>
-                <dt>Balance</dt><dd>{quote.balance} {draft.asset}</dd>
-                <dt>Recipient</dt><dd>{draft.recipient}</dd>
-                {quote.tx.data !== "0x" && <><dt>ERC-20 contract</dt><dd>{quote.tx.to}</dd></>}
+                <dt>Send</dt>
+                <dd>
+                  {draft.amount} {draft.asset}
+                </dd>
+                <dt>Balance</dt>
+                <dd>
+                  {quote.balance} {draft.asset}
+                </dd>
+                <dt>Recipient</dt>
+                <dd>{draft.recipient}</dd>
+                {quote.tx.data !== "0x" && (
+                  <>
+                    <dt>ERC-20 contract</dt>
+                    <dd>{quote.tx.to}</dd>
+                  </>
+                )}
               </>
             ) : draft.kind === "swap" || draft.kind === "stake" ? (
               <>
-                <dt>Call value</dt><dd>{draft.amount} AVAX</dd>
-                <dt>Balance</dt><dd>{quote.balance} AVAX</dd>
+                <dt>Call value</dt>
+                <dd>{draft.amount} AVAX</dd>
+                <dt>Balance</dt>
+                <dd>{quote.balance} AVAX</dd>
                 {quote.swap ? (
                   <>
                     {Object.entries(quote.swap.estimates).map(([venue, output]) => (
@@ -110,45 +152,85 @@ export function WalletAction({ initial, submission, record, tokens, wallet, send
                         <dd>{output ? `${formatUnits(output, 6)} USDC` : "Quote unavailable"}</dd>
                       </Fragment>
                     ))}
-                    <dt>Receive</dt><dd><strong>{quote.output} USDC via {quote.swap.venue}</strong></dd>
-                    <dt>Minimum</dt><dd>{formatUnits(quote.swap.minimum, 6)} USDC · 0.5% slippage limit</dd>
-                    <dt>Deadline</dt><dd>{new Date(Number(quote.swap.deadline) * 1000).toLocaleTimeString()}</dd>
-                    <dt>USDC</dt><dd>{usdc}</dd>
-                    <dt>Router</dt><dd>{quote.tx.to}</dd>
+                    <dt>Receive</dt>
+                    <dd>
+                      <strong>
+                        {quote.output} USDC via {quote.swap.venue}
+                      </strong>
+                    </dd>
+                    <dt>Minimum</dt>
+                    <dd>{formatUnits(quote.swap.minimum, 6)} USDC · 0.5% slippage limit</dd>
+                    <dt>Deadline</dt>
+                    <dd>{new Date(Number(quote.swap.deadline) * 1000).toLocaleTimeString()}</dd>
+                    <dt>USDC</dt>
+                    <dd>{usdc}</dd>
+                    <dt>Router</dt>
+                    <dd>{quote.tx.to}</dd>
                   </>
                 ) : (
                   <>
-                    <dt>GoGoPool</dt><dd>{quote.tx.to}</dd>
-                    <dt>Estimate</dt><dd><strong>{quote.output} stAVAX</strong></dd>
+                    <dt>GoGoPool</dt>
+                    <dd>{quote.tx.to}</dd>
+                    <dt>Estimate</dt>
+                    <dd>
+                      <strong>{quote.output} stAVAX</strong>
+                    </dd>
                   </>
                 )}
-                <dt>Recipient</dt><dd>{quote.tx.from}</dd>
+                <dt>Recipient</dt>
+                <dd>{quote.tx.from}</dd>
               </>
             ) : (
               <>
-                <dt>Contract</dt><dd>{quote.tx.to}</dd>
-                <dt>Function</dt><dd>{draft.signature}</dd>
-                <dt>Arguments</dt><dd><bdi>{draft.args}</bdi></dd>
-                <dt>Call value</dt><dd>0 AVAX</dd>
-                <dt>Result</dt><dd><bdi>{quote.output}</bdi></dd>
+                <dt>Contract</dt>
+                <dd>{quote.tx.to}</dd>
+                <dt>Function</dt>
+                <dd>{draft.signature}</dd>
+                <dt>Arguments</dt>
+                <dd>
+                  <bdi>{draft.args}</bdi>
+                </dd>
+                <dt>Call value</dt>
+                <dd>0 AVAX</dd>
+                <dt>Result</dt>
+                <dd>
+                  <bdi>{quote.output}</bdi>
+                </dd>
               </>
             )}
-            {!read && <><dt>Estimated fee</dt><dd>{formatEther(quote.fee)} AVAX</dd></>}
+            {!read && (
+              <>
+                <dt>Estimated fee</dt>
+                <dd>{formatEther(quote.fee)} AVAX</dd>
+              </>
+            )}
           </dl>
           {quote.tx.data !== "0x" && (
-            <details><summary>Encoded call</summary><code>{quote.tx.data}</code></details>
+            <details>
+              <summary>Encoded call</summary>
+              <code>{quote.tx.data}</code>
+            </details>
           )}
-          {draft.kind === "send" && quote.tx.data === "0x" && quote.codeHash !== keccak256("0x") &&
-            <p>The recipient is a contract. Receiving AVAX may execute its code.</p>}
+          {draft.kind === "send" &&
+            quote.tx.data === "0x" &&
+            quote.codeHash !== keccak256("0x") && (
+              <p>The recipient is a contract. Receiving AVAX may execute its code.</p>
+            )}
           {!read && (
             <p>
-              {draft.kind === "call" && "The contract can change balances or permissions. Verify the function and arguments. "}
-              {draft.kind === "stake" && "This deposit has no minimum share guarantee. Withdrawals may be queued. "}
+              {draft.kind === "call" &&
+                "The contract can change balances or permissions. Verify the function and arguments. "}
+              {draft.kind === "stake" &&
+                "This deposit has no minimum share guarantee. Withdrawals may be queued. "}
               Preview valid for 60 seconds. Check the final fee and destination in MetaMask.
             </p>
           )}
           <div className="chips">
-            {!read && <button className="primary" disabled={disabled} onClick={() => run(quote)}>Review in MetaMask</button>}
+            {!read && (
+              <button className="primary" disabled={disabled} onClick={() => run(quote)}>
+                Review in MetaMask
+              </button>
+            )}
             <button disabled={disabled} onClick={() => setPreview(undefined)}>
               {read ? "Edit call" : "Cancel preview"}
             </button>
@@ -159,35 +241,67 @@ export function WalletAction({ initial, submission, record, tokens, wallet, send
           <fieldset disabled={disabled}>
             {draft.kind === "send" ? (
               <>
-                <label>Recipient address
-                  <input value={draft.recipient} placeholder="0x…" onChange={(e) => setDraft({ ...draft, recipient: e.target.value.trim() })} />
+                <label>
+                  Recipient address
+                  <input
+                    value={draft.recipient}
+                    placeholder="0x…"
+                    onChange={(e) => setDraft({ ...draft, recipient: e.target.value.trim() })}
+                  />
                 </label>
-                <label>Asset or ERC-20 contract address
-                  <input value={draft.asset} placeholder="AVAX, USDC or 0x…" onChange={(e) => setDraft({ ...draft, asset: e.target.value.trim() })} />
+                <label>
+                  Asset or ERC-20 contract address
+                  <input
+                    value={draft.asset}
+                    placeholder="AVAX, USDC or 0x…"
+                    onChange={(e) => setDraft({ ...draft, asset: e.target.value.trim() })}
+                  />
                 </label>
                 <div className="chips">
                   <button onClick={() => setDraft({ ...draft, asset: "AVAX" })}>AVAX</button>
                   {tokens.map(({ symbol, address }) => (
-                    <button key={address} title={address} onClick={() => setDraft({ ...draft, asset: symbol })}>
+                    <button
+                      key={address}
+                      title={address}
+                      onClick={() => setDraft({ ...draft, asset: symbol })}
+                    >
                       <bdi>{symbol}</bdi>
                     </button>
                   ))}
                 </div>
-                <label>Amount
-                  <input inputMode="decimal" value={draft.amount} placeholder="0.0" onChange={(e) => setDraft({ ...draft, amount: e.target.value.trim() })} />
+                <label>
+                  Amount
+                  <input
+                    inputMode="decimal"
+                    value={draft.amount}
+                    placeholder="0.0"
+                    onChange={(e) => setDraft({ ...draft, amount: e.target.value.trim() })}
+                  />
                 </label>
               </>
             ) : draft.kind === "swap" || draft.kind === "stake" ? (
               <>
-                <strong>{draft.kind === "swap" ? "AVAX → USDC" : "AVAX → stAVAX · GoGoPool"}</strong>
-                <label>Amount in AVAX
-                  <input inputMode="decimal" value={draft.amount} placeholder="0.0" onChange={(e) => setDraft({ ...draft, amount: e.target.value.trim() })} />
+                <strong>
+                  {draft.kind === "swap" ? "AVAX → USDC" : "AVAX → stAVAX · GoGoPool"}
+                </strong>
+                <label>
+                  Amount in AVAX
+                  <input
+                    inputMode="decimal"
+                    value={draft.amount}
+                    placeholder="0.0"
+                    onChange={(e) => setDraft({ ...draft, amount: e.target.value.trim() })}
+                  />
                 </label>
                 {draft.kind === "swap" && (
                   <>
                     <div className="chips">
-                      {(["Best output", "LFJ", "Pangolin"] as const).map(venue => (
-                        <button key={venue} aria-pressed={draft.venue === venue} onClick={() => setDraft({ ...draft, venue })}>
+                      {(["Best output", "LFJ", "Pangolin"] as const).map((venue) => (
+                        <button
+                          key={venue}
+                          aria-pressed={draft.venue === venue}
+                          onClick={() => setDraft({ ...draft, venue })}
+                        >
                           {venue}
                         </button>
                       ))}
@@ -196,13 +310,15 @@ export function WalletAction({ initial, submission, record, tokens, wallet, send
                   </>
                 )}
                 <details>
-                  <summary>See a sample {draft.kind === "swap" ? "swap" : "stake"} without a wallet</summary>
+                  <summary>
+                    See a sample {draft.kind === "swap" ? "swap" : "stake"} without a wallet
+                  </summary>
                   <p>Practice numbers only · 0.01 test AVAX</p>
                   {draft.kind === "swap" ? (
                     <p>
-                      Suppose LFJ offers 0.20 USDC and Pangolin offers 0.18 USDC. Best output
-                      picks LFJ. With a 0.5% price limit, you must receive at least 0.199 USDC
-                      or the swap fails. A failed swap can still cost a network fee.
+                      Suppose LFJ offers 0.20 USDC and Pangolin offers 0.18 USDC. Best output picks
+                      LFJ. With a 0.5% price limit, you must receive at least 0.199 USDC or the swap
+                      fails. A failed swap can still cost a network fee.
                     </p>
                   ) : (
                     <p>
@@ -211,40 +327,77 @@ export function WalletAction({ initial, submission, record, tokens, wallet, send
                     </p>
                   )}
                   <p>
-                    To try a live preview, connect a Fuji test account and keep some AVAX for
-                    fees. You can stop at “Cancel preview” without spending anything.
+                    To try a live preview, connect a Fuji test account and keep some AVAX for fees.
+                    You can stop at “Cancel preview” without spending anything.
                   </p>
                 </details>
               </>
             ) : (
               <>
                 <div className="chips">
-                  <button aria-pressed={read} onClick={() => setDraft({ ...draft, kind: "read" })}>Read only</button>
-                  <button aria-pressed={!read} onClick={() => setDraft({ ...draft, kind: "call" })}>Write transaction</button>
+                  <button aria-pressed={read} onClick={() => setDraft({ ...draft, kind: "read" })}>
+                    Read only
+                  </button>
+                  <button aria-pressed={!read} onClick={() => setDraft({ ...draft, kind: "call" })}>
+                    Write transaction
+                  </button>
                 </div>
-                <label>Contract address
-                  <input value={draft.contract} placeholder="0x…" onChange={(e) => setDraft({ ...draft, contract: e.target.value.trim() })} />
+                <label>
+                  Contract address
+                  <input
+                    value={draft.contract}
+                    placeholder="0x…"
+                    onChange={(e) => setDraft({ ...draft, contract: e.target.value.trim() })}
+                  />
                 </label>
-                <label>Function signature
-                  <input value={draft.signature} placeholder={read ? "total() returns (uint256)" : "set(uint256)"} onChange={(e) => setDraft({ ...draft, signature: e.target.value })} />
+                <label>
+                  Function signature
+                  <input
+                    value={draft.signature}
+                    placeholder={read ? "total() returns (uint256)" : "set(uint256)"}
+                    onChange={(e) => setDraft({ ...draft, signature: e.target.value })}
+                  />
                 </label>
-                <label>Arguments · JSON array
-                  <input value={draft.args} placeholder={read ? "[]" : "[42]"} onChange={(e) => setDraft({ ...draft, args: e.target.value })} />
+                <label>
+                  Arguments · JSON array
+                  <input
+                    value={draft.args}
+                    placeholder={read ? "[]" : "[42]"}
+                    onChange={(e) => setDraft({ ...draft, args: e.target.value })}
+                  />
                 </label>
               </>
             )}
           </fieldset>
-          <p>Use a separate test account. The wallet’s RPC receives simulation inputs.</p>
+          <p>
+            Use a separate test account. The wallet’s RPC receives simulation inputs.
+            {draft.kind === "stake" &&
+              " If unavailable, the Lab retries the staking check on Avalanche’s public Fuji RPC."}
+          </p>
           {!session ? (
-            <button className="primary" disabled={disabled} onClick={wallet.connect}>Connect MetaMask</button>
+            <button className="primary" disabled={disabled} onClick={wallet.connect}>
+              Connect MetaMask
+            </button>
           ) : session.chain !== fujiId ? (
-            <button className="primary" disabled={disabled} onClick={wallet.switchNetwork}>Switch to Fuji</button>
+            <button className="primary" disabled={disabled} onClick={wallet.switchNetwork}>
+              Switch to Fuji
+            </button>
           ) : (
             <button className="primary" disabled={disabled} onClick={() => run()}>
-              {busy ? "Checking…" : read ? "Read contract" : draft.kind === "swap" ? "Compare quotes & simulate" : "Simulate transaction"}
+              {busy
+                ? "Checking…"
+                : read
+                  ? "Read contract"
+                  : draft.kind === "swap"
+                    ? "Compare quotes & simulate"
+                    : "Simulate transaction"}
             </button>
           )}
-          {wallet.notice && <p role="status">{wallet.notice === "missing" ? "MetaMask not detected." : wallet.notice}</p>}
+          {wallet.notice && (
+            <p role="status">
+              {wallet.notice === "missing" ? "MetaMask not detected." : wallet.notice}
+            </p>
+          )}
           {notice && <p role="alert">{notice}</p>}
         </>
       )}

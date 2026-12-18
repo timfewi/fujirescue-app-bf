@@ -37,6 +37,7 @@ export function discoverMetaMask(host: WalletWindow, changed?: (provider: Provid
 }
 
 export const fujiId = 43113;
+export const fujiRpc = "https://api.avax-test.network/ext/bc/C/rpc";
 const chainId = "0x" + fujiId.toString(16);
 
 export function firstAccount(accounts: unknown) {
@@ -64,7 +65,7 @@ export async function switchToFuji(provider: Provider, current = () => true) {
           chainId,
           chainName: "Avalanche Fuji C-Chain",
           nativeCurrency: { name: "Avalanche", symbol: "AVAX", decimals: 18 },
-          rpcUrls: ["https://api.avax-test.network/ext/bc/C/rpc"],
+          rpcUrls: [fujiRpc],
           blockExplorerUrls: ["https://explorer-test.avax.network/c-chain"],
         },
       ],
