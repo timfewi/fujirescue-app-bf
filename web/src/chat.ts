@@ -25,10 +25,13 @@ export const prompts = {
   lookup:
     "Open the transaction in your wallet’s activity. Paste its link or ID (called a hash), or share a public wallet address to find recent transactions on Fuji.",
   code: "What was the exact guestbook message? Include every space. This only searches for an entry.",
-  guestbook: "Which guestbook should I search? Ask the workshop host for its public address. It starts with 0x and is different from your wallet address.",
+  guestbook:
+    "Which guestbook should I search? Ask the workshop host for its public address. It starts with 0x and is different from your wallet address.",
   signer: "Which account sent it? Paste the sender’s public wallet address or the transaction ID.",
-  address: "Copy the public address under the account name in your wallet and paste it here. It starts with 0x. You can leave your wallet disconnected.",
-  recipient: "Who should have received the transfer? Paste their public wallet address, starting with 0x.",
+  address:
+    "Copy the public address under the account name in your wallet and paste it here. It starts with 0x. You can leave your wallet disconnected.",
+  recipient:
+    "Who should have received the transfer? Paste their public wallet address, starting with 0x.",
   hash: "Open the transfer in your wallet’s activity. Copy its link or transaction ID (called a hash) and paste it here.",
   asset:
     "What did you expect to receive? Pick a token below or enter an amount and name, like 0.1 AVAX. You can also paste the token’s contract address.",
@@ -85,7 +88,8 @@ export function remember(answer: Answer, prior?: Memory): Memory {
     const tx_hash = query.tx_hash ?? result?.receipt?.tx_hash;
     if (tx_hash && !answer.next && !result?.original_state)
       return {
-        address: query.mode !== "demo" && query.signer === prior?.address ? prior?.address : undefined,
+        address:
+          query.mode !== "demo" && query.signer === prior?.address ? prior?.address : undefined,
         check: { ...query, tx_hash },
       };
   }
@@ -104,20 +108,27 @@ export function latestSent(data: Discovery): Query | undefined {
 }
 
 export function withAddress(query: Query, address: string): Query {
-  if (query.task === "discover" && /\b(from|sent by|last|latest|most recent)\b/i.test(query.question ?? ""))
+  if (
+    query.task === "discover" &&
+    /\b(from|sent by|last|latest|most recent)\b/i.test(query.question ?? "")
+  )
     return { ...query, address, signer: address };
   return { ...query, address };
 }
 
 export const basics = {
   defi: "A decentralized exchange (DEX) swaps one token for another. Compare LFJ (Trader Joe) and Pangolin for native AVAX → Circle test USDC on Fuji. For liquid staking, GoGoPool takes AVAX and issues stAVAX shares.",
-  guestbook: "A guestbook is a public message board on Fuji. You can practice posting a short note like “Hello Fuji!” and check that it arrived. Anyone can see your message, wallet address and posting time. You can’t edit or delete an entry, so leave out personal details.",
-  wallet: "A wallet is an app for managing an account and approving transactions. MetaMask is the wallet this lab uses. You can try demos and look up public information without connecting one.",
-  address: "A public wallet address identifies an account. On Fuji it starts with 0x. Copy it from your wallet to check a balance. Keep your password, private key and recovery words secret.",
+  guestbook:
+    "A guestbook is a public message board on Fuji. You can practice posting a short note like “Hello Fuji!” and check that it arrived. Anyone can see your message, wallet address and posting time. You can’t edit or delete an entry, so leave out personal details.",
+  wallet:
+    "A wallet is an app for managing an account and approving transactions. MetaMask is the wallet this lab uses. You can try demos and look up public information without connecting one.",
+  address:
+    "A public wallet address identifies an account. On Fuji it starts with 0x. Copy it from your wallet to check a balance. Keep your password, private key and recovery words secret.",
   fuji: "Fuji is Avalanche’s practice network, also called a testnet. You use test tokens here. Your real Avalanche balance is separate.",
   hash: "A transaction is an action sent to the network. Its ID, called a hash, works like a tracking number. Copy it from your wallet’s activity to check the result, called a receipt.",
   fee: "Gas measures the work a transaction requires. On Fuji, you pay the network fee in test AVAX, even when sending another token. Looking things up is free.",
-  contract: "A smart contract is a program on the network. Choose Interact with a contract to read a function or simulate a write with MetaMask on Fuji. The guestbook is a guided example.",
+  contract:
+    "A smart contract is a program on the network. Choose Interact with a contract to read a function or simulate a write with MetaMask on Fuji. The guestbook is a guided example.",
 };
 
 export function explain(topic: keyof typeof basics): Answer {
@@ -178,8 +189,7 @@ const quoted = /["“]([^"”]+)["”]/u;
 // Classify instructions independently of the selected agent and the last prompt.
 // No task means this can be a detail, e.g. "here's the hash" or "0.1 AVAX".
 function instruction(text: string, tx?: string, addr?: string): Task | undefined {
-  if (!tx && /\b(wallet health|health check)\b/i.test(text))
-    return "health";
+  if (!tx && /\b(wallet health|health check)\b/i.test(text)) return "health";
   if (!tx && /\b(last|latest|most recent) (transaction|tx)\b/i.test(text)) return "discover";
   const entry = /\b(guestbook|entries|entry)\b/i.test(text);
   const receipt = /\b(receipts?|transactions?(?! (?:hash|id)\b)|txs?)\b/i.test(text);
@@ -201,7 +211,11 @@ function instruction(text: string, tx?: string, addr?: string): Task | undefined
   // Keep contract questions out of the selected topic's default address/hash lookup.
   if (!entry && !transfer && /\b(contract|contarct)s?\b/i.test(text)) {
     if (tx || (past && !addr)) return "receipt";
-    if (/\b(interact(?:ing|ions?)?|calls?|calling|invoke|execute|problems?|issues?|errors?|troubleshoot|debug)\b/i.test(text))
+    if (
+      /\b(interact(?:ing|ions?)?|calls?|calling|invoke|execute|problems?|issues?|errors?|troubleshoot|debug)\b/i.test(
+        text,
+      )
+    )
       return "auto";
   }
   if (past || ((tx || lookup) && (receipt || entry))) return "receipt";
@@ -250,36 +264,45 @@ function guidedAction(step: Result["next_step"], question = "") {
       const target = question.match(/\b(?:to|for|into)\s+(\d+(?:\.\d+)?)\s*(USDC|AVAX)\b/i);
       return target ? `a swap for ${target[1]} ${target[2].toUpperCase()}` : "a swap";
     }
-    case "guide_send": return "a token transfer";
-    case "guide_bridge": return "a bridge transfer";
-    case "guide_buy": return "a trade";
+    case "guide_send":
+      return "a token transfer";
+    case "guide_bridge":
+      return "a bridge transfer";
+    case "guide_buy":
+      return "a trade";
     case "guide_usd":
-    case "guide_usdc": return "a purchase";
+    case "guide_usdc":
+      return "a purchase";
   }
 }
 
 function isActionFollowUp(text: string) {
   // Ignore misplaced spaces in short requests such as “pleas einitate for me”.
-  const words = text.toLowerCase().replace(/[\s,]+/g, "")
+  const words = text
+    .toLowerCase()
+    .replace(/[\s,]+/g, "")
     .replace(/^(?:(?:can|could|would)you)?(?:please|pls|plz)?/, "")
     .replace(/(?:forme)?(?:please|pls|now)?$/, "");
   return /^(?:(?:initi?ate|start|execute|proceed|goahead|do)(?:it|this|that)?)$/.test(words);
 }
 
 export function editAction(draft: Draft): Answer {
-  if (draft.kind === "swap" || draft.kind === "stake") return {
-    query: { task: "funds" },
-    draft,
-    text: draft.kind === "swap"
-      ? "Enter the native AVAX to spend. Compare direct quotes from LFJ and Pangolin for Circle test USDC."
-      : "GoGoPool liquid staking deposits native AVAX on Fuji C-Chain. You receive stAVAX shares in the same wallet.",
-  };
+  if (draft.kind === "swap" || draft.kind === "stake")
+    return {
+      query: { task: "funds" },
+      draft,
+      text:
+        draft.kind === "swap"
+          ? "Enter the native AVAX to spend. Compare direct quotes from LFJ and Pangolin for Circle test USDC."
+          : "GoGoPool liquid staking deposits native AVAX on Fuji C-Chain. You receive stAVAX shares in the same wallet.",
+    };
   return {
     query: { task: draft.kind === "send" ? "funds" : "auto" },
     draft,
-    text: draft.kind === "send"
-      ? "Review the recipient and amount. Simulate on Fuji before opening MetaMask."
-      : "Enter a Fuji contract address, function signature and JSON arguments. Read runs without a signature.",
+    text:
+      draft.kind === "send"
+        ? "Review the recipient and amount. Simulate on Fuji before opening MetaMask."
+        : "Enter a Fuji contract address, function signature and JSON arguments. Read runs without a signature.",
   };
 }
 
@@ -303,11 +326,19 @@ export function parseMessage(
     if (outgoing) return outgoing;
     if (draft) return editAction(draft);
   }
-  if (!demo && !/0x|https?:|["“”]|\b(guestbook|receipts?|history|transactions?|transfers?|failed|pending|balances?)\b/i.test(text)) {
-    const discovery = /\b(discover|find|show|list|compare|which|where|available|best|supported)\b/i.test(text);
-    if (/\b(defi|staking|stake|gogopool|lfj|pangolin|trader joe)\b/i.test(text) ||
-        /^(?:dex(?:es|s)?|decentralized exchanges?)[?.!]?$/i.test(text) ||
-        (discovery && /\b(dex(?:es|s)?|exchanges?|swaps?)\b/i.test(text)))
+  if (
+    !demo &&
+    !/0x|https?:|["“”]|\b(guestbook|receipts?|history|transactions?|transfers?|failed|pending|balances?)\b/i.test(
+      text,
+    )
+  ) {
+    const discovery =
+      /\b(discover|find|show|list|compare|which|where|available|best|supported)\b/i.test(text);
+    if (
+      /\b(defi|staking|stake|gogopool|lfj|pangolin|trader joe)\b/i.test(text) ||
+      /^(?:dex(?:es|s)?|decentralized exchanges?)[?.!]?$/i.test(text) ||
+      (discovery && /\b(dex(?:es|s)?|exchanges?|swaps?)\b/i.test(text))
+    )
       return explain("defi");
   }
   if (!pending && !demo) {
@@ -316,10 +347,12 @@ export function parseMessage(
       const action = previous?.action;
       if (action === "a token transfer")
         return editAction({ kind: "send", asset: "", recipient: "", amount: "" });
-      if (action === "a swap") return editAction({ kind: "swap", amount: "", venue: "Best output" });
+      if (action === "a swap")
+        return editAction({ kind: "swap", amount: "", venue: "Best output" });
       if (action?.startsWith("a swap for "))
         return {
-          query: { task: "auto" }, action,
+          query: { task: "auto" },
+          action,
           text: `I can’t initiate ${action} as an exact output. Enter how much AVAX to spend instead. Nothing was submitted.`,
         };
       if (previous?.topic === "contract")
@@ -333,14 +366,33 @@ export function parseMessage(
       };
     }
     const check = memory?.check;
-    if (/^(?:did (?:it|that|the transaction) (?:actually )?(?:work|succeed|go through)|check (?:it |that )?again|recheck(?: it)?|what happened to (?:it|that))$/i.test(follow))
+    if (
+      /^(?:did (?:it|that|the transaction) (?:actually )?(?:work|succeed|go through)|check (?:it |that )?again|recheck(?: it)?|what happened to (?:it|that))$/i.test(
+        follow,
+      )
+    )
       return check ?? ask({ task: "receipt" }, "lookup");
-    if (check?.task === "receipt" && !check.reviewed &&
-        /^(?:verify|check|compare) (?:my |the |that )?(?:guestbook (?:entry|message)|message)$/i.test(follow))
+    if (
+      check?.task === "receipt" &&
+      !check.reviewed &&
+      /^(?:verify|check|compare) (?:my |the |that )?(?:guestbook (?:entry|message)|message)$/i.test(
+        follow,
+      )
+    )
       return ask({ ...check, question: undefined }, "code");
-    if (memory?.address && /^(?:check |show )?(?:the )?balance (?:of|for) (?:that|this|the same) (?:address|wallet|account)$/i.test(follow))
+    if (
+      memory?.address &&
+      /^(?:check |show )?(?:the )?balance (?:of|for) (?:that|this|the same) (?:address|wallet|account)$/i.test(
+        follow,
+      )
+    )
       return { task: "funds", address: memory.address };
-    if (memory?.address && /^(?:show )?(?:recent )?activity for (?:that|this|the same) (?:address|wallet|account)$/i.test(follow))
+    if (
+      memory?.address &&
+      /^(?:show )?(?:recent )?activity for (?:that|this|the same) (?:address|wallet|account)$/i.test(
+        follow,
+      )
+    )
       return { task: "discover", address: memory.address };
   }
   if (!demo) {
@@ -474,9 +526,10 @@ export function answerFor(query: Query, result: Result): Answer {
       topic: result.next_step === "guide_contract" ? "contract" : undefined,
       action,
       result,
-      text: result.next_step === "guide_swap" && action !== "a swap"
-        ? `You asked for ${action}. Fuji swaps use an exact AVAX input. Enter the AVAX to spend to see the estimated and minimum USDC output.`
-        : result.guidance,
+      text:
+        result.next_step === "guide_swap" && action !== "a swap"
+          ? `You asked for ${action}. Fuji swaps use an exact AVAX input. Enter the AVAX to spend to see the estimated and minimum USDC output.`
+          : result.guidance,
     };
   }
   if (state === "needs_activity") return ask({ task: "discover" }, "address");
@@ -492,12 +545,25 @@ export function answerFor(query: Query, result: Result): Answer {
   if (funds) {
     // Generic transfer searches can match a payment from any sender. Rechecks
     // of our own submission must also match the wallet and direct transaction.
-    if (funds.kind === "transfer" && query.signer && query.tx_hash && query.address && query.asset && query.amount) {
-      const expected = { from: query.signer, hash: query.tx_hash, recipient: query.address,
-        asset: query.asset, amount: query.amount };
+    if (
+      funds.kind === "transfer" &&
+      query.signer &&
+      query.tx_hash &&
+      query.address &&
+      query.asset &&
+      query.amount
+    ) {
+      const expected = {
+        from: query.signer,
+        hash: query.tx_hash,
+        recipient: query.address,
+        asset: query.asset,
+        amount: query.amount,
+      };
       const mismatch = funds.state === "matched" && transferStatus(expected, funds) !== "confirmed";
       result = {
-        ...result, expected_signer: query.signer,
+        ...result,
+        expected_signer: query.signer,
         funds: mismatch ? { ...funds, state: "review_mismatch" } : funds,
       };
     }
@@ -544,131 +610,20 @@ export function answerFor(query: Query, result: Result): Answer {
   let text = `${title}. ${body}`;
   if (state === "verified" && receipt) {
     const entry = JSON.stringify(receipt.message);
-    text = query.mode === "demo"
-      ? `Imagine you posted ${entry} in a public guestbook and lost the link. I found the exact message in the sample records. Open the report to see the receipt. This demo didn’t post anything.`
-      : `I found ${entry} in the guestbook at block ${numberText(receipt.block)}. ` +
-        (query.signer ? "The sender matches the address you gave me." : "Check the sender in the report to see whose entry it is.");
+    text =
+      query.mode === "demo"
+        ? `Imagine you posted ${entry} in a public guestbook and lost the link. I found the exact message in the sample records. Open the report to see the receipt. This demo didn’t post anything.`
+        : `I found ${entry} in the guestbook at block ${numberText(receipt.block)}. ` +
+          (query.signer
+            ? "The sender matches the address you gave me."
+            : "Check the sender in the report to see whose entry it is.");
   }
   if (next === "code") text = "I found a guestbook entry. " + prompts.code;
   if (next === "signer") text = "I found more than one matching entry. " + prompts.signer;
   if (result.original_state)
-    text = "The original transaction ID didn’t confirm the entry. I checked the message separately. " + text;
+    text =
+      "The original transaction ID didn’t confirm the entry. I checked the message separately. " +
+      text;
   if (result.retry_after) text += ` Try again in ${result.retry_after} seconds.`;
   return { query: q, result, text, next };
-}
-
-export async function investigate(
-  query: Query,
-  grok: boolean,
-  signal: AbortSignal,
-  onStep?: (step: Step) => void,
-  chain?: number,
-): Promise<Answer> {
-  const { task, reviewed, ...fields } = query;
-  if (task === "health") return checkHealth(query, signal, onStep, chain);
-  const discover = task === "discover";
-  const route = discover ? "discover" : reviewed ? "verify-post" : "investigate";
-  const body = discover
-    ? { address: fields.address }
-    : reviewed
-      ? fields
-      : {
-          ...fields,
-          question:
-            task === "post"
-              ? "Post a guestbook entry"
-              : task === "deploy"
-                ? "Deploy a contract"
-                : fields.question,
-          use_grok: grok && !!fields.question,
-        };
-  const streaming = !discover && onStep && typeof TextDecoderStream !== "undefined";
-  const response = await fetch("/api/" + route + (streaming ? "?stream=true" : ""), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    signal,
-    body: JSON.stringify(body),
-  });
-  if (response.status === 422)
-    return {
-      query,
-      text: "I couldn’t check those details. Please check the address, message or amount and try again.",
-    };
-  if (!response.ok) throw Error();
-  if (streaming && response.headers.get("content-type")?.includes("application/x-ndjson"))
-    return answerFor(query, await readInvestigation(response, onStep));
-  const data = await response.json();
-  if (discover)
-    return {
-      query,
-      discovery: data,
-      text: query.signer
-        ? "I searched for recent transactions sent by this address on Fuji."
-        : "I searched for recent activity on Fuji.",
-    };
-  data.trace.forEach((step: Step) => onStep?.(step));
-  return answerFor(query, data);
-}
-
-export async function readInvestigation(response: Response, onStep: (step: Step) => void) {
-  if (!response.body) throw Error("Missing investigation");
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) throw Error("Investigation interrupted");
-      const lines = (buffer + value).split("\n");
-      buffer = lines.pop()!;
-      for (const line of lines) {
-        const event: { step?: Step; result?: Result } = JSON.parse(line);
-        if (event.result) return event.result;
-        if (event.step) onStep(event.step);
-      }
-    }
-  } finally {
-    reader.releaseLock();
-  }
-}
-
-async function checkHealth(
-  query: Query,
-  signal: AbortSignal,
-  onStep?: (step: Step) => void,
-  chain?: number,
-): Promise<Answer> {
-  const { address } = query;
-  if (!address) return ask(query, "address");
-  const health: Health = { chain, steps: [] };
-  function record(step: Step) {
-    health.steps.push(step);
-    onStep?.(step);
-  }
-  const [balances, activity] = await Promise.allSettled([
-    investigate({ task: "funds", address }, false, signal, record),
-    investigate({ task: "discover", address }, false, signal),
-  ]);
-  if (signal.aborted) throw Error("Stopped");
-  const funds = balances.status === "fulfilled" && balances.value.result?.funds;
-  if (funds && funds.kind === "balance") health.balance = funds;
-  else record({ action: "balances_unavailable", status: "warning", detail: "" });
-  if (activity.status === "fulfilled") health.sample = activity.value.discovery;
-  const sample = health.sample;
-  record({
-    action: "activity",
-    status: sample?.state === "ok" ? "ok" : "warning",
-    detail: sample ? `${sample.pages} pages · ${sample.state}` : "Unavailable",
-  });
-  health.latest = sample && latestSent(sample);
-  if (health.latest) {
-    record({ action: "latest", status: "info", detail: "" });
-    try {
-      health.receipt = (await investigate(health.latest, false, signal, record)).result;
-    } catch {
-      if (signal.aborted) throw Error("Stopped");
-    }
-    if (!health.receipt)
-      record({ action: "receipt_unavailable", status: "warning", detail: "" });
-  }
-  return { query, health, text: "" };
 }

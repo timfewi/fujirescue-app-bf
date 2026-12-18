@@ -2,7 +2,7 @@
   "name": "fuji-rescue-lab",
   "main": "cloudflare/worker.py",
   "build": {
-    "command": "bun run build && uv pip sync --python cpython-3.14.2-emscripten-wasm32-musl --target python_modules --only-binary :all: --preview-features pylock pylock.toml && bun scripts/build-worker.ts",
+    "command": "bun run worker:build",
     "watch_dir": ["api", "contracts"]
   },
   "compatibility_date": "2026-12-10",

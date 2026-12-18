@@ -9,13 +9,14 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .agent import Planner, investigate
+from .agent import investigate
 from .contracts import router as contracts_router
 from .contracts import sign_data
 from .fixture import BOOK, Demo
 from .funds import router as funds_router
 from .jury import grok_key, redeem
 from .models import Inquiry, PostCheck, Result, Trace
+from .planner import Planner
 from .refine import router as refine_router
 from .rpc import ADDRESS, Fuji
 from .runtime import WORKER, http_client, setting

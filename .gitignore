@@ -27,3 +27,4 @@ test-results/
 python_modules/
 /cloudflare/api/
 /cloudflare/contracts/
+/wrangler.prebuilt.json

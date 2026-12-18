@@ -4,8 +4,9 @@ import httpx
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from .agent import RESPONSES_URL, grok_limits
 from .jury import grok_key
+from .planner import RESPONSES_URL
+from .quota import model_limits
 from .runtime import http_client, setting
 
 router = APIRouter()
@@ -32,7 +33,7 @@ async def refine(draft: Draft, request: Request):
     indices = iter(range(len(values)))
     masked = LITERAL.sub(lambda _: f"[VALUE_{next(indices)}]", draft.prompt)
     try:
-        limits = await grok_limits()
+        limits = await model_limits()
         async with http_client() as client:
             response = await client.post(
                 RESPONSES_URL,

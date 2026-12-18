@@ -4,10 +4,11 @@ import json
 import httpx
 import pytest
 
-from api.agent import RESPONSES_URL, Planner, investigate
+from api.agent import investigate
 from api.fixture import BOOK, CASES, Demo
 from api.main import app, stream_check
 from api.models import Inquiry, Trace
+from api.planner import RESPONSES_URL, Planner
 from api.rpc import Fuji, RateLimited
 
 TX, WRONG, *_ = CASES

@@ -121,6 +121,15 @@ With Grok enabled, the open workshop panel can send anonymous issue counts to pr
 
 The chat model has at most three tool calls. The Lab computes verdicts, rejects arbitrary tool arguments and shows a local fallback on model failure. The model cannot select a destination, supply calldata or operate MetaMask.
 
+## Development checks
+
+Run `./lab setup` once after cloning. Bun installs Husky with the project dependencies. On Windows, use `lab.cmd` in place of `./lab`.
+
+- Before a commit, lint-staged runs Ruff on staged Python files, Oxlint and Oxfmt on staged TypeScript and TSX files, and Oxfmt on staged CSS files. Fixes are included in the commit. Unresolved errors stop it.
+- Before a push, Husky runs `./lab check`. The same checks run on GitHub on Linux, macOS and Windows. CI sets `HUSKY=0` so checkout and installation do not install hooks.
+- Run `./lab lint` to check Python and TypeScript or `./lab fmt` to format Python, TypeScript, TSX and CSS across the project. The formatter can change files outside your current task. Review the diff before committing.
+- The [Worker release job](docs/cloudflare.md#automatic-deployment) tests the production bundle in Chromium. Only a successful push to `main` can publish it.
+
 ## Run the tests
 
 ```sh

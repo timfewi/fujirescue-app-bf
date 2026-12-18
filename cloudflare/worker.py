@@ -7,7 +7,8 @@ from fastapi import HTTPException
 from workers import DurableObject, Response, WorkerEntrypoint, asgi
 
 from api.main import app
-from api.workshop import Access, Invite, Room, Update, new_code
+from api.quota import CREATE_CALLS, RESERVE_CALL
+from api.rooms import Access, Invite, Room, Update, new_code
 
 
 class Default(WorkerEntrypoint):
@@ -36,18 +37,11 @@ class Workshops(DurableObject):
             "CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, expires REAL, body TEXT)"
         )
 
-        self.sql.exec("CREATE TABLE IF NOT EXISTS calls (id INTEGER PRIMARY KEY, created REAL)")
+        self.sql.exec(CREATE_CALLS)
 
     async def reserve_call(self):
-        # Count every upstream attempt, including failures, before calling xAI.
-        # This quota is shared by all sessions and survives redeployments.
-        self.sql.exec(
-            "INSERT INTO calls(created) SELECT ? WHERE "
-            "(SELECT COUNT(*) FROM calls) < 500 AND "
-            "(SELECT COUNT(*) FROM calls WHERE created > ?) < 30",
-            time(),
-            time() - 60,
-        )
+        now = time()
+        self.sql.exec(RESERVE_CALL, now, now - 60)
         return self.sql.exec("SELECT changes() AS n").one()["n"] == 1
 
     async def schedule_cleanup(self):

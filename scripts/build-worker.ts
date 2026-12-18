@@ -11,3 +11,8 @@ for (const file of readdirSync("api")) {
   if (file.endsWith(".py")) copyFileSync("api/" + file, "cloudflare/api/" + file);
 }
 copyFileSync("contracts/Guestbook.json", "cloudflare/contracts/Guestbook.json");
+
+// CI tests and publishes the same files without re-running build hooks with credentials.
+const config = Bun.JSONC.parse(await Bun.file("wrangler.jsonc").text()) as Record<string, unknown>;
+delete config.build;
+await Bun.write("wrangler.prebuilt.json", JSON.stringify(config, null, 2));

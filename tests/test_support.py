@@ -6,11 +6,12 @@ import json
 import httpx
 import pytest
 
-from api.agent import Planner, investigate
+from api.agent import investigate
 from api.contracts import sign_data
 from api.fixture import BOOK, CASES, OTHER, WALLET, Demo, block_hash
 from api.main import app
 from api.models import Inquiry
+from api.planner import Planner
 
 TX = next(iter(CASES))
 BLOCK = CASES[TX][0]

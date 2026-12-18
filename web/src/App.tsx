@@ -14,7 +14,6 @@ import {
   ask,
   basics,
   demoQuery,
-  investigate,
   isEntryLookup,
   parseMessage,
   remember,
@@ -31,6 +30,7 @@ import { Lesson } from "./Lesson";
 import type { RequestInput } from "./LessonReceipt";
 import { useWorkshop } from "./useWorkshop";
 import { Workshop } from "./Workshop";
+import { investigate } from "./investigationClient";
 import { monitor } from "./monitor";
 import { Report } from "./Report";
 import { WelcomeBlocks } from "./Visual";
@@ -137,19 +137,19 @@ export function App() {
     const { source, result } = transfer;
     if (!source || !result) return;
     function record(chat: Thread): Thread {
-      const turn = chat.turns.find(t => t.answer.outgoing === source);
+      const turn = chat.turns.find((t) => t.answer.outgoing === source);
       if (!turn || !result || turn.answer.sent === result) return chat;
       const answer = { ...turn.answer, sent: result };
       const last = turn.answer === chat.followUp;
       return {
         ...chat,
-        turns: chat.turns.map(t => t === turn ? { ...turn, answer } : t),
+        turns: chat.turns.map((t) => (t === turn ? { ...turn, answer } : t)),
         followUp: last ? answer : chat.followUp,
         memory: last ? { check: transferLookup(result) } : chat.memory,
       };
     }
     setCurrent(record);
-    setThreads(list => list.map(record));
+    setThreads((list) => list.map(record));
   }, [transfer.source, transfer.result, turns]);
   useEffect(() => {
     if (!watching || !followUp) return;
@@ -159,19 +159,31 @@ export function App() {
     const query = { ...followUp.query, question: undefined };
     if (!query.reviewed && followUp.result?.expected_contract)
       query.guestbook = followUp.result.expected_contract;
-    void monitor(signal, (s) => investigate(query, false, s), (answer) => {
-      if ((answer.result?.funds?.state ?? answer.result?.state) === "pending") return true;
-      const updated = turns.map((t) => t.answer === followUp ? { ...t, answer } : t);
-      const next = { ...current, turns: updated, followUp: answer, memory: remember(answer, current.memory) };
-      setCurrent(next);
-      setThreads((list) => list.map((t) => t.id === next.id ? next : t));
-      setSelected((value) => value === followUp ? answer : value);
-      return false;
-    }, 2000).catch(() => {
-      if (!signal.aborted) setError("Monitoring interrupted. Check the original hash again.");
-    }).finally(() => {
-      if (!signal.aborted) setTracking(undefined);
-    });
+    void monitor(
+      signal,
+      (s) => investigate(query, false, s),
+      (answer) => {
+        if ((answer.result?.funds?.state ?? answer.result?.state) === "pending") return true;
+        const updated = turns.map((t) => (t.answer === followUp ? { ...t, answer } : t));
+        const next = {
+          ...current,
+          turns: updated,
+          followUp: answer,
+          memory: remember(answer, current.memory),
+        };
+        setCurrent(next);
+        setThreads((list) => list.map((t) => (t.id === next.id ? next : t)));
+        setSelected((value) => (value === followUp ? answer : value));
+        return false;
+      },
+      2000,
+    )
+      .catch(() => {
+        if (!signal.aborted) setError("Monitoring interrupted. Check the original hash again.");
+      })
+      .finally(() => {
+        if (!signal.aborted) setTracking(undefined);
+      });
     return () => controller.abort();
   }, [watching, current, followUp, turns]);
 
@@ -275,10 +287,11 @@ export function App() {
       if (chat.id !== current.id) return chat;
       return {
         ...chat,
-        turns: chat.turns.map((turn) => turn.answer === answer ? { ...turn, submission } : turn),
-        memory: chat.followUp === answer && submission?.state === "submitted"
-          ? { check: { task: "receipt", tx_hash: submission.hash, signer: submission.sender } }
-          : chat.memory,
+        turns: chat.turns.map((turn) => (turn.answer === answer ? { ...turn, submission } : turn)),
+        memory:
+          chat.followUp === answer && submission?.state === "submitted"
+            ? { check: { task: "receipt", tx_hash: submission.hash, signer: submission.sender } }
+            : chat.memory,
       };
     };
     setCurrent(update);
@@ -296,7 +309,10 @@ export function App() {
     openLesson();
     focus();
     if ("text" in value) {
-      if (value.outgoing && (transfer.result?.status === "confirmed" || transfer.result?.status === "reverted"))
+      if (
+        value.outgoing &&
+        (transfer.result?.status === "confirmed" || transfer.result?.status === "reverted")
+      )
         transfer.clear();
       // Starter buttons reuse a template. Each wallet turn needs its own identity.
       append(message, value.draft ? { ...value } : value);
@@ -406,9 +422,16 @@ export function App() {
             role="status"
             title={`Lab checks always use Avalanche Fuji C-Chain (testnet, ${fujiId}).`}
           >
-            {!wallet.account ? "Lab · Fuji Testnet" : wallet.chain === fujiId
-              ? "Wallet · Fuji Testnet"
-              : <strong>Wallet · {Number.isSafeInteger(wallet.chain) ? "Chain " + wallet.chain : "Unknown network"}</strong>}
+            {!wallet.account ? (
+              "Lab · Fuji Testnet"
+            ) : wallet.chain === fujiId ? (
+              "Wallet · Fuji Testnet"
+            ) : (
+              <strong>
+                Wallet ·{" "}
+                {Number.isSafeInteger(wallet.chain) ? "Chain " + wallet.chain : "Unknown network"}
+              </strong>
+            )}
           </span>
           <button
             className="icon-btn theme-toggle"
@@ -418,16 +441,18 @@ export function App() {
           >
             {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
-          {workshop.room && <button
-            className="workshop-button"
-            aria-label="Workshop"
-            aria-haspopup="dialog"
-            data-active="true"
-            onClick={() => setPanel("workshop")}
-          >
-            <Users size={18} />
-            <span>{workshop.room.number ? "Sharing" : "Dashboard"}</span>
-          </button>}
+          {workshop.room && (
+            <button
+              className="workshop-button"
+              aria-label="Workshop"
+              aria-haspopup="dialog"
+              data-active="true"
+              onClick={() => setPanel("workshop")}
+            >
+              <Users size={18} />
+              <span>{workshop.room.number ? "Sharing" : "Dashboard"}</span>
+            </button>
+          )}
           <WalletButton wallet={wallet} open={() => setPanel("wallet")} />
         </header>
         <div className={empty ? "chat welcome" : "chat"}>
@@ -441,7 +466,9 @@ export function App() {
                   <li>Paste an address or ID</li>
                   <li>Review the result</li>
                 </ol>
-              ) : <p>{agents[agent].description}</p>}
+              ) : (
+                <p>{agents[agent].description}</p>
+              )}
             </div>
           )}
           <div className="thread" ref={thread} hidden={empty}>
@@ -470,13 +497,26 @@ export function App() {
                   >
                     {answer.sent ? (
                       <section className="transfer">
-                        <TransferReceipt sent={answer.sent} track={trackTransfer} stop={transfer.stop} />
+                        <TransferReceipt
+                          sent={answer.sent}
+                          track={trackTransfer}
+                          stop={transfer.stop}
+                        />
                       </section>
-                    ) : answer.outgoing && (
-                      followUp === answer && !pending ? (
-                        <SendFunds draft={answer.outgoing} wallet={wallet} tokens={tokens}
-                          transfer={transfer} track={trackTransfer} cancel={() => changeContext(agent)} />
-                      ) : <p>Draft closed.</p>
+                    ) : (
+                      answer.outgoing &&
+                      (followUp === answer && !pending ? (
+                        <SendFunds
+                          draft={answer.outgoing}
+                          wallet={wallet}
+                          tokens={tokens}
+                          transfer={transfer}
+                          track={trackTransfer}
+                          cancel={() => changeContext(agent)}
+                        />
+                      ) : (
+                        <p>Draft closed.</p>
+                      ))
                     )}
                     {answer.draft && (submission || (followUp === answer && !pending)) && (
                       <WalletAction
@@ -613,14 +653,19 @@ export function App() {
                   <X size={19} />
                 </button>
               </div>
-              {panel === "workshop" && (
-                <Workshop workshop={workshop} wallet={wallet} grok={grok} />
-              )}
+              {panel === "workshop" && <Workshop workshop={workshop} wallet={wallet} grok={grok} />}
               {panel === "wallet" && (
                 <WalletPanel
-                  transfer={(wallet.chain === fujiId || transfer.pending || transfer.result) &&
-                    <SendFunds wallet={wallet} tokens={tokens} transfer={transfer}
-                      track={trackTransfer} />}
+                  transfer={
+                    (wallet.chain === fujiId || transfer.pending || transfer.result) && (
+                      <SendFunds
+                        wallet={wallet}
+                        tokens={tokens}
+                        transfer={transfer}
+                        track={trackTransfer}
+                      />
+                    )
+                  }
                   wallet={wallet}
                   busy={!!pending}
                   health={() => {
@@ -644,8 +689,8 @@ export function App() {
                 <>
                   <h3>Swap or stake AVAX</h3>
                   <p>
-                    Pick an example to try in chat. You can change the amount and see sample
-                    results without a wallet. Nothing is sent unless you approve it in MetaMask.
+                    Pick an example to try in chat. You can change the amount and see sample results
+                    without a wallet. Nothing is sent unless you approve it in MetaMask.
                   </p>
                   {defiExamples.map(([command, hint]) => (
                     <button
@@ -654,7 +699,10 @@ export function App() {
                       disabled={!!pending}
                       onClick={() => void send(command, parseMessage(command, "auto", tokens))}
                     >
-                      <span><span>{command}</span><small>{hint}</small></span>
+                      <span>
+                        <span>{command}</span>
+                        <small>{hint}</small>
+                      </span>
                       <ArrowUpRight size={16} aria-hidden="true" />
                     </button>
                   ))}
@@ -675,14 +723,16 @@ export function App() {
                 <>
                   <h3>New to Fuji?</h3>
                   <p>
-                    {basics.fuji} Ask about sending or swapping tokens, paste a transaction link
-                    or check a public wallet address. Choose “Try a demo” to find a sample
-                    guestbook message without connecting a wallet.
+                    {basics.fuji} Ask about sending or swapping tokens, paste a transaction link or
+                    check a public wallet address. Choose “Try a demo” to find a sample guestbook
+                    message without connecting a wallet.
                   </p>
                   <h3>What’s a guestbook?</h3>
                   <p>{basics.guestbook}</p>
                   <h3>Do I need a wallet?</h3>
-                  <p>{basics.wallet} {basics.fee}</p>
+                  <p>
+                    {basics.wallet} {basics.fee}
+                  </p>
                   <h3>How can I check what happened?</h3>
                   <p>
                     {basics.hash} If you’re unsure whether it went through, check the original
@@ -699,14 +749,15 @@ export function App() {
                     Ask a new question to change topics. Use × to cancel an exact guestbook message
                     reply first. Press Shift + Enter for a new line. Reloading clears chats, but
                     public posts are permanent. To prepare a transfer, type “Send 0.1 AVAX to”
-                    followed by a public Fuji address. Try “Swap 0.1 AVAX to USDC” or “Stake 0.1 AVAX”
-                    to simulate a Fuji transaction. Review the fee and confirm in MetaMask.
+                    followed by a public Fuji address. Try “Swap 0.1 AVAX to USDC” or “Stake 0.1
+                    AVAX” to simulate a Fuji transaction. Review the fee and confirm in MetaMask.
                   </p>
                   {config?.grok && (
                     <>
                       <p>
                         Grok receives questions with hex IDs removed, available inputs and check
-                        states. In Workshop, Grok also prioritizes anonymous issue counts automatically. Charges may apply.
+                        states. In Workshop, Grok also prioritizes anonymous issue counts
+                        automatically. Charges may apply.
                       </p>
                       <button
                         className="outline"
