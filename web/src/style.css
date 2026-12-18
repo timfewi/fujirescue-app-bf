@@ -69,6 +69,7 @@ footer,
 .toolbar,
 .replying,
 .panel-title,
+.explorer,
 .pending {
   display: flex;
   align-items: center;
