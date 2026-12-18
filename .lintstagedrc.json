@@ -1,0 +1,5 @@
+{
+  "*.py": ["bun scripts/run.ts ruff check --fix", "bun scripts/run.ts ruff format"],
+  "*.{ts,tsx}": ["bun --bun oxlint --fix --deny-warnings", "bun --bun oxfmt --write"],
+  "*.css": "bun --bun oxfmt --write"
+}

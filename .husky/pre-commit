@@ -1,0 +1,4 @@
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) exec ./lab.cmd staged ;;
+  *) exec ./lab staged ;;
+esac

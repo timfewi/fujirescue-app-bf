@@ -33,11 +33,11 @@ build:
 start:
     @{{lab}} start
 
-# Check Python lint rules and formatting
+# Lint TypeScript and Python and check Python formatting
 lint:
     @{{lab}} lint
 
-# Format Python files
+# Format TypeScript, CSS and Python files
 fmt:
     @{{lab}} fmt
 
