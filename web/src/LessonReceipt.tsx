@@ -1,5 +1,6 @@
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useState } from "react";
 import { ArrowRight, Check, Copy, ExternalLink } from "lucide-react";
+import { monitor } from "./monitor";
 import type { Deployment } from "./contracts";
 import { checkAttempt, type Attempt, type Check as Verification } from "./walletReview";
 
@@ -59,7 +60,11 @@ export type RequestInput = (
   initial?: string,
 ) => void;
 
+export type ProgressHandler = (attempt: Attempt, state: Verification["state"] | "submitted") => void;
+
 type ReceiptProps = {
+  auto: boolean;
+  onProgress?: ProgressHandler;
   requestInput: RequestInput;
   rescue: Rescue;
   recover: (attempt: Attempt) => void;
@@ -71,6 +76,8 @@ type ReceiptProps = {
 };
 
 export function LessonReceipt({
+  auto,
+  onProgress,
   attempt,
   requestInput,
   account,
@@ -85,6 +92,9 @@ export function LessonReceipt({
   const hash = attempt?.hash || input;
   const [sender, setSender] = useState(attempt?.sender ?? "");
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (auto) setBusy(true);
+  }, [auto]);
   const valid = /^0x[a-f\d]{64}$/i.test(hash) && /^0x[a-f\d]{40}$/i.test(sender);
   const confirmed = status?.state === "confirmed";
   const done = confirmed || status?.state === "reverted";
@@ -93,13 +103,23 @@ export function LessonReceipt({
     if (attempt && !attempt.hash && done) recover({ ...attempt, hash });
   }, [attempt, hash, done, recover]);
 
-  async function check() {
-    setBusy(true);
-    setStatus(
-      await checkAttempt(attempt ? { ...attempt, hash } : { kind: "deploy", sender, hash }),
-    );
-    setBusy(false);
-  }
+  const report = useEffectEvent((record: Attempt, result: Verification) => {
+    setStatus(result);
+    if (attempt) onProgress?.(record, result.state);
+    return result.state === "pending" || (result.state === "unresolved" && result.retry === true);
+  });
+
+  useEffect(() => {
+    if (!busy || !valid || prompting) return;
+    const record: Attempt = attempt ? { ...attempt, hash } : { kind: "deploy", sender, hash };
+    const controller = new AbortController();
+    const { signal } = controller;
+    void monitor(signal, (s) => checkAttempt(record, s), (result) => report(record, result))
+      .finally(() => {
+        if (!signal.aborted) setBusy(false);
+      });
+    return () => controller.abort();
+  }, [busy, valid, prompting, attempt, hash, sender]);
 
   return (
     <>
@@ -204,8 +224,8 @@ export function LessonReceipt({
         {!done && !prompting && (
           <>
             <p>You can check as often as you like. Don’t send again while the result is unknown.</p>
-            <button className="primary" disabled={busy || !valid} onClick={check}>
-              {busy ? "Checking…" : "Check status"}
+            <button className="primary" disabled={!valid} onClick={() => setBusy(!busy)}>
+              {busy ? "Stop monitoring" : "Check status"}
             </button>
           </>
         )}

@@ -217,3 +217,28 @@ def test_missing_receipt_and_mismatched_runtime(reader, api):
     assert verify() == "unresolved"
     reader.responses["eth_getTransactionByHash"].update(blockNumber=None, blockHash=None)
     assert verify() == "pending"
+
+
+def test_workshop_preflight_runs_a_fixed_sample_without_a_wallet_preview(reader, api):
+    data = api("preflight", sender=ACCOUNT).json()
+    assert data == {"setup": "ready", "block": 6, "fee": str(100000 * 10**9)}
+    assert reader.calls[-2][1]["data"] == contracts.sign_data("Hello Fuji")
+    assert api("preflight", sender=ACCOUNT, message="other").status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("method", "response", "expected"),
+    [
+        ("eth_chainId", "0x1", "unavailable"),
+        ("eth_getCode", "0x", "contract"),
+        ("eth_getCode", "0xfefe", "contract"),
+        ("total", "0x1", "unavailable"),
+        ("eth_getBalance", "0x0", "gas"),
+        ("eth_getBalance", "0x1", "gas"),
+        ("eth_getBalance", Unavailable(), "unavailable"),
+        ("eth_estimateGas", RpcError(3, "bad input"), "unavailable"),
+    ],
+)
+def test_workshop_preflight_never_guesses(reader, api, method, response, expected):
+    reader.responses[method] = response
+    assert api("preflight", sender=ACCOUNT).json() == {"setup": expected}

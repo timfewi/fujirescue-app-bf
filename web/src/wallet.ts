@@ -44,8 +44,9 @@ export function firstAccount(accounts: unknown) {
   return typeof value === "string" && /^0x[0-9a-fA-F]{40}$/.test(value) ? value : null;
 }
 
-export async function connectAccount(provider: Provider) {
-  const account = firstAccount(await provider.request({ method: "eth_requestAccounts" }));
+export async function connectAccount(provider: Provider, silent = false) {
+  const method = silent ? "eth_accounts" : "eth_requestAccounts";
+  const account = firstAccount(await provider.request({ method }));
   if (!account) throw Error("No account");
   const chain = Number(await provider.request({ method: "eth_chainId" }));
   return { provider, account, chain };
@@ -124,10 +125,10 @@ export function watchWallet(host: WalletWindow, render: (snapshot: WalletSnapsho
     );
   }
 
-  async function connect() {
+  async function connect(silent = false) {
     if (state.pending || provider) return;
     const wallet = discovery.find();
-    if (!wallet) return clear("missing");
+    if (!wallet) return silent ? undefined : clear("missing");
     const current = ++generation;
     provider = wallet;
     update({ pending: true, notice: "" });
@@ -158,7 +159,7 @@ export function watchWallet(host: WalletWindow, render: (snapshot: WalletSnapsho
         wallet.removeListener("chainChanged", chainChanged);
         wallet.removeListener("disconnect", disconnected);
       };
-      const session = await connectAccount(wallet);
+      const session = await connectAccount(wallet, silent);
       refresh();
       if (current !== generation) return;
       update({
@@ -170,8 +171,9 @@ export function watchWallet(host: WalletWindow, render: (snapshot: WalletSnapsho
         pending: false,
         notice: "",
       });
+      return true;
     } catch (error) {
-      if (current === generation) clear(walletError(error));
+      if (current === generation) clear(silent ? "" : walletError(error));
     }
   }
 
@@ -221,7 +223,9 @@ export function watchWallet(host: WalletWindow, render: (snapshot: WalletSnapsho
   }
 
   return {
-    connect,
+    connect: () => connect(),
+    restore: () => connect(true),
+    forget: () => clear("Disconnected in another tab."),
     switchNetwork,
     disconnect,
     isCurrent,

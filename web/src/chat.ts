@@ -139,6 +139,7 @@ function instruction(text: string, tx?: string, addr?: string): Task | undefined
     return "discover";
   if (!entry && transfer && !receipt && (past || tx || lookup)) return "transfer";
   if (past || ((tx || lookup) && (receipt || entry))) return "receipt";
+  if (/\b(guthaben|kontostand|wie viel (avax|gas))\b/i.test(text)) return "funds";
   if (/\bbalances?\b/i.test(text) || /\bhow much (gas|avax|money)\b/i.test(text)) return "funds";
   if (entry && /\b(create|deploy|set up)\b/i.test(text)) return "deploy";
   if (entry && /\b(post|publish|write|add|sign)\b/i.test(text)) return "post";
@@ -167,6 +168,12 @@ function readAsset(text: string, tokens: Token[]) {
   if (words.includes("AVAX")) return "AVAX";
   const matches = tokens.filter((t) => words.includes(t.symbol.toUpperCase()));
   if (matches.length === 1) return matches[0].address;
+}
+
+export function withAddress(q: Query, address: string): Query {
+  if (q.task === "discover" && /\b(from|sent by)\b/i.test(q.question ?? ""))
+    return { ...q, address, signer: address };
+  return { ...q, address };
 }
 
 export function transferQuery(q: Query): Query | Answer {
@@ -303,9 +310,7 @@ export function parseMessage(
     return transferQuery(q);
   } else if (q.task === "funds" || q.task === "discover") {
     if (addresses.length > 1) return problem("Please send one public wallet address at a time.");
-    if (addr) q.address = addr;
-    if (q.task === "discover" && /\b(from|sent by)\b/i.test(q.question ?? question))
-      q.signer = q.address;
+    if (addr) return withAddress(q, addr);
     if (!q.address) return ask(q, "address");
   }
   return q;
@@ -420,8 +425,8 @@ export async function investigate(
       query,
       discovery: data,
       text: query.signer
-        ? "Here are recent transactions sent by this address. Choose a hash to check its receipt."
-        : "Here’s the recent activity search. Check a receipt or transfer to confirm it.",
+        ? "I searched for recent transactions sent by this address on Fuji."
+        : "I searched for recent activity on Fuji.",
     };
   return answerFor(query, data);
 }

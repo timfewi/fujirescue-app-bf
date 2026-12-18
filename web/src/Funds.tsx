@@ -233,11 +233,19 @@ export function Indexed({
   const rows = data.transactions.filter((tx) => !sender || sender.toLowerCase() === tx.sender);
   return (
     <section className="funds-report">
-      <span className="eyebrow">Avalanche Data API · Fuji · {data.pages}/4 pages</span>
-      <code>{data.address}</code>
-      <p>
-        Checked {date(data.fetched_at)}. This list may be delayed or incomplete. Choose a receipt
-        or transfer to check it directly on Fuji.
+      <div className="activity-source">
+        <code>{data.address}</code>
+        <div>
+          <span>Avalanche Data API · Fuji · {data.pages}/4 pages</span>
+          <span>Checked {date(data.fetched_at)}</span>
+        </div>
+      </div>
+      <p className="activity-note">
+        This list may be delayed or incomplete.
+        {(rows.length > 0 || (!sender && data.activity.length > 0)) &&
+          (sender
+            ? " Choose Check receipt to verify a transaction on Fuji."
+            : " Check a receipt or transfer to confirm it on Fuji.")}
       </p>
       {data.state !== "ok" && (
         <p role="alert" className="disclaimer">
@@ -246,11 +254,18 @@ export function Indexed({
         </p>
       )}
       {data.truncated && <p className="disclaimer">More results may exist beyond this sample.</p>}
-      <details className="funds-row" open={!!sender || !data.activity.length}>
+      {!rows.length && data.state === "ok" && (
+        <div className="activity-empty">
+          <strong>
+            {sender ? "No sent transactions in this sample." : "No transactions in this sample."}
+          </strong>
+          <p>If you have a transaction hash, paste it in the chat to check its receipt.</p>
+        </div>
+      )}
+      <details className="funds-row" hidden={!rows.length} open={!!sender || !data.activity.length}>
         <summary>
           {sender ? "Sent transactions" : "Recent transactions"} · {rows.length}
         </summary>
-        {!rows.length && data.state === "ok" && <p>No matching transactions in this sample.</p>}
         {rows.map((tx) => (
           <div className="funds-row" key={tx.tx_hash}>
             <p>

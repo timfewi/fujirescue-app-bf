@@ -20,11 +20,12 @@ import {
   Sparkles,
   Square,
   Trash2,
+  Users,
   Wallet,
   X,
   type LucideIcon,
 } from "lucide-react";
-import { agentFor, ask, explain, isEntryLookup, transferQuery, type Agent, type Answer, type Query } from "./chat";
+import { agentFor, ask, explain, isEntryLookup, transferQuery, withAddress, type Agent, type Answer, type Query } from "./chat";
 import { FundsReport, Indexed, type Token } from "./Funds";
 import { compact } from "./playback";
 
@@ -32,7 +33,7 @@ export const agents = {
   auto: {
     name: "All topics",
     icon: Sparkles,
-    title: "What would you like to try?",
+    title: "What would you like to check?",
     description: "Fuji is Avalanche’s practice network.",
     prompt: "Ask a question or paste a transaction link…",
   },
@@ -92,6 +93,7 @@ export function Sidebar({
   start,
   help,
   demos,
+  workshop,
   close,
 }: {
   threads: Thread[];
@@ -101,6 +103,7 @@ export function Sidebar({
   start: (agent: Agent) => void;
   help: () => void;
   demos: () => void;
+  workshop: () => void;
   close?: () => void;
 }) {
   return (
@@ -154,6 +157,10 @@ export function Sidebar({
           <CirclePlay size={18} />
           Examples
         </button>
+        <button onClick={workshop} aria-haspopup="dialog">
+          <Users size={18} />
+          Workshop
+        </button>
         <button onClick={help}>
           <CircleHelp size={18} />
           Help & safety
@@ -197,21 +204,40 @@ function SuggestionButton({ item, send }: { item: Suggestion; send: Send }) {
   );
 }
 
-export function Starters({ agent, send, demo }: { agent: Agent; send: Send; demo?: () => void }) {
+export function Starters({ agent, send, demo, welcome }: {
+  agent: Agent; send: Send; demo?: () => void; welcome?: boolean;
+}) {
+  const simple = welcome && agent === "auto";
+  const items = simple ? [receipt, balance] : starters[agent];
   return (
     <div className="chips starters">
-      {starters[agent].map((item) => (
+      {items.map((item) => (
         <SuggestionButton key={item[0]} item={item} send={send} />
       ))}
       {demo && (
         <button onClick={demo}>
           <CirclePlay size={16} />
-          Try a demo
+          {simple ? "Try a demo without a wallet" : "Try a demo"}
         </button>
       )}
     </div>
   );
 }
+
+const menuEvents: React.HTMLAttributes<HTMLDetailsElement> = {
+  onMouseDown(event) {
+    if ((event.target as Element).closest("button")) event.preventDefault();
+  },
+  onBlur(event) {
+    if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+  },
+  onKeyDown(event) {
+    if (event.key === "Escape") {
+      event.currentTarget.open = false;
+      event.currentTarget.querySelector("summary")?.focus();
+    }
+  },
+};
 
 export function Composer({
   agent,
@@ -227,6 +253,9 @@ export function Composer({
   paste,
   error,
   grok,
+  model,
+  grokAvailable,
+  selectModel,
 }: {
   agent: Agent;
   select: (id: Agent) => void;
@@ -241,8 +270,18 @@ export function Composer({
   paste: () => void;
   error: string;
   grok: boolean;
+  model?: string;
+  grokAvailable: boolean;
+  selectModel?: (enabled: boolean) => void;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
+  const modelMenu = useRef<HTMLDetailsElement>(null);
+  const currentModel = grok ? model : "Local";
+  function chooseModel(enabled: boolean) {
+    modelMenu.current!.open = false;
+    selectModel?.(enabled);
+    input.current?.focus();
+  }
   const { name, icon: Icon, prompt: placeholder } = agents[agent];
   useLayoutEffect(() => {
     const field = input.current!;
@@ -291,23 +330,11 @@ export function Composer({
           <details
             className="agent-menu"
             ref={menu}
-            onMouseDown={(event) => {
-              if ((event.target as Element).closest("button")) event.preventDefault();
-            }}
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget))
-                event.currentTarget.open = false;
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                event.currentTarget.open = false;
-                event.currentTarget.querySelector("summary")?.focus();
-              }
-            }}
+            {...menuEvents}
           >
             <summary aria-label={"Choose topic, " + name}>
               <Icon className={agent} size={17} />
-              {name}
+              <span>{name}</span>
               <ChevronDown size={14} />
             </summary>
             <div>
@@ -326,7 +353,31 @@ export function Composer({
               ))}
             </div>
           </details>
-          {grok && <span className="model">Grok</span>}
+          {selectModel && (
+            <details className="agent-menu model-menu" ref={modelMenu} {...menuEvents}>
+              <summary aria-label={"Choose model, " + currentModel}>
+                <span>{currentModel}</span>
+                <ChevronDown size={14} />
+              </summary>
+              <div>
+                <button aria-pressed={!grok} disabled={busy} onClick={() => chooseModel(false)}>
+                  Local rules {!grok && <Check size={16} />}
+                </button>
+                <button
+                  aria-pressed={grok}
+                  disabled={busy || !grokAvailable}
+                  onClick={() => chooseModel(true)}
+                >
+                  {model || "Grok"} {grok && <Check size={16} />}
+                </button>
+                <p>
+                  {grokAvailable
+                    ? "Grok receives questions with hex IDs removed, check states and input availability. Workshop shares anonymous issue counts. Charges may apply."
+                    : "Grok is unavailable on this server."}
+                </p>
+              </div>
+            </details>
+          )}
           {busy ? (
             <button className="send" onClick={cancel} aria-label="Stop">
               <Square size={16} fill="currentColor" />
@@ -516,7 +567,9 @@ export function Reply({
                       "Use " + account,
                       next === "recipient"
                         ? transferQuery({ ...query, address: account })
-                        : { ...query, [next === "signer" ? "signer" : "address"]: account },
+                        : next === "signer"
+                          ? { ...query, signer: account }
+                          : withAddress(query, account),
                     )
                   }
                 >

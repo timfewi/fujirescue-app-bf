@@ -16,12 +16,14 @@ from .fixture import BOOK, Demo
 from .funds import router as funds_router
 from .models import Inquiry, PostCheck, Result
 from .rpc import ADDRESS, Fuji
+from .workshop import router as workshop_router
 
 root = Path(__file__).resolve().parents[1]
 load_dotenv(root / ".env.local")
 app = FastAPI(title="Fuji Rescue Lab")
 app.include_router(funds_router)
 app.include_router(contracts_router)
+app.include_router(workshop_router)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "test"])
 
 

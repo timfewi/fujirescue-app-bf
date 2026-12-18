@@ -11,7 +11,7 @@ const wallet: WalletState = {
   pending: false,
   notice: "missing",
   isCurrent: () => false,
-  connect: () => undefined,
+  connect: async () => {},
   switchNetwork: () => undefined,
   disconnect: () => undefined,
 };

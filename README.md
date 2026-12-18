@@ -2,7 +2,23 @@
 
 Learn crypto basics, check balances, find transaction receipts and track transfers on **Avalanche Fuji C-Chain (43113)**. The [Team1 guestbook](https://github.com/avalancheteam1/workshops/blob/main/workshops/guestbook/en/README.md) is an optional practice exercise for posting a message or deploying a first contract. The Lab is separate from the [competition record](docs/README.md).
 
-Receipt and funds checks are read only and work without a wallet. **The two live lessons can send real testnet transactions through MetaMask.** Use a separate test account. Published guestbook messages are public and permanent. Never enter private keys, recovery phrases or personal information.
+## Blockchain features
+
+| Feature | What you can do |
+| --- | --- |
+| [Transaction monitoring](docs/receipt-lookup.md) | Check a hash or explorer link. Watch pending receipts, transfers and new lesson transactions update automatically. |
+| [Receipt search](docs/receipt-lookup.md) | Find an exact guestbook message across up to 2,000 recent blocks and 128 entries. Filter by sender or inspect duplicate matches. |
+| [Entry verification](docs/verification.md) | Check the guestbook address, signer and exact text against the `Signed` event. A successful transaction alone doesn't prove the message was posted. |
+| [Balances](docs/funds.md) | Read AVAX and up to eight configured ERC-20 tokens at the same block. Fuji USDC is included by default. |
+| [Transfer tracking](docs/funds.md) | Compare recipient, asset and optional amount for direct AVAX and supported ERC-20 transfers. Without a hash, browse up to 20 recent transactions and 20 token contracts. |
+| MetaMask & gas | Switch to Fuji, simulate a post or deployment and compare the estimated fee with available test AVAX before approval. |
+| [Guestbook posts](docs/guestbook.md) | Publish 1–280 UTF-8 bytes to a verified guestbook and check the resulting receipt. |
+| [Contract deployment](docs/guestbook.md) | Inspect and deploy the reviewed Solidity contract. Verify its address, runtime bytecode and `total()` counter before using it. |
+| [Live workshops](#live-workshops) | Check wallet, network, guestbook and gas readiness. Share lesson progress with the instructor and get automatic diagnostics with optional Grok prioritization. |
+
+**No wallet required** for receipt and funds checks, offline demos or visual search replays. The chat uses local rules by default. [Grok](#optional-grok-integration) is optional.
+
+**Posting and deploying each require separate MetaMask approval.** Use a dedicated test account. Guestbook messages are public and permanent. Never enter private keys, recovery phrases or personal information.
 
 [Workshop walkthrough](docs/08-wallet-assistant/README.md) · [Issue briefs](docs/08-wallet-assistant/issues.md) · [Checks and pilot status](docs/08-wallet-assistant/pilot.md)
 
@@ -38,14 +54,17 @@ Demo data works offline after setup with local rules. **Examples → Real Fuji r
 
 Start with a question or choose a topic from the sidebar. **All topics** routes your message. Ask a new question to change topics. When entering an exact guestbook message, use **×** first because the Lab preserves that text literally. Send with Enter, add a line with Shift + Enter and focus the composer with `/`. **New chat** starts over. Recent chats stay in memory until you delete them or reload the page.
 
-| Goal | Where to start | Evidence and limits |
-| --- | --- | --- |
-| Learn the basics | Choose **Crypto basics** or ask “How do I send tokens?” or “What is a DEX?” | Chat explains transfers and swaps but cannot initiate them. |
-| [Find a receipt](docs/receipt-lookup.md) | Paste a hash or explorer link, or type `Find receipts from` followed by a public wallet address. | A hash checks execution. Select **Check receipt** to verify a recent transaction. |
-| Find a guestbook message | Choose **Check a transaction → Find my guestbook entry** and enter the exact message. | [Entry verification](docs/verification.md) requires matching event evidence. A message search covers up to 2,000 blocks and 128 entries. |
-| [Find funds](docs/funds.md) | Paste a public address or choose **Balances & transfers** for transfers and recent activity. | AVAX and known tokens use one block. Trace a direct AVAX transfer or supported ERC-20 event by hash. Indexed leads cover up to 20 transactions and 20 token contracts. Verify candidates against RPC. |
-| Post an entry | Choose **Guestbook entry → How to post a message → Show posting steps**. Check the workshop guestbook, write 1–280 UTF-8 bytes and simulate. | Compare the full sender, target, public text and estimated gas fee before **Review in MetaMask**. Save the hash and choose **Check status**. |
-| [Deploy a contract](docs/guestbook.md) | Choose **Create a guestbook → How to create a guestbook → Show setup steps**. Inspect the source and build, then simulate creation. | Verify the address, bytecode and counter. Selecting a verified deployment for a post requires its deploying account and a separate preview and approval. |
+- **Wallet → Send AVAX or tokens** sends test AVAX or a configured ERC-20 on Fuji. Connect MetaMask, select Fuji, choose the asset and enter the recipient and amount. Preview checks balances, token precision, simulation and estimated fees via the wallet. Verify the full address, token contract and final fee in MetaMask. Save the hash and choose **Track transfer** to check confirmation.
+- **Crypto basics** explains sending tokens and swaps without initiating them.
+- Type `Find receipts from` followed by a public wallet address to browse recent transactions.
+- **Check a transaction** accepts a hash, explorer link or exact guestbook message.
+- **Balances & transfers** accepts a public address or transfer link.
+- **Guestbook entry → How to post a message → Show posting steps** opens the posting lesson.
+- **Create a guestbook → How to create a guestbook → Show setup steps** opens the deployment lesson.
+
+For either lesson, review the details before **Review in MetaMask**. Save the hash. The open lesson checks new submissions automatically. Choose **Check status** to resume after a reload. To post to your own verified deployment, use the deploying account and start a fresh preview.
+
+The active chat monitors pending hashes and transfers. Each monitor performs at most ten read-only checks with increasing delays. **Stop monitoring** cancels the checks. No poll can open MetaMask or call Grok.
 
 If a submission is uncertain, check MetaMask activity and use the original hash. **Do not send again while the outcome is unresolved.** A missing receipt is inconclusive.
 
@@ -57,17 +76,28 @@ Copy [.env.example](.env.example) to `.env.local` and restart the API after edit
 - `FUJI_TOKENS` defaults to Circle’s Fuji USDC. Set a JSON array of up to eight trusted ERC-20 configurations or `[]` for AVAX only. [Provider coverage and quotas](docs/funds.md) apply.
 - `XAI_API_KEY` enables the optional consent control. `XAI_MODEL` defaults to `grok-4.7`.
 
+## Live workshops
+
+1. Set `FUJI_GUESTBOOK_ADDRESS` and start one Lab server. Open the sidebar and choose **Workshop → Start instructor dashboard**. Share the join code with the group and keep the instructor tab open. Reloading loses instructor access.
+2. On the same server, participants open the sidebar and choose **Workshop → Join & share**. To test locally, use another browser tab. Only the instructor can read the board. It shows seat numbers, setup, post and deployment statuses, and the age of the last report. These are client reports. Use receipts for independent verification.
+3. Connect a test account, switch to Fuji and choose **Check readiness**. The API checks the pinned bytecode and counter, simulates `Hello Fuji` and compares its estimated fee to the balance. A different message needs its own preview. The selected account refreshes once a minute while sharing. Changing account or network requires a fresh check.
+4. **Stop sharing** removes one seat. **End workshop** closes the room. The board polls every four seconds. Reports older than 45 seconds are excluded from live counts. Inactive seats expire after five minutes. Rooms hold up to 64 participants in memory for four hours or until server restart.
+
+For separate devices, use a single `./lab start` process behind an authenticated HTTPS reverse proxy. Serve the UI and API on the same origin, forward to `127.0.0.1:8010` with that upstream Host, restrict access to the class and configure request limits. Keep request bodies out of logs. Room codes control joining only. The rest of the Lab has no public access controls.
+
 ## Optional MetaMask connection
 
-Choose **Wallet → Connect MetaMask** with the [extension](https://metamask.io/download/) enabled. Connecting alone sends no account to the API. Select **Search with this account** to send the address to the Avalanche Data API and find recent transactions from that sender. A manual address stays independent. **Switch to Fuji** asks MetaMask to switch networks or add Fuji. **Disconnect** requests revocation. If the wallet cannot revoke access, remove the site in MetaMask.
+Choose **Wallet → Connect MetaMask** with the [extension](https://metamask.io/download/) enabled. Connecting alone sends no account to the API. This browser can restore the connection while MetaMask allows access. Use **Disconnect** to stop automatic reconnection. Select **Search with this account** to send the address to the Avalanche Data API and find recent transactions from that sender. A manual address stays independent. **Switch to Fuji** asks MetaMask to switch networks or add Fuji. The browser remembers your choice to connect. On return, the Lab silently asks MetaMask for the currently authorized account and network. A locked wallet or revoked permission prevents reconnection. **Disconnect** clears this preference and requests revocation. If the wallet cannot revoke access, remove the site in MetaMask.
 
 The public Fuji RPC at `api.avax-test.network` receives lookup parameters and public simulation data. **Recent activity** sends the selected address to `data-api.avax.network`. Simulation cannot guarantee success. MetaMask shows the final fee and handles approval, signing and broadcasting. When session storage is available the tab retains the latest lesson attempts, including public message, addresses and hash, across reloads. Keep a separate copy of the hash.
 
 ## Optional Grok integration
 
-When configured, choose **Help & safety → Use Grok this session** to opt in. With consent, the [xAI Responses API](https://docs.x.ai/developers/rest-api-reference/inference/responses) receives question text with hexadecimal IDs removed, input availability and check states. Charges may apply. Try “Demo I wrote Hello Vienna in the guestbook. Where is my receipt?”
+When configured, open **Local** in the message box and choose the configured Grok model to opt in for this session. Choose **Local rules** to switch back. With consent, the [xAI Responses API](https://docs.x.ai/developers/rest-api-reference/inference/responses) receives question text with hexadecimal IDs removed, input availability and check states. Charges may apply. Try “Demo I wrote Hello Vienna in the guestbook. Where is my receipt?”
 
-The model has at most three tool calls. The Lab computes verdicts, rejects arbitrary tool arguments and shows a local fallback on model failure. The model cannot select a destination, supply calldata or operate MetaMask.
+With Grok enabled, the open workshop panel can send anonymous issue counts to prioritize a problem or request a fresh check of the configured guestbook. No participant addresses, messages, hashes or room credentials are included. Simple cases stay local. Workshop diagnoses fall back to local advice on model failure or after 30 model requests per minute per server.
+
+The chat model has at most three tool calls. The Lab computes verdicts, rejects arbitrary tool arguments and shows a local fallback on model failure. The model cannot select a destination, supply calldata or operate MetaMask.
 
 ## Run the tests
 

@@ -3,18 +3,50 @@ import { ArrowRight, ExternalLink, LoaderCircle, Unplug, Wallet } from "lucide-r
 import { compact } from "./playback";
 import { fujiId, watchWallet, type Session, type WalletSnapshot } from "./wallet";
 
+const rememberKey = "fuji-rescue.remember-wallet";
+
+function remember(enabled: boolean) {
+  try {
+    if (enabled) localStorage.setItem(rememberKey, "1");
+    else localStorage.removeItem(rememberKey);
+  } catch {
+    // A wallet can still connect in browsers that block storage.
+  }
+}
+
 export function useMetaMask() {
   const controller = useRef<ReturnType<typeof watchWallet> | null>(null);
   const [snapshot, setSnapshot] = useState<WalletSnapshot>({ pending: false, notice: "" });
 
   useEffect(() => {
     const wallet = watchWallet(window, setSnapshot);
+    function restore() {
+      try {
+        if (localStorage.getItem(rememberKey) === "1") void wallet.restore();
+      } catch {
+        // No stored opt-in is available.
+      }
+    }
+    function sync(event: StorageEvent) {
+      if (event.key !== rememberKey) return;
+      if (event.newValue === "1") restore();
+      else wallet.forget();
+    }
+    restore();
+    window.addEventListener("ethereum#initialized", restore);
+    window.addEventListener("eip6963:announceProvider", restore);
+    window.addEventListener("focus", restore);
+    window.addEventListener("storage", sync);
     controller.current = wallet;
     // Legacy window.ethereum replacements do not have a standard change event.
     const timer = setInterval(wallet.refresh, 1500);
     return () => {
       controller.current = null;
       clearInterval(timer);
+      window.removeEventListener("ethereum#initialized", restore);
+      window.removeEventListener("eip6963:announceProvider", restore);
+      window.removeEventListener("focus", restore);
+      window.removeEventListener("storage", sync);
       wallet.stop();
     };
   }, []);
@@ -24,9 +56,14 @@ export function useMetaMask() {
     account: snapshot.session?.account,
     chain: snapshot.session?.chain,
     isCurrent: (session: Session) => controller.current?.isCurrent(session) ?? false,
-    connect: () => controller.current?.connect(),
+    connect: () => controller.current?.connect().then((connected) => {
+      if (connected) remember(true);
+    }),
     switchNetwork: () => controller.current?.switchNetwork(),
-    disconnect: () => controller.current?.disconnect(),
+    disconnect: () => {
+      remember(false);
+      return controller.current?.disconnect();
+    },
   };
 }
 
@@ -54,7 +91,7 @@ export function WalletButton({ wallet, open }: { wallet: WalletState; open: () =
   );
 }
 
-export function WalletPanel({ wallet, search }: { wallet: WalletState; search: () => void }) {
+export function WalletPanel({ wallet, search, transfer }: { transfer?: React.ReactNode; wallet: WalletState; search: () => void }) {
   const { account, chain, pending, notice } = wallet;
   return (
     <div className="wallet-panel">
@@ -70,7 +107,7 @@ export function WalletPanel({ wallet, search }: { wallet: WalletState; search: (
           {chain !== fujiId && (
             <div>
               <p>
-                Searches always use Fuji. Switch only if you want to post or create a guestbook.
+                Searches always use Fuji. Switch to send test tokens, post or create a guestbook.
                 MetaMask may ask you to add the test network.
               </p>
               <button className="next-action" disabled={pending} onClick={wallet.switchNetwork}>
@@ -80,14 +117,15 @@ export function WalletPanel({ wallet, search }: { wallet: WalletState; search: (
           )}
         </>
       )}
+      {transfer}
       <p>
         {account
           ? "Search sends this public address to the Avalanche Data API to find recent transactions sent by this account."
-          : "You can try a demo or check any public address without connecting. To publish a message or create a guestbook, use a separate test account in the MetaMask wallet app."}
+          : "You can try a demo or check any public address without connecting. To send AVAX or ERC-20 tokens, publish a message or create a guestbook, use a separate test account in the MetaMask wallet app."}
       </p>
       {!account && (
         <p>
-          Connecting lets this page see your public address. It sends nothing to the server.
+          This browser remembers your choice and reconnects while MetaMask allows access. Choose Disconnect to stop. Connecting shares your public address only with this page.
           You’ll review each transaction separately in MetaMask.
         </p>
       )}

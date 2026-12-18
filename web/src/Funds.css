@@ -1,5 +1,5 @@
 .funds-report {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text);
   overflow-wrap: anywhere;
 }
@@ -13,7 +13,7 @@
 }
 .funds-report code {
   user-select: all;
-  font: 500 12px/1.6 var(--mono);
+  font: 500 13px/1.6 var(--mono);
 }
 .funds-report a {
   color: var(--accent);
@@ -26,7 +26,7 @@
   color: var(--text);
   font-size: 16px;
 }
-.funds-row {
+.funds-row:not([hidden]) {
   border-top: 1px solid var(--line);
   padding: 13px 0;
   display: grid;
@@ -36,8 +36,8 @@
   margin-top: 5px;
 }
 .funds-report summary {
-  color: var(--muted);
-  font-size: 13px;
+  font-weight: 600;
+  font-size: 15px;
   padding-block: 5px;
 }
 .funds-report .verdict {
@@ -49,4 +49,25 @@
 }
 .funds-report .origin {
   margin-top: 8px;
+}
+.activity-source {
+  margin: 16px 0 10px;
+}
+.activity-source > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.activity-note {
+  margin-bottom: 16px;
+  color: var(--muted);
+}
+.activity-empty {
+  margin-block: 16px 6px;
+}
+.activity-empty p {
+  margin-top: 4px;
 }

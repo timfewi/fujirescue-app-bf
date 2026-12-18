@@ -1,0 +1,84 @@
+.workshop-button {
+  font-size: 13px;
+  min-height: 36px;
+  color: var(--muted);
+}
+.workshop-button:hover,
+.workshop-button[data-active="true"],
+.workshop [role="alert"],
+.workshop [data-state] {
+  color: var(--accent);
+}
+dialog.workshop {
+  width: min(610px, calc(100% - 24px));
+}
+.workshop > * + * {
+  margin-top: 14px;
+}
+.room-actions,
+.workshop-summary,
+.workshop-summary > * {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.workshop-summary {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.workshop-summary span,
+.workshop [data-state="idle"],
+.workshop [data-state="checking"],
+.workshop [data-state="unchecked"] {
+  color: var(--muted);
+}
+.workshop [data-state="ready"],
+.workshop [data-state="confirmed"] {
+  color: light-dark(#087052, #69d6aa);
+}
+.workshop input {
+  flex: 1;
+  min-width: 130px;
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font: 14px var(--mono);
+  background: var(--field);
+}
+.workshop-tip {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--field);
+  font-size: 14px;
+}
+.workshop table {
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+}
+.workshop :is(th, td) {
+  padding: 10px 3px;
+  border-bottom: 1px solid var(--line);
+}
+.workshop th {
+  font-weight: 550;
+}
+@media (max-width: 650px), (min-width: 801px) and (max-width: 920px) {
+  .workshop-button span {
+    display: none;
+  }
+}
+@media (max-width: 440px) {
+  header .network {
+    white-space: normal;
+    line-height: 1.2;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+  .workshop table {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+}

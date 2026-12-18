@@ -61,7 +61,7 @@ GUIDES = {
     ),
     "guide_send": (
         "A transfer sends the same token to another wallet. I can guide you, but I can’t "
-        "initiate or sign it. In your wallet, select Fuji, choose Send, then enter the "
+        "initiate or sign it. Open Wallet → Send AVAX or tokens on Fuji, then enter the "
         "recipient’s public address, token and amount. Check the full address, network and "
         "fee before approving. Save the hash so I can check the transfer."
     ),
@@ -147,12 +147,12 @@ class Planner:
             }
         ]
 
-    async def choose(self, options: list[str]) -> str:
+    async def choose(self, options: list[str], *, descriptions=DESCRIPTIONS) -> str:
         tools = [
             {
                 "type": "function",
                 "name": name,
-                "description": DESCRIPTIONS[name],
+                "description": descriptions[name],
                 "parameters": {
                     "type": "object",
                     "properties": {"message": {"type": "string"}}

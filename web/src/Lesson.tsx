@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ExternalLink, Wallet } from "lucide-react";
 import {
   artifact,
@@ -9,7 +9,7 @@ import {
   type Readiness,
 } from "./contracts";
 import type { WalletState } from "./MetaMask";
-import { LessonReceipt, type Rescue, type RequestInput } from "./LessonReceipt";
+import { LessonReceipt, type Rescue, type RequestInput, type ProgressHandler } from "./LessonReceipt";
 import { fujiId } from "./wallet";
 import { approve, loadAttempt, saveAttempt, type Attempt, type Review } from "./walletReview";
 import "./Lesson.css";
@@ -22,6 +22,7 @@ type Props = {
   requestInput: RequestInput;
   editingMessage?: boolean;
   selectPost: () => void;
+  onProgress?: ProgressHandler;
 };
 
 function WalletStep({ wallet }: Pick<Props, "wallet">) {
@@ -355,8 +356,8 @@ function Composer({
         )}
         <h3>4 · Check the result</h3>
         <p>
-          After approval, save the transaction ID (hash). Use it to check the result without
-          sending again.
+          Save the transaction ID (hash). After approval this lesson checks it automatically
+          while open. You can stop the checks at any time.
         </p>
       </section>
     </>
@@ -369,6 +370,7 @@ export function Lesson({
   demo,
   rescue,
   selectPost,
+  onProgress,
   requestInput,
   editingMessage,
 }: Props) {
@@ -379,9 +381,20 @@ export function Lesson({
   }));
   const [pending, setPending] = useState<Props["mode"]>();
   const [notice, setNotice] = useState<Props["mode"]>();
+  const [submitted, setSubmitted] = useState<Attempt>();
   const [lookup, setLookup] = useState(false);
   const lock = useRef(false);
   const attempt = attempts[mode];
+
+  const report = useEffectEvent((record: Attempt) =>
+    onProgress?.(record, record.hash ? "submitted" : "unresolved"),
+  );
+  useEffect(() => {
+    if (submitted) {
+      report(submitted);
+      setSubmitted(undefined); // A later visit to this lesson requires a manual check.
+    }
+  }, [submitted]);
 
   function remember(next?: Attempt) {
     saveAttempt(mode === "post" ? "sign" : "deploy", next);
@@ -401,6 +414,7 @@ export function Lesson({
         setNotice(mode);
       } else {
         remember(response.attempt);
+        setSubmitted(response.attempt);
       }
       return "";
     } finally {
@@ -416,6 +430,8 @@ export function Lesson({
       {attempt || (lookup && mode === "deploy") ? (
         <LessonReceipt
           key={mode}
+          auto={!!attempt?.hash && attempt === submitted}
+          onProgress={onProgress}
           recover={remember}
           attempt={attempt}
           account={wallet.account}

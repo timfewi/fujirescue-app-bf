@@ -12,5 +12,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["web/src", "vite.config.ts", "scripts"]
+  "include": ["web/src", "vite.config.ts", "scripts", "playwright.config.ts", "e2e"]
 }

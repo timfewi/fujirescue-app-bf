@@ -1,0 +1,265 @@
+import { expect, test, type Page } from "@playwright/test";
+import artifact from "../contracts/Guestbook.json" with { type: "json" };
+
+const account = "0x" + "a".repeat(40);
+const other = "0x" + "b".repeat(40);
+const hash = "0x" + "c".repeat(64);
+
+async function ask(page: Page, text: string, expected: RegExp) {
+  const replies = page.locator(".reply");
+  const index = await replies.count();
+  const field = page.getByRole("textbox", { name: "Message", exact: true });
+  await field.fill(text);
+  await field.press("Enter");
+  await expect(replies.nth(index)).toContainText(expected);
+}
+
+async function wallet(page: Page, reject = false) {
+  await page.addInitScript(({ account, reject }) => {
+    const events = new EventTarget();
+    let chain = "0x1";
+    const calls: string[] = [];
+    const emit = (event: string, detail: unknown) =>
+      events.dispatchEvent(new CustomEvent(event, { detail }));
+    const listeners = new Map<Function, EventListener>();
+    Object.assign(window, {
+      calls, emit,
+      ethereum: {
+        isMetaMask: true,
+        on(name: string, handler: (data: unknown) => void) {
+          const listener = (e: Event) => handler((e as CustomEvent).detail);
+          listeners.set(handler, listener);
+          events.addEventListener(name, listener);
+        },
+        removeListener(name: string, handler: Function) {
+          events.removeEventListener(name, listeners.get(handler)!);
+          listeners.delete(handler);
+        },
+        async request({ method, params }: { method: string; params: { chainId: string }[] }) {
+          calls.push(method);
+          switch (method) {
+            case "eth_requestAccounts":
+              if (reject) throw { code: 4001 };
+              return [account];
+            case "eth_accounts": return sessionStorage.getItem("mockLocked") ? [] : [account];
+            case "eth_chainId": return chain;
+            case "wallet_switchEthereumChain":
+              chain = params[0].chainId;
+              emit("chainChanged", chain);
+              return null;
+            case "wallet_revokePermissions": return null;
+            case "eth_sendTransaction": throw { code: 4001 };
+            default: throw Error(method);
+          }
+        },
+      },
+    });
+  }, { account, reject });
+  await page.goto("/");
+  await page.getByLabel("Wallet options").click();
+  await page.getByText("Connect MetaMask", { exact: true }).click();
+}
+
+const calls = (page: Page) => page.evaluate<string[]>("window.calls");
+
+test("chat switches topics, handles incomplete IDs and opens an offline demo", async ({ page }) => {
+  await page.goto("/");
+  await ask(page, "What is a wallet?", /managing an account/);
+  await ask(page, "How do I send tokens?", /can’t initiate/);
+  await ask(page, "What is a DEX?", /decentralized exchange/i);
+  await ask(page, "Check my balance", /public address/);
+  await ask(page, "What is gas?", /Gas measures/);
+  await ask(page, "Track a transfer", /transaction ID/);
+  await ask(page, "0x1234", /incomplete/);
+  await ask(page, "I don't have a hash", /Avalanche Data API/);
+  await ask(page, "How do I post a message?", /Show posting steps/);
+  await page.locator(".reply").last().getByRole("button", { name: "Try a demo" }).click();
+  await expect(page.locator(".reply").last()).toContainText("Demo");
+});
+
+test("wrong network, switch, account changes, revoke, reconnect and reload", async ({ page }) => {
+  await wallet(page);
+  const network = page.locator(".network");
+  await expect(network).toHaveText("Wallet · Chain 1");
+  await page.getByText("Switch to Fuji", { exact: true }).click();
+  await expect(network).toHaveText("Wallet · Fuji Testnet");
+  await page.evaluate(a => (window as any).emit("accountsChanged", [a]), other);
+  await expect(page.locator(".wallet-details")).toContainText(other);
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  await expect(page.getByText("Disconnected from MetaMask.")).toBeVisible();
+  expect(await calls(page)).toContain("wallet_revokePermissions");
+  await expect(network).toHaveText("Lab · Fuji Testnet");
+  await page.getByText("Connect MetaMask", { exact: true }).click();
+  await expect(page.locator(".wallet-details")).toContainText(account);
+  await page.evaluate("window.emit('accountsChanged', [])");
+  await expect(page.getByText("MetaMask disconnected.")).toBeVisible();
+  await page.getByText("Connect MetaMask", { exact: true }).click();
+  await expect(page.locator(".wallet-details")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("MetaMask account " + account)).toBeVisible();
+  await expect(network).toHaveText("Wallet · Chain 1");
+  expect(await calls(page)).toEqual(["eth_accounts", "eth_chainId"]);
+  await page.getByLabel("MetaMask account " + account).click();
+  await page.getByRole("button", { name: "Disconnect" }).click();
+  await expect(page.getByText("Disconnected from MetaMask.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Wallet options")).toBeVisible();
+  expect(await calls(page)).toEqual([]);
+});
+
+test("declined connection leaves chat usable", async ({ page }) => {
+  await wallet(page, true);
+  await expect(page.getByText("Request declined in MetaMask.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await ask(page, "Wie viel AVAX habe ich?", /public address/);
+  await expect(page.getByText(/Use connected account/)).toHaveCount(0);
+});
+
+test("sender search filters incoming activity for typed and connected addresses", async ({ page }) => {
+  await page.route("**/api/discover", route => {
+    expect(route.request().postDataJSON()).toEqual({ address: account });
+    return route.fulfill({ json: {
+      address: account, state: "ok", pages: 1, fetched_at: 1700000000,
+      transactions: [{ sender: other, target: account, tx_hash: hash, timestamp: 1699999999, block: 1 }],
+      tokens: [], activity: [],
+    } });
+  });
+  await wallet(page);
+  await page.getByText("Search with this account").click();
+  await expect(page.locator(".activity-empty")).toHaveCount(1);
+  await ask(page, "Find receipts from", /public address/);
+  await page.getByText(/Use connected account/).click();
+  await expect(page.locator(".activity-empty")).toHaveCount(2);
+  await ask(page, "Find receipts from " + account, /No sent transactions/);
+  await ask(page, "Recent activity", /public address/);
+  await page.getByText(/Use connected account/).click();
+  await expect(page.getByText("Check receipt", { exact: true })).toBeVisible();
+  expect(await calls(page)).toEqual(["eth_requestAccounts", "eth_chainId"]);
+});
+
+test("deployment preview expires on network change and rejection stops submission", async ({ page }) => {
+  await page.route("**/api/contracts/simulate", route => route.fulfill({ json: {
+    chain: 43113, sender: account, block: 123, gas: 250000, gas_price: "1",
+    balance: "1000000000000000000", data_hash: artifact.creationHash,
+  }}));
+  await wallet(page);
+  await page.getByText("Switch to Fuji", { exact: true }).click();
+  await page.keyboard.press("Escape");
+  await ask(page, "Create a guestbook", /Show setup steps/);
+  await page.getByText("Show setup steps").click();
+  const preview = page.getByText("Preview setup fee", { exact: true });
+  await preview.click();
+  const review = page.getByText("Review in MetaMask", { exact: true });
+  await expect(review).toBeVisible();
+  await page.evaluate("window.emit('chainChanged', '0x1')");
+  await expect(preview).toBeDisabled();
+  await expect(review).toHaveCount(0);
+  await page.evaluate("window.emit('chainChanged', '0xa869')");
+  await preview.click();
+  expect(await calls(page)).not.toContain("eth_sendTransaction");
+  await review.click();
+  await expect(page.getByText(/Cancelled in MetaMask/)).toBeVisible();
+  expect((await calls(page)).filter(m => m === "eth_sendTransaction")).toHaveLength(1);
+});
+
+test("model selection controls opt-in, preserves drafts and resets on reload", async ({ page }) => {
+  const requests: boolean[] = [];
+  await page.route("**/api/config", route => route.fulfill({ json: {
+    guestbook: null, grok: true, model: "grok-test",
+  }}));
+  await page.route("**/api/investigate", route => {
+    requests.push(route.request().postDataJSON().use_grok);
+    return route.fulfill({ json: { state: "guide", guidance: "Test response" } });
+  });
+  await page.goto("/");
+  const menu = page.locator(".model-menu summary");
+  await ask(page, "What is a DEX?", /Test response/);
+  const input = page.locator("textarea");
+  await input.fill("How do I swap tokens?");
+  await menu.click();
+  await page.getByRole("button", { name: "grok-test" }).click();
+  await expect(input).toHaveValue("How do I swap tokens?");
+  await input.press("Enter");
+  await expect(page.locator(".reply")).toHaveCount(2);
+  await menu.click();
+  await page.getByRole("button", { name: "Local rules" }).click();
+  await ask(page, "How do I send tokens?", /Test response/);
+  expect(requests).toEqual([false, true, false]);
+  await menu.click();
+  await page.getByRole("button", { name: "grok-test" }).click();
+  await page.reload();
+  await expect(menu).toHaveText("Local");
+});
+
+test("mobile composer and missing wallet work with Grok disabled", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.route("**/api/config", route => route.fulfill({ json: {
+    guestbook: null, grok: false, model: "grok-test",
+  }}));
+  await page.goto("/");
+  await page.getByLabel("Wallet options").click();
+  await page.getByRole("button", { name: "Connect MetaMask" }).click();
+  await expect(page.getByText(/MetaMask not detected/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await ask(page, "Check my balance", /public address/);
+  await page.locator(".model-menu summary").click();
+  await expect(page.getByRole("button", { name: "grok-test" })).toBeDisabled();
+  const bounds = await page.locator(".model-menu > div").boundingBox();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".model-menu > div")).toBeHidden();
+});
+
+test("connected balance uses the selected account and disconnect clears the shortcut", async ({ page }) => {
+  await page.route("**/api/investigate", route => {
+    const { address } = route.request().postDataJSON();
+    expect(address).toBe(other);
+    return route.fulfill({ json: { state: "ok", funds: {
+      address, kind: "balance", state: "ok", chain_id: 43113, block: 1,
+      assets: [{ asset: "AVAX", state: "ok", amount: "12.345", symbol: "AVAX" }],
+    }}});
+  });
+  await wallet(page);
+  await page.keyboard.press("Escape");
+  await ask(page, "Check my balance", /Use connected account/);
+  await page.evaluate(a => (window as any).emit("accountsChanged", [a]), other);
+  await page.getByText(/Use connected account/).click();
+  await expect(page.locator(".funds-report")).toContainText("12.345");
+  await ask(page, "Check my balance", /Use connected account/);
+  await page.evaluate("window.emit('disconnect')");
+  await expect(page.getByText(/Use connected account/)).toHaveCount(0);
+  await expect(page.getByLabel("Wallet options")).toBeVisible();
+});
+
+test("locked MetaMask does not restore an old address or prompt", async ({ page }) => {
+  await wallet(page);
+  await expect(page.locator(".wallet-details")).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem("mockLocked", "1"));
+  await page.reload();
+  await expect.poll(() => calls(page)).toEqual(["eth_accounts"]);
+  await expect(page.getByLabel("Wallet options")).toBeVisible();
+});
+
+test("workshop is optional and leaving an expired room keeps the wallet connected", async ({ page }) => {
+  await wallet(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Workshop" })).toHaveCount(0);
+  await page.getByLabel("Toggle sidebar").click();
+  await page.getByRole("button", { name: "Workshop" }).click();
+  await page.route("**/api/workshop/join", route => route.fulfill({
+    json: { code: "0123456789ab", key: "a".repeat(48), number: 1 },
+  }));
+  await page.route("**/api/workshop/update", route => route.fulfill({ json: { number: 1 } }));
+  await page.route("**/api/workshop/leave", route => route.fulfill({ status: 404 }));
+  await page.getByLabel("Workshop code").fill("0123456789ab");
+  await page.getByRole("button", { name: "Join & share" }).click();
+  const response = page.waitForResponse("**/api/workshop/leave");
+  await page.getByRole("button", { name: "Stop sharing" }).click();
+  await response;
+  await expect(page.getByText("My readiness")).toBeVisible();
+  await expect(page.locator("dialog [role=alert]")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("MetaMask account " + account)).toBeVisible();
+  expect(await calls(page)).not.toContain("wallet_revokePermissions");
+});

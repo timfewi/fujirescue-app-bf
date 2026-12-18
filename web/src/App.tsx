@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUpRight, CirclePlay, Moon, PanelLeft, Sun, X } from "lucide-react";
+import { ArrowUpRight, Moon, PanelLeft, Plus, Sun, Users, X } from "lucide-react";
 import {
   agents,
   Composer,
@@ -23,12 +23,17 @@ import {
   type Query,
 } from "./chat";
 import { examples, type Config } from "./data";
-import type { Token } from "./Funds";
+import type { Asset } from "./transfer";
+import { SendFunds, useTransfer } from "./SendFunds";
 import { Lesson } from "./Lesson";
 import type { RequestInput } from "./LessonReceipt";
+import { useWorkshop } from "./useWorkshop";
+import { Workshop } from "./Workshop";
+import { monitor } from "./monitor";
 import { Report } from "./Report";
 import { WelcomeBlocks } from "./Visual";
 import { Replay } from "./Replay";
+import { fujiId } from "./wallet";
 import { useMetaMask, WalletButton, WalletPanel } from "./MetaMask";
 import { compact, normalizeLookup } from "./playback";
 
@@ -37,6 +42,7 @@ const panels = {
   examples: "Examples",
   help: "Help & safety",
   wallet: "MetaMask wallet",
+  workshop: "Fuji workshop",
   report: "Receipt report",
   replay: "Replay check",
 };
@@ -80,8 +86,10 @@ export function App() {
   }
 
   const wallet = useMetaMask();
+  const workshop = useWorkshop(wallet.session);
   const [config, setConfig] = useState<Config>();
-  const [tokens, setTokens] = useState<Token[]>([]);
+  const [tokens, setTokens] = useState<Asset[]>([]);
+  const transfer = useTransfer();
   const [grok, setGrok] = useState(false);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [current, setCurrent] = useState(blank);
@@ -90,10 +98,12 @@ export function App() {
   const [error, setError] = useState("");
   const [panel, setPanel] = useState<Panel>();
   const [selected, setSelected] = useState<Answer>();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
   const [lesson, setLesson] = useState<LessonMode>();
   const [lessonInput, setLessonInput] = useState<LessonInput>();
   const followUp = current.followUp;
+  const [tracking, setTracking] = useState<Answer>();
+  const watching = !!followUp && followUp === tracking && !pending;
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const thread = useRef<HTMLDivElement>(null);
@@ -116,6 +126,30 @@ export function App() {
       .catch(() => setTokens([]));
     return () => request.current?.abort();
   }, []);
+  useEffect(() => {
+    if (!watching || !followUp) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    // Refresh only the submitted hash. Never re-run Grok or initiate a wallet action.
+    const query = { ...followUp.query, question: undefined };
+    if (!query.reviewed && followUp.result?.expected_contract)
+      query.guestbook = followUp.result.expected_contract;
+    void monitor(signal, (s) => investigate(query, false, s), (answer) => {
+      if ((answer.result?.funds?.state ?? answer.result?.state) === "pending") return true;
+      const updated = turns.map((t) => t.answer === followUp ? { ...t, answer } : t);
+      const next = { ...current, turns: updated, followUp: answer };
+      setCurrent(next);
+      setThreads((list) => list.map((t) => t.id === next.id ? next : t));
+      setSelected((value) => value === followUp ? answer : value);
+      return false;
+    }, 2000).catch(() => {
+      if (!signal.aborted) setError("Monitoring interrupted. Check the original hash again.");
+    }).finally(() => {
+      if (!signal.aborted) setTracking(undefined);
+    });
+    return () => controller.abort();
+  }, [watching, current, followUp, turns]);
+
   useLayoutEffect(() => {
     if (panel) {
       if (!dialog.current?.open) dialog.current?.showModal();
@@ -154,6 +188,7 @@ export function App() {
     requestAnimationFrame(() => input.current?.focus());
   }
   function stop() {
+    setTracking(undefined);
     request.current?.abort();
     request.current = null;
     setPending("");
@@ -190,6 +225,9 @@ export function App() {
     focus();
   }
   function append(message: string, answer: Answer) {
+    const state = answer.result?.funds?.state ?? answer.result?.state;
+    const live = answer.query.mode !== "demo" && answer.query.tx_hash;
+    setTracking(live && state === "pending" ? answer : undefined);
     const next = {
       ...current,
       id: current.id || ++counter.current,
@@ -274,6 +312,7 @@ export function App() {
     },
     help: () => setPanel("help"),
     demos: () => setPanel("examples"),
+    workshop: () => setPanel("workshop"),
   };
   function inspect(hash: string) {
     if (selected) void send("Check " + compact(hash), { ...selected.query, tx_hash: hash });
@@ -294,9 +333,20 @@ export function App() {
           >
             <PanelLeft size={19} />
           </button>
-          <span className="thread-title">{title}</span>
-          <span className="network">
-            <span aria-hidden="true" /> Fuji test network
+          {collapsed && !empty && (
+            <button className="icon-btn" onClick={() => start("auto")} aria-label="New chat">
+              <Plus size={19} />
+            </button>
+          )}
+          <span className="thread-title">{empty && collapsed ? "Fuji Rescue" : title}</span>
+          <span
+            className="network"
+            role="status"
+            title={`Lab checks always use Avalanche Fuji C-Chain (testnet, ${fujiId}).`}
+          >
+            {!wallet.account ? "Lab · Fuji Testnet" : wallet.chain === fujiId
+              ? "Wallet · Fuji Testnet"
+              : <strong>Wallet · {Number.isSafeInteger(wallet.chain) ? "Chain " + wallet.chain : "Unknown network"}</strong>}
           </span>
           <button
             className="icon-btn theme-toggle"
@@ -306,6 +356,16 @@ export function App() {
           >
             {dark ? <Sun size={18} /> : <Moon size={18} />}
           </button>
+          {workshop.room && <button
+            className="workshop-button"
+            aria-label="Workshop"
+            aria-haspopup="dialog"
+            data-active="true"
+            onClick={() => setPanel("workshop")}
+          >
+            <Users size={18} />
+            <span>{workshop.room.number ? "Sharing" : "Dashboard"}</span>
+          </button>}
           <WalletButton wallet={wallet} open={() => setPanel("wallet")} />
         </header>
         <div className={empty ? "chat welcome" : "chat"}>
@@ -313,14 +373,13 @@ export function App() {
             <div className="introduction">
               <WelcomeBlocks dark={dark} />
               <h1>{agents[agent].title}</h1>
-              <p>
-                {agents[agent].description}{" "}
-                {agent === "auto" && (
-                  <button className="demo-link" onClick={() => example()}>
-                    <CirclePlay size={16} /> Try a demo without a wallet
-                  </button>
-                )}
-              </p>
+              {agent === "auto" ? (
+                <ol className="quick-guide" aria-label="How to get started">
+                  <li>Choose a check</li>
+                  <li>Paste an address or ID</li>
+                  <li>Review the result</li>
+                </ol>
+              ) : <p>{agents[agent].description}</p>}
             </div>
           )}
           <div className="thread" ref={thread} hidden={empty}>
@@ -348,6 +407,11 @@ export function App() {
                   />
                 </Fragment>
               ))}
+              {watching && (
+                <button className="outline" onClick={() => setTracking(undefined)}>
+                  Monitoring Fuji · Stop monitoring
+                </button>
+              )}
               {pending && <Pending message={pending} />}
             </div>
             <div className="column live-lesson" hidden={!lesson}>
@@ -358,6 +422,7 @@ export function App() {
                 </button>
               </div>
               <Lesson
+                onProgress={workshop.onProgress}
                 wallet={wallet}
                 mode={lesson ?? "post"}
                 demo={!lesson}
@@ -414,7 +479,10 @@ export function App() {
                     : undefined
               }
               cancelInput={cancelReply}
-              grok={grok && !lessonInput}
+              grok={grok}
+              model={config?.model}
+              grokAvailable={!!config?.grok}
+              selectModel={lessonInput ? undefined : setGrok}
               error={error}
               paste={async () => {
                 try {
@@ -430,7 +498,8 @@ export function App() {
               <Starters
                 agent={agent}
                 send={send}
-                demo={agent === "receipt" || agent === "post" ? () => example() : undefined}
+                welcome
+                demo={agent === "funds" || agent === "deploy" ? undefined : () => example()}
               />
             )}
           </div>
@@ -459,8 +528,14 @@ export function App() {
                   <X size={19} />
                 </button>
               </div>
+              {panel === "workshop" && (
+                <Workshop workshop={workshop} wallet={wallet} grok={grok} />
+              )}
               {panel === "wallet" && (
                 <WalletPanel
+                  transfer={(wallet.chain === fujiId || transfer.pending || transfer.result) &&
+                    <SendFunds wallet={wallet} tokens={tokens} transfer={transfer}
+                      track={query => void send("Track transfer " + compact(query.tx_hash!), query)} />}
                   wallet={wallet}
                   search={() => {
                     if (wallet.account)
@@ -521,7 +596,7 @@ export function App() {
                     <>
                       <p>
                         Grok receives questions with hex IDs removed, available inputs and check
-                        states. Charges may apply.
+                        states. In Workshop, Grok also prioritizes anonymous issue counts automatically. Charges may apply.
                       </p>
                       <button
                         className="outline"

@@ -27,8 +27,8 @@ test("the chat starts with one composer and no task forms", () => {
     "Balances &amp; transfers",
     "Guestbook entry",
     "Create a guestbook",
-    "Crypto basics",
-    "What’s a guestbook?",
+    "How to get started",
+    "Check my balance",
     "Try a demo without a wallet",
   ])
     expect(html).toContain(name);

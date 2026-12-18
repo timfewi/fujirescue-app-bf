@@ -72,6 +72,7 @@ class Check(BaseModel):
     runtime_hash: str | None = None
     total: str | None = None
     hash: str | None = None
+    retry: bool | None = None
     sender: str | None = None
 
 
@@ -88,6 +89,14 @@ class Estimate(BaseModel):
 
 class Mismatch(Exception):
     """Only locally defined messages can reach the browser."""
+
+
+class ContractMismatch(Mismatch):
+    """The configured workshop deployment is absent or has the wrong code."""
+
+
+class LowBalance(Mismatch):
+    """The sender cannot cover the sample fee."""
 
 
 def sign_data(message: str) -> str:
@@ -107,16 +116,20 @@ async def fuji(reader: Reader):
 def configured_address() -> str:
     address = os.getenv("FUJI_GUESTBOOK_ADDRESS", "").strip()
     if not re.fullmatch(ADDRESS, address) or not int(address, 16):
-        raise Mismatch("Ask the facilitator to set FUJI_GUESTBOOK_ADDRESS to a valid deployment.")
+        raise ContractMismatch(
+            "Ask the facilitator to set FUJI_GUESTBOOK_ADDRESS to a valid deployment."
+        )
     return address
 
 
 async def check_runtime(reader: Reader, address: str, block: str) -> Check:
     code = await reader.call("eth_getCode", address, block)
     if code == "0x":
-        raise Mismatch("No contract at this address on Fuji. Check the deployment address.")
+        raise ContractMismatch("No contract at this address on Fuji. Check the deployment address.")
     if code_hash(code) != ARTIFACT["runtimeHash"]:
-        raise Mismatch("Runtime differs from the reviewed guestbook. Check the build and address.")
+        raise ContractMismatch(
+            "Runtime differs from the reviewed guestbook. Check the build and address."
+        )
     raw = await reader.call("eth_call", {"to": address, "data": TOTAL}, block)
     return Check(
         status="ready",
@@ -131,6 +144,10 @@ async def check_runtime(reader: Reader, address: str, block: str) -> Check:
 async def created(reader: Reader, expected: Deployment) -> Check:
     tx_hash, sender = expected.hash.lower(), expected.sender.lower()
     tx = await reader.call("eth_getTransactionByHash", tx_hash)
+    if tx is None:
+        return Check(
+            status="unresolved", detail="Fuji has not returned the transaction yet.", retry=True
+        )
     if not isinstance(tx, dict):
         raise Unavailable()
     if (
@@ -146,7 +163,9 @@ async def created(reader: Reader, expected: Deployment) -> Check:
     if receipt is None:
         if tx["blockNumber"] is None and tx["blockHash"] is None:
             return Check(status="pending", detail="Deployment pending. Check this hash later.")
-        raise Unavailable()
+        return Check(
+            status="unresolved", detail="Receipt unavailable. Keep the original hash.", retry=True
+        )
     block = quantity(receipt["blockNumber"])
     block_hash = checked(receipt["blockHash"], HASH)
     header = await reader.call("eth_getBlockByNumber", hex(block), False)
@@ -217,7 +236,7 @@ async def estimate(reader: Reader, request: Sign | Create) -> Estimate:
         await check_runtime(reader, tx["to"], block)
     balance = quantity(await reader.call("eth_getBalance", request.sender, block))
     if not balance:
-        raise Mismatch(NO_GAS)
+        raise LowBalance(NO_GAS)
     try:
         output = await reader.call("eth_call", tx, block)
         if isinstance(request, Sign):
@@ -232,13 +251,13 @@ async def estimate(reader: Reader, request: Sign | Create) -> Estimate:
         if error.code == 3 or "execution reverted" in error.message.lower():
             raise Mismatch("Simulation reverted. The cause is unknown.") from error
         if "insufficient funds" in error.message.lower():
-            raise Mismatch(NO_GAS) from error
+            raise LowBalance(NO_GAS) from error
         raise
     price = quantity(await reader.call("eth_gasPrice"))
     if not price or not 21_000 <= gas <= 2**53 - 1:
         raise Unavailable()
     if balance < gas * price:
-        raise Mismatch(NO_GAS)
+        raise LowBalance(NO_GAS)
     return Estimate(
         block=quantity(block),
         sender=request.sender,
@@ -260,6 +279,26 @@ async def readiness() -> Check:
 async def verify(deployment: Deployment) -> Check:
     async with httpx.AsyncClient() as client:
         return await check(Fuji(client), deployment)
+
+
+@router.post("/preflight")
+async def preflight(request: Request):
+    """Read-only readiness for a fixed sample post. This cannot produce a wallet preview."""
+    try:
+        async with asyncio.timeout(18), httpx.AsyncClient() as client:
+            sample = Sign(kind="sign", sender=request.sender, message="Hello Fuji")
+            result = await estimate(Fuji(client), sample)
+            return {
+                "setup": "ready",
+                "block": result.block,
+                "fee": str(result.gas * int(result.gas_price)),
+            }
+    except ContractMismatch:
+        return {"setup": "contract"}
+    except LowBalance:
+        return {"setup": "gas"}
+    except (Mismatch, *READ_ERRORS):
+        return {"setup": "unavailable"}
 
 
 @router.post("/simulate", response_model_exclude_none=True)

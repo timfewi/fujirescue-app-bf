@@ -22,6 +22,7 @@ export type Readiness = Evidence & { status: "ready" | "misconfigured" | "unavai
 export type Deployment = Evidence & {
   hash: string;
   sender: string;
+  retry?: boolean;
   status: "ready" | "pending" | "reverted" | "unresolved";
 };
 export type Intent =
@@ -49,14 +50,14 @@ function amount(value: unknown): value is string {
   return typeof value === "string" && /^(0|[1-9][0-9]{0,77})$/.test(value);
 }
 
-async function request(path: string, input?: object) {
+async function request(path: string, input?: object, signal?: AbortSignal) {
   const response = await fetch("/api/contracts/" + path, {
     ...(input && {
       method: "POST",
       body: JSON.stringify(input),
       headers: { "Content-Type": "application/json" },
     }),
-    signal: AbortSignal.timeout(20000),
+    signal: signal ?? AbortSignal.timeout(20000),
   });
   const result = await response.json();
   if (!response.ok) throw Error(typeof result?.detail === "string" ? result.detail : unavailable);
@@ -83,11 +84,11 @@ export async function readiness(): Promise<Readiness> {
   }
 }
 
-export async function verifyDeployment(hash: string, sender: string): Promise<Deployment> {
+export async function verifyDeployment(hash: string, sender: string, signal?: AbortSignal): Promise<Deployment> {
   const unresolved: Deployment = { hash, sender, status: "unresolved", detail: unavailable };
   if (!/^0x[0-9a-f]{64}$/i.test(hash) || !address(sender)) return unresolved;
   try {
-    const result = await request("verify", { hash, sender });
+    const result = await request("verify", { hash, sender }, signal);
     if (result.hash !== hash || result.sender !== sender) return unresolved;
     if (result.status === "ready") validateTarget(result);
     else if (!["pending", "reverted", "unresolved"].includes(result.status)) return unresolved;

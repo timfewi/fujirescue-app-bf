@@ -127,9 +127,9 @@ export function loadAttempt(kind: Attempt["kind"]): Attempt | undefined {
 
 export type Check =
   | { state: "confirmed"; block: number; deployment?: Deployment }
-  | { state: "reverted" | "pending" | "unresolved"; detail: string };
+  | { state: "reverted" | "pending" | "unresolved"; detail: string; retry?: boolean };
 
-export async function checkAttempt(attempt: Attempt): Promise<Check> {
+export async function checkAttempt(attempt: Attempt, signal?: AbortSignal): Promise<Check> {
   const { sender, hash } = attempt;
   const unresolved = {
     state: "unresolved",
@@ -138,7 +138,7 @@ export async function checkAttempt(attempt: Attempt): Promise<Check> {
   if (!hashPattern.test(hash) || !addressPattern.test(sender)) return unresolved;
   try {
     if (attempt.kind === "deploy") {
-      const result = await verifyDeployment(hash, sender);
+      const result = await verifyDeployment(hash, sender, signal);
       if (result.status === "ready") {
         if (
           !result.address ||
@@ -149,7 +149,7 @@ export async function checkAttempt(attempt: Attempt): Promise<Check> {
           return unresolved;
         return { state: "confirmed", block: result.block, deployment: result };
       }
-      return { state: result.status, detail: result.detail };
+      return { state: result.status, detail: result.detail, retry: result.retry };
     }
     const response = await fetch("/api/verify-post", {
       method: "POST",
@@ -160,11 +160,12 @@ export async function checkAttempt(attempt: Attempt): Promise<Check> {
         guestbook: attempt.guestbook,
         code: attempt.message,
       }),
-      signal: AbortSignal.timeout(30000),
+      signal: signal ?? AbortSignal.timeout(30000),
     });
     if (!response.ok) return unresolved;
     const { state, receipt }: Result = await response.json();
     if (state === "pending") return { state, detail: "No mined receipt yet. Check again later." };
+    if (state === "unknown") return { ...unresolved, retry: true };
     if (
       !receipt ||
       receipt.tx_hash.toLowerCase() !== hash.toLowerCase() ||
