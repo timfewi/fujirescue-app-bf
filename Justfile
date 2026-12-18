@@ -1,46 +1,46 @@
+set windows-shell := ["cmd.exe", "/c"]
+lab := if os_family() == "windows" { "lab.cmd" } else { "./lab" }
+
 [private]
 default:
     @just --list
 
 # Install frontend and Python dependencies from the lockfiles
 setup:
-    bun install --frozen-lockfile
-    bun scripts/run.ts sync
+    @{{lab}} setup
 
 # Start the API and Vite together
 dev:
-    bun run dev
+    @{{lab}} dev
 
 # Start the API with automatic reload
 api:
-    bun run api
+    @{{lab}} api
 
 # Start only the Vite development server
 web:
-    @bun scripts/check-web.ts || bun run web
+    @{{lab}} web
 
 # Run backend and frontend tests
 test:
-    bun run test
+    @{{lab}} test
 
 # Type-check and build the frontend
 build:
-    bun run build
+    @{{lab}} build
 
-# Serve the existing production build on port 8010
+# Build and serve the app on port 8010
 start:
-    bun run start
+    @{{lab}} start
 
 # Check Python lint rules and formatting
 lint:
-    bun scripts/run.ts ruff check
-    bun scripts/run.ts ruff format --check
+    @{{lab}} lint
 
 # Format Python files
 fmt:
-    bun scripts/run.ts ruff format
+    @{{lab}} fmt
 
 # Run the same checks as CI
 check:
-    bun run check
-    just lint
+    @{{lab}} check

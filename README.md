@@ -10,15 +10,19 @@ Receipt and funds checks are read only and work without a wallet. **The two live
 
 ## Run locally
 
-Install [Bun 1.4.5](https://bun.sh/), [uv](https://docs.astral.sh/uv/) and Python 3.11–3.14. On NixOS the launcher resolves uv from nixpkgs if needed and uses the system Python.
+From the repository root, run one command. The first run needs internet access. You can start without installing Just, Bun, uv or Python yourself.
 
-```sh
-bun install --frozen-lockfile
-bun run check
-bun run dev
-```
+| Platform | Command | Prerequisites |
+| --- | --- | --- |
+| macOS or Linux (glibc) | `./lab` | `sh`, `curl` and `tar` |
+| NixOS | `./lab` | Nix with access to `nixpkgs` |
+| Windows 10/11 | `.\lab.cmd` | Built-in `curl.exe` and `tar.exe` |
 
-Open [the Lab](http://127.0.0.1:5174) or [the API docs](http://127.0.0.1:8010/docs). Press Ctrl+C to stop the processes. After a successful build, `bun run start` serves the complete app on port 8010. Alternatively, use `just setup`, `just dev` and `just check`. Keep the app on loopback. It has no authentication or per-user billing limits.
+The launcher supports x86-64 and ARM64. It downloads Bun and uv into the ignored `.tools/` directory as needed. uv can download a compatible Python automatically. NixOS uses a temporary Nix shell instead. The launcher installs project dependencies from the lockfiles into `node_modules/` and `.venv/`.
+
+Open [the Lab](http://127.0.0.1:5174) or [the API docs](http://127.0.0.1:8010/docs). Press Ctrl+C to stop both servers. Keep the app on loopback. It has no authentication or per-user billing limits.
+
+If you have Just, `just dev` runs the same launcher. You can also use `./lab setup` to install dependencies only, `./lab check` to run the CI checks or `./lab start` to build and serve the complete app on port 8010. On Windows, replace `./lab` with `.\lab.cmd`.
 
 Use the sun or moon button to switch between light and dark mode. The Lab remembers your choice in this browser when storage is available. The welcome animation shows 2,000 simulated blocks. Pause it with the button beside the blocks or enable reduced motion on your device.
 
@@ -64,10 +68,8 @@ The model has at most three tool calls. The Lab computes verdicts, rejects arbit
 ## Run the tests
 
 ```sh
-bun run check
-bun scripts/run.ts ruff check
-bun scripts/run.ts ruff format --check
-# With Anvil on PATH
+./lab check
+# With uv and Anvil on PATH
 uv run --frozen python -m scripts.verify_guestbook
 ```
 

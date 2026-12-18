@@ -1,0 +1,42 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+if [ -f /etc/NIXOS ] || grep -qs '^ID=nixos' /etc/os-release; then
+    exec nix --extra-experimental-features 'nix-command flakes' shell \
+        nixpkgs#bun nixpkgs#uv nixpkgs#python313 nixpkgs#ruff \
+        -c bun scripts/lab.ts "$@"
+fi
+
+bun_version=1.4.5
+uv_version=0.13.13
+case "$(uname -s)" in
+    Linux) os=linux; target=unknown-linux-gnu ;;
+    Darwin) os=darwin; target=apple-darwin ;;
+    *) echo "Use lab.cmd on Windows or ./lab on Linux and macOS." >&2; exit 1 ;;
+esac
+case "$(uname -m)" in
+    x86_64) arch=x86_64; bun_arch=x64-baseline ;;
+    arm64|aarch64) arch=aarch64; bun_arch=aarch64 ;;
+    *) echo "The launcher supports x86-64 and ARM64." >&2; exit 1 ;;
+esac
+
+bin="$PWD/.tools/$os-$arch/$bun_version-$uv_version"
+export PATH="$bin:$PATH"
+mkdir -p "$bin"
+download() {
+    echo "Downloading $1..."
+    curl -fsSL --retry 3 "$2" -o "$bin/$1.tgz"
+    tar -xzf "$bin/$1.tgz" -C "$bin" --strip-components="$3" "$4/$1"
+    rm "$bin/$1.tgz"
+}
+
+if [ "$(bun --version 2>/dev/null || true)" != "$bun_version" ]; then
+    pkg=bun-$os-$bun_arch
+    download bun "https://registry.npmjs.org/@oven/$pkg/-/$pkg-$bun_version.tgz" 2 package/bin
+fi
+if ! command -v uv >/dev/null 2>&1 || [ "$(uv --version | cut -d ' ' -f 2)" != "$uv_version" ]; then
+    pkg=uv-$arch-$target
+    download uv "https://github.com/astral-sh/uv/releases/download/$uv_version/$pkg.tar.gz" 1 "$pkg"
+fi
+exec bun scripts/lab.ts "$@"

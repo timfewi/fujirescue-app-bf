@@ -26,9 +26,8 @@ if (mode === "sync") {
   process.exit(await run([...uv, "sync", ...pythonOptions]).exited);
 }
 if (mode === "ruff") {
-  const ruff = nixOS
-    ? ["nix", "shell", "nixpkgs#ruff", "-c", "ruff"]
-    : [...python, "ruff"];
+  const nixRuff = Bun.which("ruff") ? ["ruff"] : ["nix", "shell", "nixpkgs#ruff", "-c", "ruff"];
+  const ruff = nixOS ? nixRuff : [...python, "ruff"];
   process.exit(await run([...ruff, ...Bun.argv.slice(3)]).exited);
 }
 if (mode === "test") {
