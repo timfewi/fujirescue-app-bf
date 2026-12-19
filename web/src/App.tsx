@@ -159,7 +159,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
   }, []);
   // Store the receipt on its originating turn even if the user switched chats
   // while MetaMask was open. Old messages can only open a read-only check.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const { source, result } = transfer;
     if (!source || !result) return;
     function record(chat: Thread): Thread {
@@ -181,7 +181,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
     if (!watching || !followUp) return;
     const controller = new AbortController();
     const { signal } = controller;
-    // Refresh only the submitted hash. Never re-run OpenRouter or initiate a wallet action.
+    // Refresh only the submitted hash. Never call an AI model or initiate a wallet action.
     const query = { ...followUp.query, question: undefined };
     if (!query.reviewed && followUp.result?.expected_contract)
       query.guestbook = followUp.result.expected_contract;
@@ -717,6 +717,15 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
             )}
           </div>
         </div>
+        {/* The pre-signing tab record survives even if chat history never committed. */}
+        {!transfer.source && transfer.result?.hash === null && (
+          <p className="history-warning" role="alert">
+            Transfer status unknown. Check MetaMask activity before sending again.{" "}
+            <button className="underline" onClick={() => setPanel("wallet")}>
+              View transfer
+            </button>
+          </p>
+        )}
         {historyUnavailable && allows("history") && (
           <p className="history-warning" role="status">
             Chat storage unavailable. Changes may not survive a reload.

@@ -511,6 +511,9 @@ h1 {
   right: 0;
   overflow-wrap: anywhere;
 }
+.model-menu button {
+  text-align: left;
+}
 .model-menu button small {
   display: block;
   color: var(--muted);
@@ -1285,7 +1288,10 @@ button.clipboard:focus-visible {
     font-size: 14px;
   }
 }
-@media (max-width: 370px) {
+@media (max-width: 430px) {
+  .model-menu {
+    max-width: 48%;
+  }
   .agent-menu:not(.model-menu) summary span {
     display: none;
   }

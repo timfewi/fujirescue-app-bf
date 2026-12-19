@@ -623,3 +623,23 @@ test("the default agent accepts a recipient then the amount without sharing eith
   await expect.poll(async () => (await submitted(page)).length).toBe(1);
   expect(upstream).toEqual([]);
 });
+
+test("the interrupted transfer warning survives reload with chat history disabled", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([{ name: "fuji_choices_v1", value: "0000", url: baseURL! }]);
+  await setup(page, { outcome: "uncertain" });
+  await command(page, "Send 0.1 AVAX to " + recipient);
+  await button(page, "Connect MetaMask").click();
+  await button(page, "Review in MetaMask").click();
+  await expect(page.getByText("Submission uncertain")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".reply")).toHaveCount(0);
+  await expect(page.getByText(/Check MetaMask activity before sending again/)).toBeVisible();
+  await button(page, "View transfer").click();
+  await expect(page.getByRole("dialog")).toContainText(recipient);
+  await expect(button(page, "Review in MetaMask")).toHaveCount(0);
+  expect(await submitted(page)).toHaveLength(1);
+});

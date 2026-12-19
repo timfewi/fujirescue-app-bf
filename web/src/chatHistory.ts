@@ -33,8 +33,7 @@ function restore({ thread }: ChatRecord): Thread[] {
       // A stored status is not a fresh verification.
       if (answer.sent.hash) answer.sent.status = "saved";
       else {
-        answer.text =
-          "No transaction ID was returned. Check MetaMask activity before sending again.";
+        answer.text = "No transaction ID was returned. Check the original request in MetaMask.";
         delete answer.sent;
       }
     }
