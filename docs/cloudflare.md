@@ -2,6 +2,14 @@
 
 The [public Lab](https://fujirescue.app/) serves the Astro landing page at the root and the React app at [chat.fujirescue.app](https://chat.fujirescue.app/). Both hosts serve the same-origin FastAPI routes. Wallet approvals stay in MetaMask. The Worker uses Fetch for outbound HTTPS and a SQLite-backed Durable Object for shared workshop state and the model quota. Local development still uses Uvicorn and in-memory rooms.
 
+## Public access
+
+The two hostnames separate the landing page and chat in browsers. They share one deployment and API. Both hosts, the workers.dev address and the Git repository are public. Keep personal notes, production data, credentials and internal reports out of the repository. Treat every client bundle and API response as public. The consent cookie shares only storage choices between the two hosts.
+
+The Worker build checks `web/dist` against the [public asset list](../scripts/public-assets.ts). It rejects unexpected files, source maps and known credential patterns. Review changes to this list when adding pages or assets. [Response headers](../web/public/_headers) limit script sources, outbound connections and embedding. Release tests verify those protections and the public configuration fields on both domains.
+
+Before introducing accounts, billing or private team tools, deploy the marketing site separately with static assets only. Keep the application, model bindings and state in a Worker with its own deployment permissions. Preserve the documented read-only agent API or announce a migration. Require server-side authorization for all private operations.
+
 ## Automatic deployment
 
 The [Check workflow](../.github/workflows/check.yml) runs on pushes and pull requests. After all three operating systems pass, it builds the Worker once, checks the package with Wrangler and tests the UI, API and workshop flow against local workerd. Browser tests use simulated wallets. The job starts the local server with no production credentials.
@@ -27,7 +35,7 @@ Only the deploy step receives the Cloudflare token. If either setting is missing
 
 ## Build and deploy
 
-Use Bun 1.4.5, uv 0.13.13 and Node.js 24. The Bun lockfile pins Wrangler. Run from the repository root with a clean checkout of the code you want to publish.
+Use Bun 1.5.0, uv 0.13.13 and Node.js 24. The Bun lockfile pins Wrangler. Run from the repository root with a clean checkout of the code you want to publish.
 
 ```sh
 bun install --frozen-lockfile

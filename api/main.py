@@ -6,6 +6,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -44,6 +45,17 @@ def guestbook():
     return value or None
 
 
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_request: Request, _error: RequestValidationError):
+    # Validation errors can include the entire input, including chat text and room keys.
+    detail = {
+        "loc": ["request"],
+        "msg": "Check the fields and their formats.",
+        "type": "value_error",
+    }
+    return JSONResponse({"detail": [detail]}, status_code=422)
+
+
 @app.middleware("http")
 async def guard_request(request: Request, call_next):
     if request.method == "POST":
@@ -54,6 +66,7 @@ async def guard_request(request: Request, call_next):
     response = await call_next(request)
     if request.url.path.startswith("/api"):
         response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
 

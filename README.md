@@ -37,15 +37,17 @@ From the repository root, run one command. The first run needs internet access. 
 
 | Platform | Command | Prerequisites |
 | --- | --- | --- |
-| macOS or Linux (glibc) | `./lab` | `sh`, `curl` and `tar` |
+| macOS or Linux (glibc) | `./lab` | `sh`, `curl`, `tar`, `unzip` and `shasum` (macOS) or `sha256sum` (Linux) |
 | NixOS | `./lab` | Nix with access to `nixpkgs` |
-| Windows 10/11 | `.\lab.cmd` | Built-in `curl.exe` and `tar.exe` |
+| Windows 10/11 | `.\lab.cmd` | Built-in PowerShell, `curl.exe` and `tar.exe` |
 
-The launcher supports x86-64 and ARM64. It downloads Bun and uv into the ignored `.tools/` directory as needed. uv can download a compatible Python automatically. NixOS uses a temporary Nix shell instead. The launcher installs project dependencies from the lockfiles into `node_modules/` and `.venv/`.
+The launcher supports x86-64 and ARM64. It reads the Bun version from `package.json` and checks downloaded Bun releases against the pinned [release checksums](scripts/bun-1.5.0.sha256). Tools live under the ignored `.tools/` directory. On NixOS this directory links to a Nix environment with the pinned Bun, uv, Python and Ruff. Run `./lab setup` to refresh it. Other systems use uv to obtain Python when needed. Project dependencies stay in `node_modules/` and `.venv/`.
 
 Open [the Astro landing page](http://127.0.0.1:5174/), [the React chat](http://127.0.0.1:5174/chat/) or [the API docs](http://127.0.0.1:8010/docs). Press Ctrl+C to stop both servers. Keep the app on loopback. It has no authentication or per-user billing limits.
 
-If you have Just, `just dev` runs the same launcher. You can also use `./lab setup` to install dependencies only, `./lab check` to run the CI checks or `./lab start` to build and serve the complete app on port 8010. On Windows, replace `./lab` with `.\lab.cmd`.
+If you have Just, `just dev` runs the same launcher. Use `just start` or `./lab start` for a built preview. It prints the first free loopback address on ports 8010 through 8019. A running development server keeps its ports. The preview reuses a previous build when its inputs and output still match. Use `./lab build` for a fresh build. On Windows, replace `./lab` with `.\lab.cmd`.
+
+Bun installs the JavaScript dependencies from `bun.lock`. An OSV scanner may call them npm packages because it uses the registry's package names and versions. No npm CLI is required. The launcher reuses a successful install while the Bun runtime, platform, dependency inputs and installed direct package manifests match. `just setup`, `just check` and CI always run a frozen install, including any configured [Bun security scanner](https://bun.com/docs/pm/security-scanner-api). Use `just setup` to repair a damaged installation or recheck dependencies.
 
 Use the sun or moon button to switch between light and dark mode. Enable preferences in **Cookie settings** to remember your theme and tour progress. The welcome animation shows 2,000 simulated blocks. Pause it with the button beside the blocks or enable reduced motion on your device.
 
@@ -103,7 +105,7 @@ Copy [.env.example](.env.example) to `.env.local` and restart the API after edit
 3. Connect a test account, switch to Fuji and choose **Check readiness**. The API checks the pinned bytecode and counter, simulates `Hello Fuji` and compares its estimated fee to the balance. A different message needs its own preview. The selected account refreshes once a minute while sharing. Changing account or network requires a fresh check.
 4. **Stop sharing** removes one seat. **End workshop** closes the room. The board polls every four seconds. Reports older than 45 seconds are excluded from live counts. Inactive seats expire after five minutes. Rooms hold up to 64 participants in memory for four hours or until server restart.
 
-For separate devices, use a single `./lab start` process behind an authenticated HTTPS reverse proxy. Serve the UI and API on the same origin, forward to `127.0.0.1:8010` with that upstream Host, restrict access to the class and configure request limits. Keep request bodies out of logs. Room codes control joining only. The rest of the Lab has no public access controls.
+For separate devices, use a single `./lab start` process behind an authenticated HTTPS reverse proxy. Serve the UI and API on the same origin. Verify the printed loopback address before forwarding to it, set the corresponding upstream Host, restrict access to the class and configure request limits. Keep request bodies out of logs. Room codes control joining only. The rest of the Lab has no public access controls.
 
 ## Buying tokens
 

@@ -1,4 +1,4 @@
-export {};
+import { localCache } from "./local-cache";
 
 const task = Bun.argv[2] ?? "dev";
 const tasks = [
@@ -28,14 +28,18 @@ function bun(...args: string[]) {
   if (!result.success) process.exit(result.exitCode || 1);
 }
 
-if (!["api", "staged"].includes(task)) bun("install", "--frozen-lockfile");
-if (task === "setup" || task === "dev") bun("scripts/run.ts", "sync");
-if (task === "setup") process.exit(0);
 if (task === "web") {
   const probe = Bun.spawnSync([process.execPath, "scripts/check-web.ts"], { stdout: "inherit" });
   if (probe.success) process.exit(0);
 }
-if (task === "start") bun("run", "build");
+if (!["api", "staged"].includes(task)) {
+  const cache = localCache();
+  const force = Boolean(process.env.CI) || task === "setup" || task === "check";
+  cache.install(() => bun("install", "--frozen-lockfile"), force);
+  if (task === "start") cache.build(() => bun("run", "build"));
+}
+if (task === "setup" || task === "dev") bun("scripts/run.ts", "sync");
+if (task === "setup") process.exit(0);
 
 // Replace the launcher so the server receives terminal signals directly.
 if (process.platform !== "win32" && process.execve) {

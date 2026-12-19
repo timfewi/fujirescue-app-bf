@@ -29,7 +29,7 @@ test:
 build:
     @{{lab}} build
 
-# Build and serve the app on port 8010
+# Serve the local preview on the first free port from 8010 to 8019
 start:
     @{{lab}} start
 

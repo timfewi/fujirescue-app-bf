@@ -1,4 +1,4 @@
-export {};
+import { defaultPort, host, previewPort } from "./port";
 // Keep the same entry points on Windows, macOS, Linux and NixOS.
 const mode = Bun.argv[2];
 const nixOS =
@@ -8,11 +8,7 @@ const nixOS =
       .text()
       .catch(() => "")
   ).includes("ID=nixos");
-const uv = Bun.which("uv")
-  ? ["uv"]
-  : nixOS
-    ? ["nix", "shell", "nixpkgs#uv", "-c", "uv"]
-    : [];
+const uv = Bun.which("uv") ? ["uv"] : nixOS ? ["nix", "shell", "nixpkgs#uv", "-c", "uv"] : [];
 if (!uv.length) {
   console.error("Install uv from https://docs.astral.sh/uv/ and try again.");
   process.exit(1);
@@ -35,14 +31,19 @@ if (mode === "test") {
 }
 if (!["api", "dev", "start"].includes(mode)) throw new Error("Unknown command");
 
+// Only the self-contained preview can move. Astro proxies development requests to 8010.
+const port = mode === "start" ? await previewPort() : defaultPort;
+if (port !== defaultPort) {
+  console.log(`Port ${defaultPort} is busy. Opening the preview at http://${host}:${port}/`);
+}
 const server = run([
   ...python,
   "uvicorn",
   "api.main:app",
   "--host",
-  "127.0.0.1",
+  host,
   "--port",
-  "8010",
+  String(port),
   ...(mode === "start" ? [] : ["--reload", "--reload-dir", "api"]),
 ]);
 const children = [server];

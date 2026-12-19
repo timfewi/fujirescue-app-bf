@@ -1,4 +1,7 @@
 import { copyFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { verifyPublicAssets } from "./public-assets";
+
+verifyPublicAssets("web/dist");
 
 // Stage only the API and the pinned contract. Keep .env files and local virtual
 // environments outside Wrangler's Python module root.

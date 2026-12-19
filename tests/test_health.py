@@ -33,3 +33,17 @@ def test_public_schema_is_limited_to_lookup_operations():
         schema["components"]["schemas"]["Inquiry"]["properties"]["use_openrouter"]["default"]
         is False
     )
+
+
+def test_invalid_request_does_not_echo_user_data():
+    async def post():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            return await client.post("/api/investigate", json={"mode": "private-draft"})
+
+    response = asyncio.run(post())
+    assert response.status_code == 422
+    assert "private-draft" not in response.text
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-content-type-options"] == "nosniff"
