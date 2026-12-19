@@ -68,7 +68,7 @@ async def run_worker(model: Model, messages: list[dict], tools: list[dict] | Non
         from js import JSON
 
         result = await binding.run(model.value, JSON.parse(encoded))
-        data = json.loads(JSON.stringify(result))
-        return data["choices"][0]["message"]
+        # workers-py wraps responses in JsDict. Serializing that proxy in JS loses its fields.
+        return result["choices"][0]["message"]
     except Exception as exc:
         raise ValueError("Workers AI request failed") from exc

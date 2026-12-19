@@ -69,7 +69,7 @@ def test_hosted_agent_uses_selected_model_and_checks_tools(monkeypatch, model):
     monkeypatch.setitem(
         sys.modules,
         "js",
-        SimpleNamespace(JSON=SimpleNamespace(parse=json.loads, stringify=json.dumps)),
+        SimpleNamespace(JSON=SimpleNamespace(parse=json.loads)),
     )
 
     async def run():
