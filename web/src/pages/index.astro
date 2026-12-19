@@ -1,4 +1,5 @@
 ---
+import FujiScene from "../FujiScene.astro";
 import Site from "../Site.astro";
 const chat = import.meta.env.DEV ? "/chat/" : "https://chat.fujirescue.app/";
 const title = "Fuji Rescue — Avalanche Fuji transaction checker and crypto guide";
@@ -40,7 +41,7 @@ const structured = {
         <small><svg width="16" height="16" viewBox="0 0 24 24"><path d="M12 2c-2 2-6 3-9 4v5c0 5 4 9 9 11 5-2 9-6 9-11V6c-3-1-7-2-9-4ZM8 12l3 3 5-6"/></svg>Free to start · No wallet required</small>
       </div>
     </div>
-    <img class="mountain" src="/fuji-sunrise.webp" fetchpriority="high" width="1536" height="1024" alt="" />
+    <FujiScene />
   </section>
   <section class="wrap features" id="features" aria-label="Features">
     {features.map(([heading,text,icon])=><article>

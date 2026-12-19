@@ -66,3 +66,54 @@ test("storage is granular, shared with chat and revocable", async ({ page }) => 
   await Promise.all([page.waitForEvent("load"), dialog.getByText("Essential only").click()]);
   await expect(page.getByRole("button", { name: "Switch to dark mode" })).toBeVisible();
 });
+
+test("the landscape reaches the viewport edge and respects motion preferences", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Essential only" }).click();
+  const scene = page.locator(".landscape");
+  for (const width of [390, 768, 1440, 1920, 2560, 3440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const edge = await scene.evaluate((el) => el.getBoundingClientRect().right);
+    expect(edge).toBeCloseTo(width, 0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
+  await page.setViewportSize({ width: 1280, height: 840 });
+  const pause = page.getByRole("button", { name: "Pause landscape animation" });
+  const play = page.getByRole("button", { name: "Play landscape animation" });
+  const frame = () =>
+    scene.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+      const sample = document.createElement("canvas");
+      sample.width = 180;
+      sample.height = 120;
+      sample.getContext("2d")!.drawImage(canvas, 0, 0, 180, 120);
+      return sample.toDataURL();
+    });
+  const first = await frame();
+  await expect.poll(frame).not.toBe(first);
+  await pause.click();
+  const still = await frame();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        function wait(start: number) {
+          requestAnimationFrame((now) => (now - start > 150 ? resolve() : wait(start)));
+        }
+        wait(performance.now());
+      }),
+  );
+  expect(await frame()).toBe(still);
+  await play.click();
+  await expect.poll(frame).not.toBe(still);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(pause).toBeHidden();
+  await expect(scene.locator("img")).toBeVisible();
+  expect(
+    await scene.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+      const ctx = canvas.getContext("2d")!;
+      return ctx.getImageData(0, 0, canvas.width, canvas.height).data.some((value) => value !== 0);
+    }),
+  ).toBe(false);
+});

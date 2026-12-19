@@ -119,6 +119,11 @@ footer button:hover {
   background: #32434a;
 }
 .hero {
+  --art-width: min(64vw, 50vw + 200px);
+  display: grid;
+  align-items: center;
+  min-height: calc(var(--art-width) * 2 / 3);
+  background: linear-gradient(160deg, var(--paper) 35%, #f5f0e2);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -127,21 +132,6 @@ footer button:hover {
 .intro {
   padding: clamp(60px, 6.6vw, 112px) 0 clamp(60px, 7vw, 125px);
   width: 45%;
-}
-.mountain {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 64%;
-  height: 100%;
-  object-fit: fill;
-  z-index: -1;
-  filter: brightness(1.19) saturate(0.76);
-  mix-blend-mode: multiply;
-  mask-image:
-    linear-gradient(to right, transparent, #0005 14%, black 39%),
-    linear-gradient(to bottom, transparent, black 2%);
-  mask-composite: intersect;
 }
 .eyebrow {
   font-weight: 620;
@@ -358,13 +348,15 @@ footer .brand {
 body:has(#privacy-banner:not([hidden])) {
   padding-bottom: 155px;
 }
-@media (min-width: 1650px) {
-  .hero {
-    max-width: 1800px;
-    margin: auto;
+@media (min-width: 1800px) {
+  .wrap {
+    width: clamp(1240px, 68vw, 1860px);
   }
-  .mountain {
-    width: 60%;
+  .intro h1 {
+    font-size: clamp(102px, 5.5vw, 160px);
+  }
+  .intro p {
+    font-size: clamp(22px, 1.1vw, 30px);
   }
 }
 @media (max-width: 1050px) {
@@ -374,10 +366,8 @@ body:has(#privacy-banner:not([hidden])) {
   .intro {
     width: 49%;
   }
-  .mountain {
-    width: 60%;
-    object-fit: cover;
-    object-position: 55% bottom;
+  .hero {
+    --art-width: 60vw;
   }
   .intro p {
     max-width: 19em;
@@ -464,14 +454,6 @@ body:has(#privacy-banner:not([hidden])) {
   }
   .eyebrow {
     font-size: 11px;
-  }
-  .mountain {
-    position: relative;
-    display: block;
-    width: 100%;
-    height: auto;
-    margin-top: 6px;
-    mask-image: linear-gradient(transparent, black 3%);
   }
   .features {
     display: block;

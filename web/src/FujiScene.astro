@@ -1,0 +1,73 @@
+<div class="landscape" aria-hidden="true">
+  <div class="mountain">
+    <img src="/fuji-sunrise.webp" fetchpriority="high" width="1536" height="1024" alt="" />
+    <canvas width="1536" height="1024"></canvas>
+  </div>
+</div>
+<button class="motion" hidden aria-label="Pause landscape animation" title="Pause landscape animation">
+  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M8 5v14M16 5v14" stroke-width="3"/>
+    <path d="M7 4 20 12 7 20Z" fill="currentColor" stroke="none"/>
+  </svg>
+</button>
+<script>
+  import { animateLandscape } from "./landscape";
+  const canvas = document.querySelector<HTMLCanvasElement>(".mountain canvas")!;
+  const button = document.querySelector<HTMLButtonElement>(".motion")!;
+  animateLandscape(canvas, button);
+</script>
+<style>
+  .landscape {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: var(--art-width);
+    container-type: size;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: -1;
+    mask-image: linear-gradient(to right, transparent, #0003 14%, black 40%),
+                linear-gradient(to bottom, transparent, black 2%);
+    mask-composite: intersect;
+  }
+  /* Keep the print and motion layer registered when the viewport crops the scene. */
+  .mountain {
+    position: absolute;
+    top: 50%;
+    left: 54%;
+    transform: translate(-54%, -50%);
+    width: max(100%, 150cqh);
+    aspect-ratio: 3 / 2;
+  }
+  img, canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  img {filter: brightness(1.19) saturate(.76)}
+  .motion {
+    position: absolute;
+    right: clamp(14px, 2vw, 32px);
+    bottom: clamp(14px, 2vw, 32px);
+    padding: 9px;
+    color: #fffdf6;
+    border-radius: 50%;
+    background: #11242c99;
+    border: 1px solid #fff9;
+  }
+  .motion svg {display: block}
+  .motion:hover {background: var(--ink)}
+  .motion:not(.paused) path:last-child, .paused path:first-child {display:none}
+  @media (max-width: 850px) {
+    .landscape {mask-image:linear-gradient(to right, transparent 9%, black 46%)}
+  }
+  @media (max-width: 720px) {
+    .landscape {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 2;
+      margin-top: 6px;
+      mask-image:linear-gradient(transparent, black 3%);
+    }
+  }
+</style>
