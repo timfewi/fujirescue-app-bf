@@ -1,6 +1,34 @@
 import type { FundsResult } from "./Funds";
 
-export type Config = { guestbook: string | null; openrouter: boolean; model: string };
+export type AIModel = {
+  id: string;
+  label: string;
+  provider: string;
+  agent: "workers_ai" | "openrouter";
+};
+export type Config = {
+  guestbook: string | null;
+  openrouter: boolean;
+  model: string;
+  models?: AIModel[];
+};
+
+export function availableModels(config?: Config): AIModel[] {
+  if (!config) return [];
+  if (config.models) return config.models;
+  // Older backends expose a single OpenRouter model.
+  return config.openrouter
+    ? [{ id: config.model, label: config.model, provider: "OpenRouter", agent: "openrouter" }]
+    : [];
+}
+
+export function modelFields(model?: AIModel) {
+  return {
+    use_openrouter: model?.agent === "openrouter",
+    use_workers_ai: model?.agent === "workers_ai",
+    model: model?.id,
+  };
+}
 export type Evidence = {
   tx_hash: string;
   block: number;
@@ -40,7 +68,7 @@ export type Result = {
   extracted: string | null;
   original_state: string | null;
   retry_after: number | null;
-  agent: "local" | "openrouter" | "fallback";
+  agent: "local" | AIModel["agent"] | "fallback";
   receipt: Evidence | null;
   next_step: string | null;
   scan: { first: number; last: number; completed: number; total: number; matches: number } | null;
@@ -198,6 +226,6 @@ export function labels(): Record<string, string> {
     event: "Signed event",
     clarify: "Ask for details",
     retry_code: "Switch to code search",
-    fallback: "OpenRouter unavailable · local check",
+    fallback: "AI unavailable · local check",
   };
 }

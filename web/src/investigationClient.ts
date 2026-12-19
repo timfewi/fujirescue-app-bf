@@ -1,6 +1,6 @@
 import { answerFor, ask, latestSent, type Answer, type Health, type Query } from "./chat";
 import type { Turn } from "./ChatView";
-import type { Result, Step } from "./data";
+import { modelFields, type AIModel, type Result, type Step } from "./data";
 import demoResults from "./demoResults.json";
 
 // Only the exact simulated lookups have bundled evidence. Never reuse a sample
@@ -17,7 +17,7 @@ export function offlineDemo(query: Query): Result | undefined {
 
 export async function investigate(
   query: Query,
-  openrouter: boolean,
+  model: AIModel | undefined,
   signal: AbortSignal,
   onStep?: (step: Step) => void,
   chain?: number,
@@ -44,14 +44,14 @@ export async function investigate(
               : task === "deploy"
                 ? "Deploy a guestbook"
                 : fields.question,
-          use_openrouter: openrouter && !!fields.question,
+          ...modelFields(fields.question && fields.mode !== "demo" ? model : undefined),
           explain_only: explainOnly || undefined,
           history:
-            openrouter && task === "auto" && fields.question && turns.length
+            model && fields.mode !== "demo" && task === "auto" && fields.question && turns.length
               ? turns
                   .slice(-3)
                   .flatMap(({ message, answer }) =>
-                    answer.result?.agent === "openrouter" && answer.result.guidance
+                    answer.result?.agent === model.agent && answer.result.guidance
                       ? [{ question: message, answer: answer.result.guidance }]
                       : [],
                   )
@@ -120,8 +120,8 @@ async function checkHealth(
     onStep?.(step);
   }
   const [balances, activity] = await Promise.allSettled([
-    investigate({ task: "funds", address }, false, signal, record),
-    investigate({ task: "discover", address }, false, signal),
+    investigate({ task: "funds", address }, undefined, signal, record),
+    investigate({ task: "discover", address }, undefined, signal),
   ]);
   if (signal.aborted) throw Error("Stopped");
   const funds = balances.status === "fulfilled" && balances.value.result?.funds;
@@ -138,7 +138,7 @@ async function checkHealth(
   if (health.latest) {
     record({ action: "latest", status: "info", detail: "" });
     try {
-      health.receipt = (await investigate(health.latest, false, signal, record)).result;
+      health.receipt = (await investigate(health.latest, undefined, signal, record)).result;
     } catch {
       if (signal.aborted) throw Error("Stopped");
     }

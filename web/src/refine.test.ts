@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { parseMessage } from "./chat";
 import { refinePrompt } from "./refine";
 
-const refine = (draft: string) => refinePrompt(draft, false, new AbortController().signal);
+const refine = (draft: string) => refinePrompt(draft, undefined, new AbortController().signal);
 
 test("local refinement keeps the exact transfer details", async () => {
   const draft = "send 0.125 AVAX to 0x" + "Ab".repeat(20);

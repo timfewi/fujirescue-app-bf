@@ -1,4 +1,4 @@
-"""Small bounded tool loop. OpenRouter never supplies RPC parameters or verdicts."""
+"""Small bounded tool loop. AI never supplies RPC parameters or verdicts."""
 
 import asyncio
 from collections.abc import Callable
@@ -46,9 +46,9 @@ async def investigate(
     on_step: Callable[[Trace], None] | None = None,
 ) -> Result:
     inspector = Inspector(reader, q, reviewed_data=reviewed_data, on_step=on_step)
-    if not q.use_openrouter:
+    if not q.ai_enabled:
         planner = None
-    agent = "openrouter" if planner else ("fallback" if q.use_openrouter else "local")
+    agent = q.model.agent if planner else ("fallback" if q.ai_enabled else "local")
     calls = 0
 
     async def choose(options: list[str]) -> str:
@@ -56,9 +56,17 @@ async def investigate(
         if planner and calls < 3:
             try:
                 calls += 1
-                async with asyncio.timeout(12):
+                async with asyncio.timeout(22 if q.model.workers_ai else 12):
                     return await planner.choose(options)
-            except (httpx.HTTPError, TimeoutError, ValueError, TypeError, KeyError, AttributeError):
+            except (
+                httpx.HTTPError,
+                TimeoutError,
+                ValueError,
+                TypeError,
+                KeyError,
+                IndexError,
+                AttributeError,
+            ):
                 inspector.record("fallback", "warning")
                 agent = "fallback"
                 planner = None

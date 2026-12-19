@@ -511,6 +511,16 @@ h1 {
   right: 0;
   overflow-wrap: anywhere;
 }
+.model-menu button small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 11px;
+  margin-top: 2px;
+}
+.model-menu button[aria-pressed="true"] {
+  background: var(--hover);
+}
 .model-menu p {
   padding: 6px 10px;
   font-size: 12px;

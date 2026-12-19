@@ -9,7 +9,7 @@
 
 ## Server-side API
 
-Use https://fujirescue.app with Content-Type application/json for POST requests. Keep stream and use_openrouter false. Use only inputs authorized for public lookup.
+Use https://fujirescue.app with Content-Type application/json for POST requests. Keep stream, use_openrouter and use_workers_ai false. Use only inputs authorized for public lookup.
 
 - GET /api/health and /api/tokens for availability and configured test assets.
 - POST /api/investigate with {"mode":"demo","code":"ALP-42"} returns a simulated verified receipt. Label simulations explicitly.

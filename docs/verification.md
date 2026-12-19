@@ -36,8 +36,8 @@ For a lesson submission, `POST /api/verify-post` also compares the mined transac
 
 A sender match alone cannot establish who controls a wallet. A missing response or a rate limit leaves the outcome unresolved.
 
-## What OpenRouter can do
+## What the agent can do
 
-With [OpenRouter enabled](../README.md#optional-openrouter-integration), the model can write explanations using up to three recent OpenRouter exchanges from the same chat, extract entry text from a question, ask for more information or select a lookup. The backend validates the requested action and computes the result from the evidence. Local rules handle requests when OpenRouter is disabled or unavailable.
+With [AI enabled](../README.md#optional-openrouter-integration), the model can write explanations using up to three recent exchanges with the same model from the same chat, extract entry text from a question, ask for more information or select a lookup. The backend validates the requested action and computes the result from the evidence. Local rules handle requests when AI is disabled or unavailable.
 
 [Try the examples](receipt-lookup.md) · [Run the tests](../README.md#run-the-tests)

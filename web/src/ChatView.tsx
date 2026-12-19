@@ -46,7 +46,7 @@ import {
 } from "./chat";
 import { refinePrompt } from "./refine";
 import { startTransfer } from "./sendRequest";
-import type { Step } from "./data";
+import type { AIModel, Step } from "./data";
 import type { Submission } from "./walletActions";
 import { FundsReport, Indexed, type Token } from "./Funds";
 import { IntentComparison, Investigation, Steps, WalletHealth } from "./Investigation";
@@ -433,9 +433,9 @@ export function Composer({
   cancelInput,
   paste,
   error,
-  openrouter,
   model,
-  openrouterAvailable,
+  models,
+  loading,
   selectModel,
 }: {
   agent: Agent;
@@ -450,10 +450,10 @@ export function Composer({
   cancelInput: () => void;
   paste: () => void;
   error: string;
-  openrouter: boolean;
-  model?: string;
-  openrouterAvailable: boolean;
-  selectModel?: (enabled: boolean) => void;
+  model?: AIModel;
+  models: AIModel[];
+  loading: boolean;
+  selectModel?: (id: string) => void;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const modelMenu = useRef<HTMLDetailsElement>(null);
@@ -466,7 +466,7 @@ export function Composer({
     setRefining(false);
     setUndo((last) => (last?.revised === draft ? last : undefined));
     return () => request.current?.abort();
-  }, [draft, agent, openrouter, busy, prompt]);
+  }, [draft, agent, model?.id, busy, prompt]);
 
   async function refine() {
     if (undo) {
@@ -479,7 +479,7 @@ export function Composer({
     setRefining(true);
     setNotice("");
     try {
-      const revised = await refinePrompt(draft, openrouter, controller.signal);
+      const revised = await refinePrompt(draft, model, controller.signal);
       if (controller.signal.aborted) return;
       if (revised === draft || revised.length > 400) {
         setNotice("No wording changes suggested.");
@@ -496,10 +496,10 @@ export function Composer({
     }
   }
   const refineLabel = undo ? "Undo refinement" : refining ? "Refining prompt…" : "Refine prompt";
-  const currentModel = openrouter ? model : "Local";
-  function chooseModel(enabled: boolean) {
+  const currentModel = model?.label ?? (loading ? "Connecting…" : "Local");
+  function chooseModel(id: string) {
     modelMenu.current!.open = false;
-    selectModel?.(enabled);
+    selectModel?.(id);
     input.current?.focus();
   }
   const { name, icon: Icon, prompt: placeholder } = agents[agent];
@@ -539,7 +539,7 @@ export function Composer({
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
-              if (!busy && !refining && draft.trim()) send();
+              if (!busy && !refining && !loading && draft.trim()) send();
             }
           }}
         />
@@ -557,7 +557,7 @@ export function Composer({
               className="composer-action"
               aria-label={refineLabel}
               title={refineLabel}
-              disabled={busy || refining || !draft.trim() || draft.length > 400}
+              disabled={loading || busy || refining || !draft.trim() || draft.length > 400}
               onClick={refine}
             >
               {refining ? (
@@ -598,24 +598,30 @@ export function Composer({
                 <ChevronDown size={14} />
               </summary>
               <div>
-                <button
-                  aria-pressed={!openrouter}
-                  disabled={busy}
-                  onClick={() => chooseModel(false)}
-                >
-                  Local rules {!openrouter && <Check size={16} />}
-                </button>
-                <button
-                  aria-pressed={openrouter}
-                  disabled={busy || !openrouterAvailable}
-                  onClick={() => chooseModel(true)}
-                >
-                  {model || "OpenRouter"} {openrouter && <Check size={16} />}
+                {models.map((item) => (
+                  <button
+                    key={item.id}
+                    aria-label={item.label}
+                    aria-pressed={model?.id === item.id}
+                    disabled={busy}
+                    onClick={() => chooseModel(item.id)}
+                  >
+                    <span>
+                      {item.label}
+                      <small>{item.provider}</small>
+                    </span>
+                    {item.id === model?.id && <Check size={16} />}
+                  </button>
+                ))}
+                <button aria-pressed={!model} disabled={busy} onClick={() => chooseModel("")}>
+                  Local rules {!model && <Check size={16} />}
                 </button>
                 <p>
-                  {openrouterAvailable
-                    ? "For this session, OpenRouter and Decart receive questions, masked drafts, up to three AI exchanges, input flags, check states and workshop issue counts. Processing may occur outside the EEA. Select Local rules to stop."
-                    : "OpenRouter is unavailable on this server."}
+                  {loading
+                    ? "Checking available models…"
+                    : models.length
+                      ? "AI receives your question, up to three recent exchanges and check states. Processing may occur outside the EEA. Select Local rules to turn AI off."
+                      : "No AI model is connected to this server."}
                 </p>
               </div>
             </details>
@@ -628,7 +634,7 @@ export function Composer({
             <button
               className="send"
               onClick={send}
-              disabled={refining || !draft.trim()}
+              disabled={loading || refining || !draft.trim()}
               aria-label="Send message"
             >
               <ArrowUp size={22} />
@@ -701,8 +707,9 @@ export function Reply({
               ? "Fuji Rescue"
               : agents[agent].name}
           {query.mode === "demo" && <span>Demo</span>}
-          {result?.agent === "fallback" && <small>OpenRouter unavailable · Local check</small>}
+          {result?.agent === "fallback" && <small>AI unavailable · Local check</small>}
           {result?.agent === "openrouter" && <small>OpenRouter</small>}
+          {result?.agent === "workers_ai" && <small>Workers AI</small>}
         </h3>
         {text && (
           <p>
@@ -1024,13 +1031,13 @@ export function Pending({ message, steps }: { message: string; steps: Step[] }) 
   );
 }
 
-export function Safety({ openrouter }: { openrouter: boolean }) {
+export function Safety({ model }: { model?: AIModel }) {
   return (
     <footer>
       <ShieldCheck size={15} />
       <span>
-        {openrouter && "OpenRouter is on. "}
-        Keep passwords, private keys and recovery words out of chat.{" "}
+        {model && <>Sending a question shares it with {model.provider}. </>}
+        Never share passwords, private keys or recovery words.{" "}
         <button data-settings className="underline">
           Cookie settings
         </button>

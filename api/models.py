@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .funds_models import Address, Amount, BalanceResult, TransferResult
+from .inference import Model
 from .rpc import ADDRESS, HASH
 
 TX_IN_TEXT = re.compile(r"(?<!\w)0x[a-fA-F0-9]{64}(?!\w)")
@@ -33,7 +34,26 @@ class GuideTurn(BaseModel):
     answer: str = Field(min_length=1, max_length=1600)
 
 
-class Inquiry(BaseModel):
+class ModelChoice(BaseModel):
+    # Previous clients explicitly request OpenRouter without a model ID.
+    model: Model = Model.GLM
+    use_openrouter: bool = Field(default=False, strict=True)
+    use_workers_ai: bool = Field(default=False, strict=True)
+
+    @property
+    def ai_enabled(self) -> bool:
+        return self.use_openrouter or self.use_workers_ai
+
+    @model_validator(mode="after")
+    def check_provider(self):
+        if (self.use_openrouter and self.model.workers_ai) or (
+            self.use_workers_ai and not self.model.workers_ai
+        ):
+            raise ValueError("Model and provider do not match")
+        return self
+
+
+class Inquiry(ModelChoice):
     # Whitespace is significant in both the ABI and a Signed event.
     model_config = ConfigDict(extra="forbid")
 
@@ -45,7 +65,6 @@ class Inquiry(BaseModel):
     code: str | None = Field(default=None, min_length=1, max_length=280)
     history: list[GuideTurn] = Field(default_factory=list, max_length=3)
     explain_only: bool = Field(default=False, strict=True)
-    use_openrouter: bool = Field(default=False, strict=True)
     address: str | None = Field(default=None, pattern=ADDRESS)
     asset: Literal["AVAX"] | Address | None = None
     amount: Amount | None = None
@@ -135,7 +154,7 @@ class Result(BaseModel):
     path: SearchPath | None = None
     candidates: list[str] = Field(default_factory=list)
     trace: list[Trace] = Field(default_factory=list)
-    agent: Literal["local", "openrouter", "fallback"] = "local"
+    agent: Literal["local", "openrouter", "workers_ai", "fallback"] = "local"
     next_step: str | None = None
     retry_after: int | None = None
     original_state: str | None = None

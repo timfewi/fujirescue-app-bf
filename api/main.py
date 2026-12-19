@@ -16,6 +16,7 @@ from .contracts import router as contracts_router
 from .contracts import sign_data
 from .fixture import BOOK, Demo
 from .funds import router as funds_router
+from .inference import catalog
 from .models import Inquiry, PostCheck, Result, Trace
 from .planner import MODEL, Planner
 from .refine import router as refine_router
@@ -63,9 +64,12 @@ def health() -> dict[str, str]:
 
 @app.get("/api/config")
 def config():
+    enabled = bool(openrouter_key())
+    models = catalog(enabled)
     return {
-        "openrouter": bool(openrouter_key()),
-        "model": MODEL,
+        "openrouter": enabled,
+        "models": models,
+        "model": models[0]["id"] if models else MODEL,
         "guestbook": guestbook(),
     }
 
@@ -95,7 +99,8 @@ async def respond(q: Inquiry, stream: bool, reviewed_data: str | None = None, *,
     async def check(on_step=None):
         async with http_client() as client:
             reader = Demo(interrupted=q.code == "GAP-10") if q.mode == "demo" else Fuji(client)
-            planner = Planner(client, key, q) if q.use_openrouter and key else None
+            available = (q.use_openrouter and key) or q.use_workers_ai
+            planner = Planner(client, key, q) if available else None
             return await investigate(
                 q, reader, planner, reviewed_data=reviewed_data, on_step=on_step
             )
@@ -135,7 +140,7 @@ def agent_schema():
         "/api/balances": "Read AVAX and token balances at one block.",
         "/api/transfer": "Compare a transfer to the expected recipient (address), asset and amount.",
         "/api/discover": "Look up recent activity via the Avalanche Data API.",
-        "/api/investigate": "Inspect a public tx_hash. Leave use_openrouter and stream false. "
+        "/api/investigate": "Inspect a public tx_hash. Leave both AI options and stream false. "
         "For a simulated check send mode=demo and code=ALP-42.",
     }
     schema = get_openapi(

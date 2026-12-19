@@ -16,3 +16,7 @@ copyFileSync("contracts/Guestbook.json", "cloudflare/contracts/Guestbook.json");
 const config = Bun.JSONC.parse(await Bun.file("wrangler.jsonc").text()) as Record<string, unknown>;
 delete config.build;
 await Bun.write("wrangler.prebuilt.json", JSON.stringify(config, null, 2));
+
+// Workers AI always uses real infrastructure, even in development. Keep CI offline.
+delete config.ai;
+await Bun.write("wrangler.local.json", JSON.stringify(config, null, 2));

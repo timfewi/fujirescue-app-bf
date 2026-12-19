@@ -209,7 +209,7 @@ test("deployment preview expires on network change and rejection stops submissio
   expect((await calls(page)).filter((m) => m === "eth_sendTransaction")).toHaveLength(1);
 });
 
-test("OpenRouter is opt-in when configured and switching to local preserves drafts", async ({
+test("OpenRouter starts by default when configured and switching to local preserves drafts", async ({
   page,
 }) => {
   const requests: boolean[] = [];
@@ -228,7 +228,7 @@ test("OpenRouter is opt-in when configured and switching to local preserves draf
   });
   await page.goto("/chat/");
   const menu = page.locator(".model-menu summary");
-  await expect(menu).toHaveText("Local");
+  await expect(menu).toHaveText("GLM 5.3 Free");
   await menu.click();
   await page.getByRole("button", { name: "GLM 5.3 Free" }).click();
   await ask(page, "What is a DEX?", /Test response/);
@@ -244,7 +244,7 @@ test("OpenRouter is opt-in when configured and switching to local preserves draf
   await ask(page, "How do I send tokens?", /Test response/);
   expect(requests).toEqual([true, false, true]);
   await page.reload();
-  await expect(menu).toHaveText("Local");
+  await expect(menu).toHaveText("GLM 5.3 Free");
 });
 
 test("mobile composer and missing wallet work with OpenRouter disabled", async ({ page }) => {
@@ -256,7 +256,7 @@ test("mobile composer and missing wallet work with OpenRouter disabled", async (
   await page.keyboard.press("Escape");
   await ask(page, "Check my balance", /public address/);
   await page.locator(".model-menu summary").click();
-  await expect(page.getByRole("button", { name: "openrouter-test" })).toBeDisabled();
+  await expect(page.getByText("No AI model is connected to this server.")).toBeVisible();
   const bounds = await page.locator(".model-menu > div").boundingBox();
   expect(bounds!.x).toBeGreaterThanOrEqual(0);
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
@@ -376,10 +376,68 @@ test("OpenRouter writes definitions and receives only recent OpenRouter explanat
   await page.getByRole("button", { name: "openrouter-test" }).click();
   await ask(page, "What is gas?", /Generated reply 1/);
   expect(requests[0].explain_only).toBe(true);
-  expect(requests[0].history).toEqual([]);
+  expect(requests[0].history).toBeUndefined();
   for (let i = 2; i <= 5; i++)
     await ask(page, "Give me example " + i, new RegExp("Generated reply " + i));
   expect(requests[4].history).toEqual(
     [2, 3, 4].map((i) => ({ question: "Give me example " + i, answer: "Generated reply " + i })),
   );
+});
+
+test("the model menu selects the exact hosted agent and isolates prior AI context", async ({
+  page,
+}) => {
+  const models = [
+    {
+      id: "@cf/zai-org/glm-4.7-flash",
+      label: "GLM 4.7 Flash",
+      provider: "Cloudflare Workers AI",
+      agent: "workers_ai",
+    },
+    {
+      id: "@cf/google/gemma-4-26b-a4b-it",
+      label: "Gemma 4 26B",
+      provider: "Cloudflare Workers AI",
+      agent: "workers_ai",
+    },
+    {
+      id: "z-ai/glm-5.3:free",
+      label: "GLM 5.3 Free",
+      provider: "OpenRouter · Decart",
+      agent: "openrouter",
+    },
+  ];
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.route("**/api/config", (route) =>
+    route.fulfill({ json: { models, openrouter: true, model: models[0].id } }),
+  );
+  const calls: Record<string, unknown>[] = [];
+  await page.route("**/api/investigate*", (route) => {
+    calls.push(route.request().postDataJSON());
+    return route.fulfill({
+      json: {
+        agent: models[calls.length - 1].agent,
+        state: "guide",
+        next_step: "guide_basics",
+        trace: [],
+        guidance: "Agent reply " + calls.length,
+      },
+    });
+  });
+  await page.goto("/chat/");
+  const menu = page.locator(".model-menu summary");
+  await expect(menu).toHaveText(models[0].label);
+  for (const [index, model] of models.entries()) {
+    if (index) {
+      await menu.click();
+      await page.getByRole("button", { name: model.label, exact: true }).click();
+    }
+    await ask(page, "What is gas?", new RegExp("Agent reply " + (index + 1)));
+    expect(calls[index]).toMatchObject({
+      model: model.id,
+      use_workers_ai: index < 2,
+      use_openrouter: index === 2,
+    });
+    expect(calls[index].history).toBeUndefined();
+  }
 });

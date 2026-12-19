@@ -19,9 +19,9 @@ Learn crypto basics, check balances, send test tokens and verify transactions on
 | MetaMask & gas | Switch to Fuji, simulate a transaction and compare the estimated fee with available test AVAX before approval. |
 | [Guestbook posts](docs/guestbook.md) | Publish 1–280 UTF-8 bytes to a verified guestbook and check the resulting receipt. |
 | [Contract deployment](docs/guestbook.md) | Inspect and deploy the reviewed Solidity contract. Verify its address, runtime bytecode and `total()` counter before using it. |
-| [Live workshops](#live-workshops) | Check wallet, network, guestbook and gas readiness. Share lesson progress with the instructor and get automatic diagnostics with optional OpenRouter prioritization. |
+| [Live workshops](#live-workshops) | Check wallet, network, guestbook and gas readiness. Share lesson progress with the instructor and get automatic diagnostics with optional AI prioritization. |
 
-**No wallet required** for receipt and funds checks, offline demos or visual search replays. Everyone starts with local rules and can select [OpenRouter](#optional-openrouter-integration) when configured.
+**No wallet required** for receipt and funds checks, offline demos or visual search replays. Chat preselects the first configured [AI model](#optional-openrouter-integration). Choose Local rules to turn off AI.
 
 **Each transfer, swap, staking deposit, contract write, guestbook post and deployment requires a separate MetaMask approval.** Use a dedicated test account. Guestbook messages are public and permanent. Never enter private keys, recovery phrases or personal information.
 
@@ -84,7 +84,7 @@ Try **“Did it actually work?”** after checking a transaction. The Lab rechec
 
 For either lesson, review the details before **Review in MetaMask**. Save the hash. The open lesson checks new submissions automatically. Choose **Check status** to resume after a reload. To post to your own verified deployment, use the deploying account and start a fresh preview.
 
-The active chat monitors pending hashes and transfers. Each monitor performs at most ten read-only checks with increasing delays. **Stop monitoring** cancels the checks. No poll can open MetaMask or call OpenRouter.
+The active chat monitors pending hashes and transfers. Each monitor performs at most ten read-only checks with increasing delays. **Stop monitoring** cancels the checks. No poll can open MetaMask or call a model.
 
 If a submission is uncertain, check MetaMask activity and use the original hash. **Do not send again while the outcome is unresolved.** A missing receipt is inconclusive.
 
@@ -94,7 +94,7 @@ Copy [.env.example](.env.example) to `.env.local` and restart the API after edit
 
 - `FUJI_GUESTBOOK_ADDRESS` pins the workshop contract. Use an existing deployment of the [exact build](docs/guestbook.md) or deploy it through the contract lesson. Confirm **Check workshop guestbook** reports **ready**. With no pin, students can still check receipts, look up funds, deploy and explicitly select their own verified contract. Search results never populate write targets. The separate contract editor uses the address you enter and is not restricted to the workshop guestbook.
 - `FUJI_TOKENS` defaults to Circle’s Fuji USDC. Set a JSON array of up to eight trusted ERC-20 configurations or `[]` for AVAX only in balance checks and the wallet menu. Chat also accepts an explicit ERC-20 contract address. [Provider coverage and quotas](docs/funds.md) apply.
-- `OPENROUTER_API_KEY` makes the optional AI model available. Keep the key on the server.
+- `OPENROUTER_API_KEY` adds two OpenRouter models. Keep the key on the server.
 
 ## Live workshops
 
@@ -119,13 +119,15 @@ The public Fuji RPC at `api.avax-test.network` receives lookup parameters and pu
 
 ## Optional OpenRouter integration
 
-The browser starts with **Local rules** on every page load. When `OPENROUTER_API_KEY` is configured, select the model in the composer for the current page session. Local rules still use the server and Avalanche APIs for live checks. Storage consent and AI opt-in are independent.
+The model menu lists available providers. Chat defaults to GLM 5.3 Free when OpenRouter is configured, then GLM 4.7 Flash on [Workers AI](https://developers.cloudflare.com/workers-ai/configuration/bindings/) when deployed without a key. Gemma 4 26B is also supported on Workers AI. Choose **Local rules** before sending for deterministic checks. Local development without credentials uses these rules. Direct API clients have to request AI explicitly. Wallet commands, automatic polling and bundled demos work independently of model availability.
 
-The [OpenRouter Responses API](https://openrouter.ai/docs/api/reference/responses/overview) routes to [GLM 5.3 Free](https://openrouter.ai/z-ai/glm-5.3:free) on Decart. The server requires zero data retention, disables provider fallback and sets maximum input and output prices to zero. It sends questions, input availability and check states. General questions may include up to three recent AI exchanges in this chat. The planner masks hexadecimal IDs. Prompt editing sends a masked draft. Avoid personal information in free text.
+Try “Send to this address” with a full public Fuji address. Reply with “0.1 AVAX” to complete the draft or enter the fields in the editor. Verify the address and fee, then confirm in MetaMask. A message alone cannot sign or submit a transfer.
 
-With OpenRouter enabled, the open workshop panel can send anonymous issue counts to prioritize a problem or request a fresh check of the configured guestbook. No participant addresses, messages, hashes or room credentials are included. Simple cases stay local. Workshop diagnoses fall back to local advice on model failure or after 30 model requests per minute per server.
+The [OpenRouter Responses API](https://openrouter.ai/docs/api/reference/responses/overview) routes to [GLM 5.3 Free](https://openrouter.ai/z-ai/glm-5.3:free) on Decart or [Toolcall Fast](https://openrouter.ai/scaledown/toolcall-fast:free) on ScaleDown. Toolcall Fast uses local prompt editing. The server requires zero data retention, disables provider fallback and sets maximum input and output prices to zero. It sends questions, input availability and check states. General questions may include up to three recent AI exchanges in this chat. The planner masks hexadecimal IDs. Prompt editing sends a masked draft. Avoid personal information in free text.
 
-OpenRouter writes explanations as plain text in the same call that selects a guide. The browser never interprets that text as a wallet command. The chat model has at most three tool calls per investigation. The Lab computes verdicts, rejects arbitrary tool arguments and shows a local fallback on model failure. The model cannot select a destination, supply calldata or operate MetaMask.
+After you enable AI advice, the open workshop panel can send anonymous issue counts to prioritize a problem or request a fresh check of the configured guestbook. No participant addresses, messages, hashes or room credentials are included. Simple cases stay local. Workshop diagnoses fall back to local advice on model failure or after 30 model requests per minute per server.
+
+The model writes explanations as plain text in the same call that selects a guide. The browser never interprets that text as a wallet command. The chat model has at most three tool calls per investigation. The Lab computes verdicts, rejects arbitrary tool arguments and shows a local fallback on model failure. The model cannot select a destination, supply calldata or operate MetaMask.
 
 ## Website and agents
 

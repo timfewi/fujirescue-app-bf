@@ -38,6 +38,6 @@ def test_approval_is_required_per_call_and_fails_closed(monkeypatch):
     monkeypatch.setattr(quota, "WORKER", True)
     asyncio.run(quota.reserve_call())
     for _ in range(3):
-        with pytest.raises(ValueError, match="OpenRouter quota"):
+        with pytest.raises(ValueError, match="AI quota"):
             asyncio.run(quota.reserve_call())
     assert reserve.await_count == 4

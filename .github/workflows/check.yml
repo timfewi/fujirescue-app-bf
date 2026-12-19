@@ -55,7 +55,7 @@ jobs:
       - run: node_modules/.bin/playwright install --with-deps --only-shell chromium
       - name: Test the packaged Worker locally
         run: |
-          node_modules/.bin/wrangler dev --local --config wrangler.prebuilt.json --ip 127.0.0.1 --port 8787 &
+          node_modules/.bin/wrangler dev --local --config wrangler.local.json --ip 127.0.0.1 --port 8787 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-delay 2 --retry-connrefused --max-time 10 -fsS http://127.0.0.1:8787/api/health

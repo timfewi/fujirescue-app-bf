@@ -71,8 +71,6 @@ test("the built-in receipt and mismatch demos work offline with OpenRouter selec
     route.fulfill({ json: { openrouter: true, model: "GLM 5.3 Free", guestbook: null } }),
   );
   await page.goto("/chat/");
-  await page.getByLabel("Choose model, Local").click();
-  await page.getByRole("button", { name: "GLM 5.3 Free", exact: true }).click();
   await expect(page.getByLabel("Choose model, GLM 5.3 Free")).toBeVisible();
   const requests: string[] = [];
   page.on("request", (request) => {

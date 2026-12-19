@@ -1,3 +1,4 @@
+import type { AIModel } from "./data";
 import { sendRequest } from "./sendRequest";
 import { parseDraft } from "./walletActions";
 
@@ -15,16 +16,16 @@ function localPrompt(text: string) {
   return revised;
 }
 
-export async function refinePrompt(draft: string, openrouter: boolean, signal: AbortSignal) {
+export async function refinePrompt(draft: string, model: AIModel | undefined, signal: AbortSignal) {
   const text = draft.trim();
   // Standalone identifiers and wallet commands have no prose to edit.
   if (/^(?:https?:\/\/\S+|0x\w+|\w+-[\w-]+)$/i.test(text) || sendRequest(text) || parseDraft(text))
     return text;
-  if (!openrouter) return localPrompt(text);
+  if (!model || model.id === "scaledown/toolcall-fast:free") return localPrompt(text);
   const response = await fetch("/api/refine", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt: text }),
+    body: JSON.stringify({ prompt: text, model: model.id }),
     signal,
   });
   if (!response.ok) throw Error();

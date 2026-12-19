@@ -26,9 +26,10 @@ import {
   type Answer,
   type Query,
 } from "./chat";
-import { defiExamples, examples, type Config, type Step } from "./data";
+import { availableModels, defiExamples, examples, type Config, type Step } from "./data";
 import type { Asset } from "./transfer";
 import { SendFunds, TransferReceipt, useTransfer } from "./SendFunds";
+import { completeTransfer, type SendDraft } from "./sendRequest";
 import { transferLookup } from "./transferReceipt";
 import { Lesson } from "./Lesson";
 import type { RequestInput } from "./LessonReceipt";
@@ -103,8 +104,16 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
   const [config, setConfig] = useState<Config>();
   const [tokens, setTokens] = useState<Asset[]>([]);
   const transfer = useTransfer();
-  const [useLocal, setUseLocal] = useState(true);
-  const openrouter = !!config?.openrouter && !useLocal;
+  const activeSend = useRef<SendDraft | undefined>(undefined);
+  const [selection, setSelection] = useState<string>();
+  const models = availableModels(config);
+  const model = selection === undefined ? models[0] : models.find((item) => item.id === selection);
+  // Only share guidance produced since this model was selected in this page.
+  const aiReplies = useRef(new WeakSet<Answer>());
+  function selectModel(id: string) {
+    aiReplies.current = new WeakSet();
+    setSelection(id);
+  }
   const [threads, setThreads] = useState(savedChats.threads);
   const [current, setCurrent] = useState(savedChats.active ?? blank);
   const historyUnavailable = useChatHistory(savedChats, threads, current.id);
@@ -137,7 +146,10 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
         if (!r.ok) throw Error();
         setConfig(await r.json());
       })
-      .catch(() => setError("I couldn’t reach Fuji Rescue. Refresh the page to try again."));
+      .catch(() => {
+        setConfig({ guestbook: null, openrouter: false, model: "", models: [] });
+        setError("I couldn’t reach Fuji Rescue. Refresh the page to try again.");
+      });
     fetch("/api/tokens")
       .then(async (r) => {
         if (r.ok) setTokens(await r.json());
@@ -175,7 +187,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
       query.guestbook = followUp.result.expected_contract;
     void monitor(
       signal,
-      (s) => investigate(query, false, s),
+      (s) => investigate(query, undefined, s),
       (answer) => {
         if ((answer.result?.funds?.state ?? answer.result?.state) === "pending") return true;
         rememberVerification(answer);
@@ -266,6 +278,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
   function select(chat: Thread) {
     stop();
     setPanel(undefined);
+    activeSend.current = undefined;
     setCurrent(chat);
     openLesson();
     setDraft("");
@@ -287,6 +300,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
     focus();
   }
   function append(message: string, answer: Answer) {
+    if (model && answer.result?.agent === model.agent) aiReplies.current.add(answer);
     const state = answer.result?.funds?.state ?? answer.result?.state;
     const live = answer.query.mode !== "demo" && answer.query.tx_hash;
     setTracking(live && state === "pending" ? answer : undefined);
@@ -332,13 +346,14 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
     setDraft("");
     openLesson();
     focus();
-    const explanation = openrouter && "text" in value && value.topic ? value : undefined;
+    const explanation = model && "text" in value && value.topic ? value : undefined;
     if ("text" in value && !explanation) {
       if (
         value.outgoing &&
         (transfer.result?.status === "confirmed" || transfer.result?.status === "reverted")
       )
         transfer.clear();
+      activeSend.current = value.outgoing;
       // Starter buttons reuse a template. Each wallet turn needs its own identity.
       append(message, value.draft ? { ...value } : value);
       return;
@@ -351,13 +366,15 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
     try {
       const answer = await investigate(
         query,
-        openrouter,
+        model,
         controller.signal,
         (step) => {
           if (!controller.signal.aborted) setSteps((list) => [...list, step]);
         },
         query.address?.toLowerCase() === wallet.account?.toLowerCase() ? wallet.chain : undefined,
-        openrouter && query.task === "auto" ? turns : [],
+        model && query.task === "auto"
+          ? turns.slice(-3).filter(({ answer }) => aiReplies.current.has(answer))
+          : [],
         !!explanation,
       );
       if (!controller.signal.aborted) {
@@ -368,7 +385,10 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
             ? {
                 ...explanation,
                 result: answer.result,
-                text: answer.result?.agent === "openrouter" ? answer.text : explanation.text,
+                text:
+                  answer.result?.agent === model?.agent && answer.result?.guidance
+                    ? answer.text
+                    : explanation.text,
               }
             : answer,
         );
@@ -378,7 +398,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
         append(
           message,
           explanation
-            ? { ...explanation, text: "OpenRouter unavailable. " + explanation.text }
+            ? { ...explanation, text: "AI unavailable. " + explanation.text }
             : {
                 query,
                 failed: true,
@@ -415,7 +435,16 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
       return;
     }
     if (draft.length > 400) return setError("Please keep your question under 400 characters.");
-    void send(draft, parseMessage(draft, agent, tokens, followUp, current.memory));
+    const continuation =
+      activeSend.current &&
+      followUp?.outgoing === activeSend.current &&
+      !followUp.sent &&
+      !transfer.pending &&
+      !transfer.result &&
+      !transfer.error
+        ? completeTransfer(activeSend.current, draft)
+        : undefined;
+    void send(draft, continuation ?? parseMessage(draft, agent, tokens, followUp, current.memory));
   }
   function example(index = 1) {
     const [name, input] = examples()[index];
@@ -564,6 +593,9 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
                       (followUp === answer && !pending ? (
                         <SendFunds
                           draft={answer.outgoing}
+                          onEdit={() => {
+                            activeSend.current = undefined;
+                          }}
                           wallet={wallet}
                           tokens={tokens}
                           transfer={transfer}
@@ -659,10 +691,10 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
                     : undefined
               }
               cancelInput={cancelReply}
-              openrouter={openrouter}
-              model={config?.model === "z-ai/glm-5.3:free" ? "GLM 5.3 Free" : config?.model}
-              openrouterAvailable={!!config?.openrouter}
-              selectModel={lessonInput ? undefined : (enabled) => setUseLocal(!enabled)}
+              model={model}
+              models={models}
+              loading={!config}
+              selectModel={lessonInput ? undefined : selectModel}
               error={error}
               paste={async () => {
                 try {
@@ -690,7 +722,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
             Chat storage unavailable. Changes may not survive a reload.
           </p>
         )}
-        <Safety openrouter={openrouter} />
+        <Safety model={model} />
       </main>
       <dialog
         ref={dialog}
@@ -715,7 +747,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
                 </button>
               </div>
               {panel === "workshop" && (
-                <Workshop workshop={workshop} wallet={wallet} openrouter={openrouter} />
+                <Workshop workshop={workshop} wallet={wallet} model={model} />
               )}
               {panel === "wallet" && (
                 <WalletPanel
@@ -834,22 +866,22 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
                     public Fuji address. Try “Swap 0.1 AVAX to USDC” or “Stake 0.1 AVAX” to simulate
                     a Fuji transaction. Review the fee and confirm in MetaMask.
                   </p>
-                  {config?.openrouter && (
+                  {models.length > 0 && (
                     <>
                       <p>
-                        OpenRouter and Decart receive your question or masked draft, up to three
-                        recent AI explanations and their questions from this chat, input
-                        availability and check states. Hex IDs are removed. In Workshop, OpenRouter
-                        also prioritizes anonymous issue counts automatically. Processing may occur
-                        outside the EEA. Select Local rules to stop.
+                        {model
+                          ? model.provider + " processes questions and masked edits."
+                          : "Local rules are active."}{" "}
+                        AI can receive up to three recent exchanges with the same model, input flags
+                        and check results. Processing may occur outside the EEA. Wallet commands
+                        stay in the browser until you preview them with your wallet.
                       </p>
                       <button
                         className="outline"
-                        aria-pressed={openrouter}
-                        onClick={() => setUseLocal(openrouter)}
+                        disabled={!!pending}
+                        onClick={() => selectModel(model ? "" : models[0].id)}
                       >
-                        {openrouter ? "Turn off OpenRouter" : "Use OpenRouter this session"} ·{" "}
-                        {config.model}
+                        {model ? "Use local rules" : "Use " + models[0].label}
                       </button>
                     </>
                   )}

@@ -29,3 +29,4 @@ python_modules/
 /cloudflare/contracts/
 /wrangler.prebuilt.json
 .astro/
+/wrangler.local.json

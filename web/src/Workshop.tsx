@@ -1,3 +1,4 @@
+import { modelFields, type AIModel } from "./data";
 import { CopyButton, CopyValue } from "./CopyValue";
 import { useEffect, useRef, useState } from "react";
 import { formatEther } from "viem";
@@ -31,9 +32,10 @@ const labels = {
   confirmed: "Confirmed",
 };
 
-type Advice = { agent: "local" | "fallback" | "openrouter"; issue: string; advice: string };
+type Advice = { agent: "local" | "fallback" | AIModel["agent"]; issue: string; advice: string };
 
-function Diagnosis({ rows, openrouter }: { rows: Progress[]; openrouter: boolean }) {
+function Diagnosis({ rows, model }: { rows: Progress[]; model?: AIModel }) {
+  const [shareCounts, setShareCounts] = useState(false);
   const counts = issues(rows);
   const signature = JSON.stringify(counts, Object.keys(counts).sort());
   const [result, setResult] = useState<Advice>();
@@ -51,7 +53,7 @@ function Diagnosis({ rows, openrouter }: { rows: Progress[]; openrouter: boolean
             "workshop/diagnose",
             {
               issues: JSON.parse(signature),
-              use_openrouter: openrouter,
+              ...modelFields(shareCounts ? model : undefined),
             },
             signal,
           );
@@ -60,22 +62,34 @@ function Diagnosis({ rows, openrouter }: { rows: Progress[]; openrouter: boolean
           if (!signal.aborted) setError(true);
         }
       },
-      openrouter ? 1200 : 0,
+      shareCounts && model ? 1200 : 0,
     );
     return () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [signature, openrouter]);
+  }, [signature, model?.id, shareCounts]);
   if (signature === "{}") return null;
   return (
     <div className="workshop-tip" role="status">
+      {model && (
+        <label>
+          <input
+            type="checkbox"
+            checked={shareCounts}
+            onChange={(e) => setShareCounts(e.target.checked)}
+          />{" "}
+          Share issue counts with {model.label} for advice
+        </label>
+      )}
       <strong>
         {result?.agent === "openrouter"
           ? "OpenRouter"
-          : result?.agent === "fallback"
-            ? "OpenRouter unavailable · Local check"
-            : "Next step"}
+          : result?.agent === "workers_ai"
+            ? "Workers AI"
+            : result?.agent === "fallback"
+              ? "AI unavailable · Local check"
+              : "Next step"}
       </strong>
       {result && rows.length > 1 && <span> · {counts[result.issue]} affected</span>}
       <p>{result?.advice ?? (error ? "Advice unavailable. Ask your host." : "Checking issues…")}</p>
@@ -83,15 +97,7 @@ function Diagnosis({ rows, openrouter }: { rows: Progress[]; openrouter: boolean
   );
 }
 
-function Board({
-  room,
-  openrouter,
-  leave,
-}: {
-  room: Room;
-  openrouter: boolean;
-  leave: () => void;
-}) {
+function Board({ room, model, leave }: { room: Room; model?: AIModel; leave: () => void }) {
   const [rows, setRows] = useState<Row[]>();
   const [error, setError] = useState("");
   useEffect(() => {
@@ -147,7 +153,7 @@ function Board({
               <Radio size={16} /> Updates every 4s
             </span>
           </div>
-          <Diagnosis rows={live} openrouter={openrouter} />
+          <Diagnosis rows={live} model={model} />
           {rows.length ? (
             <table>
               <thead>
@@ -194,9 +200,9 @@ function Board({
   );
 }
 
-type Props = { workshop: ReturnType<typeof useWorkshop>; wallet: WalletState; openrouter: boolean };
+type Props = { workshop: ReturnType<typeof useWorkshop>; wallet: WalletState; model?: AIModel };
 
-export function Workshop({ workshop, wallet, openrouter }: Props) {
+export function Workshop({ workshop, wallet, model }: Props) {
   const { room, setRoom, check, progress, runCheck, leave, notice, setNotice } = workshop;
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -230,7 +236,7 @@ export function Workshop({ workshop, wallet, openrouter }: Props) {
     }
   }
 
-  if (room && !room.number) return <Board room={room} leave={leave} openrouter={openrouter} />;
+  if (room && !room.number) return <Board room={room} leave={leave} model={model} />;
   return (
     <>
       {notice && <p role="alert">{notice}</p>}
@@ -284,7 +290,7 @@ export function Workshop({ workshop, wallet, openrouter }: Props) {
           Get test AVAX
         </a>
       )}
-      <Diagnosis rows={[progress]} openrouter={openrouter} />
+      <Diagnosis rows={[progress]} model={model} />
       {room ? (
         <>
           <p>
@@ -303,8 +309,8 @@ export function Workshop({ workshop, wallet, openrouter }: Props) {
           <h3>Join a workshop</h3>
           <p>
             Share setup and lesson statuses until you leave or reload. A checked account refreshes
-            every minute. The instructor sees no addresses, hashes or messages and can ask
-            OpenRouter to prioritize anonymous issue counts.
+            every minute. The instructor sees no addresses, hashes or messages and can ask the
+            selected AI to prioritize anonymous issue counts.
           </p>
           <form
             className="room-actions"

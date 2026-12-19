@@ -7,10 +7,10 @@ from typing import Annotated
 
 import httpx
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 
 from . import contracts
-from .models import Inquiry
+from .models import Inquiry, ModelChoice
 from .planner import Planner
 from .rooms import ROOM_SECONDS, Access, Invite, Room, Update, new_code
 from .runtime import WORKER, http_client, openrouter_key
@@ -83,16 +83,15 @@ ADVICE = {
 }
 
 
-# Bound automatic OpenRouter requests across all open boards in this process.
+# Bound automatic AI requests across all open boards in this process.
 recent_calls: deque[float] = deque(maxlen=30)
 
 
-class Diagnosis(BaseModel):
+class Diagnosis(ModelChoice):
     model_config = ConfigDict(extra="forbid")
     issues: dict[str, Annotated[int, Field(strict=True, ge=1, le=64)]] = Field(
         min_length=1, max_length=8
     )
-    use_openrouter: bool = Field(strict=True)
 
 
 @router.post("/diagnose")
@@ -108,18 +107,19 @@ async def diagnose(data: Diagnosis):
         )
     first = options[0]
     local = {"issue": first, "advice": ADVICE[first], "agent": "local"}
-    if not data.use_openrouter or len(tools) == 1:
+    if not data.ai_enabled or len(tools) == 1:
         return local
-    key = openrouter_key()
+    key = openrouter_key() if data.use_openrouter else ""
+    available = bool(key) or data.use_workers_ai
     now = monotonic()
-    if key and (len(recent_calls) < recent_calls.maxlen or now - recent_calls[0] >= 60):
+    if available and (len(recent_calls) < recent_calls.maxlen or now - recent_calls[0] >= 60):
         recent_calls.append(now)
         question = (
             f"Prioritize one actionable Fuji workshop problem. Affected counts: {data.issues}"
         )
         try:
             async with asyncio.timeout(12), http_client() as client:
-                planner = Planner(client, key, Inquiry(question=question))
+                planner = Planner(client, key, Inquiry(question=question, model=data.model))
                 name = await planner.choose(list(tools), descriptions=tools)
                 if name == "inspect_guestbook":
                     result = await contracts.readiness()
@@ -127,9 +127,17 @@ async def diagnose(data: Diagnosis):
                     return {
                         "issue": issue,
                         "advice": result.detail + " Recheck individual readiness.",
-                        "agent": "openrouter",
+                        "agent": data.model.agent,
                     }
-                return {"issue": name, "advice": ADVICE[name], "agent": "openrouter"}
-        except (httpx.HTTPError, TimeoutError, ValueError, TypeError, KeyError, AttributeError):
+                return {"issue": name, "advice": ADVICE[name], "agent": data.model.agent}
+        except (
+            httpx.HTTPError,
+            TimeoutError,
+            ValueError,
+            TypeError,
+            KeyError,
+            IndexError,
+            AttributeError,
+        ):
             pass
     return {**local, "agent": "fallback"}

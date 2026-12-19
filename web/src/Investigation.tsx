@@ -35,9 +35,11 @@ export function Investigation({ steps, agent }: { steps: Step[]; agent: Result["
         <span>
           {agent === "openrouter"
             ? "OpenRouter"
-            : agent === "local"
-              ? "Local"
-              : "Local · OpenRouter failed"}
+            : agent === "workers_ai"
+              ? "Workers AI"
+              : agent === "local"
+                ? "Local"
+                : "Local · AI unavailable"}
         </span>
       </summary>
       <Steps steps={steps} />

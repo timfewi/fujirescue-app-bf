@@ -22,6 +22,6 @@ async def reserve_call() -> None:
         allowed = await env.WORKSHOPS.getByName("lab").reserve_call()
     except Exception as exc:
         # A failed reservation must follow the same local fallback as a rejected call.
-        raise ValueError("OpenRouter quota unavailable") from exc
+        raise ValueError("AI quota unavailable") from exc
     if allowed is not True:
-        raise ValueError("OpenRouter quota exhausted")
+        raise ValueError("AI quota exhausted")

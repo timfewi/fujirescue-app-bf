@@ -22,7 +22,7 @@ import { monitor } from "./monitor";
 import { fujiId } from "./wallet";
 import type { WalletState } from "./MetaMask";
 import type { Query } from "./chat";
-import type { SendDraft } from "./sendRequest";
+import { transferPrompt, type SendDraft } from "./sendRequest";
 
 // One submission lock for the wallet panel and all chats. Closing either view
 // doesn't discard a wallet request or interrupt its read-only receipt checks.
@@ -237,6 +237,7 @@ type Props = {
   transfer: Controller;
   track: Track;
   draft?: SendDraft;
+  onEdit?: () => void;
   cancel?: () => void;
 };
 
@@ -301,7 +302,7 @@ export function SendFunds(props: Props) {
   return <Editor {...props} cancel={props.cancel ?? (() => setOpen(false))} />;
 }
 
-function Editor({ wallet, tokens, transfer, draft, cancel }: Props) {
+function Editor({ wallet, tokens, transfer, draft, cancel, onEdit }: Props) {
   const [assetId, setAssetId] = useState<string | undefined>(draft ? undefined : native.address);
   const [recipient, setRecipient] = useState(draft?.recipient ?? "");
   const [amount, setAmount] = useState(draft?.amount ?? "");
@@ -362,6 +363,7 @@ function Editor({ wallet, tokens, transfer, draft, cancel }: Props) {
   }, [review]);
 
   function edit() {
+    onEdit?.();
     attempted.current = true;
     setPreview(undefined);
     transfer.setError("");
@@ -415,6 +417,7 @@ function Editor({ wallet, tokens, transfer, draft, cancel }: Props) {
         </>
       ) : (
         <>
+          {draft && !attempted.current && transferPrompt(draft) && <p>{transferPrompt(draft)}</p>}
           <div className="transfer-fields">
             <label>
               Asset

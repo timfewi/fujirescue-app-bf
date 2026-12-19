@@ -592,3 +592,34 @@ test("confirmed token recipients can be named, reused and removed on mobile", as
   await expect(page.getByLabel("Recipient address")).toBeVisible();
   await expect(page.locator(".address-book summary")).toHaveCount(0);
 });
+
+test("the default agent accepts a recipient then the amount without sharing either with AI", async ({
+  page,
+}) => {
+  const model = {
+    id: "@cf/zai-org/glm-4.7-flash",
+    agent: "workers_ai",
+    label: "GLM 4.7 Flash",
+    provider: "Cloudflare Workers AI",
+  };
+  await page.route("**/api/config", (route) =>
+    route.fulfill({ json: { models: [model], model: model.id, openrouter: false } }),
+  );
+  const upstream: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/investigate")) upstream.push(r.url());
+  });
+  await setup(page);
+  await expect(page.getByLabel("Choose model, GLM 4.7 Flash")).toBeVisible();
+  await command(page, "Send to this address " + recipient);
+  await expect(page.getByLabel("Recipient address")).toHaveValue(recipient);
+  await expect(page.getByText(/How much should I prepare/)).toBeVisible();
+  await command(page, "0.1 AVAX");
+  await button(page, "Connect MetaMask").click();
+  await expect(page.locator(".transfer-amount")).toContainText("0.1 AVAX");
+  await expect(page.locator(".transfer")).toContainText(recipient);
+  expect(await submitted(page)).toEqual([]);
+  await button(page, "Review in MetaMask").click();
+  await expect.poll(async () => (await submitted(page)).length).toBe(1);
+  expect(upstream).toEqual([]);
+});

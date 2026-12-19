@@ -1,15 +1,16 @@
-"""OpenRouter tool selection. Validate every choice against the permitted actions."""
+"""Agent tool selection. Validate every choice against the permitted actions."""
 
 import json
 import re
 
 import httpx
 
+from .inference import Model, run_worker
 from .models import Inquiry
 from .quota import reserve_call
 from .routing import GUIDES
 
-MODEL = "z-ai/glm-5.3:free"
+MODEL = Model.GLM
 RESPONSES_URL = "https://openrouter.ai/api/v1/responses"
 INSTRUCTIONS = """You help beginners use Avalanche Fuji. Distinguish questions about crypto,
 requests to send or swap, and checks of existing balances, transfers and receipts.
@@ -70,15 +71,17 @@ DESCRIPTIONS = {
 }
 
 
-async def request_options() -> dict:
+async def request_options(model: Model = MODEL) -> dict:
+    if model.workers_ai:
+        raise ValueError("Unsupported OpenRouter model")
     await reserve_call()
     return {
-        "model": MODEL,
+        "model": model,
         "max_output_tokens": 1024,
-        "reasoning": {"effort": "low"},
+        **({"reasoning": {"effort": "low"}} if model == Model.GLM else {}),
         "store": False,
         "provider": {
-            "only": ["decart"],
+            "only": ["decart" if model == Model.GLM else "scaledown"],
             "allow_fallbacks": False,
             "data_collection": "deny",
             "zdr": True,
@@ -108,6 +111,7 @@ def parameters(name: str) -> dict:
 class Planner:
     def __init__(self, client: httpx.AsyncClient, api_key: str, q: Inquiry):
         self.client, self.api_key = client, api_key
+        self.model = q.model
         self.answer: str | None = None
         self.question = q.question
         self.extracted = None
@@ -144,24 +148,13 @@ class Planner:
             for name in options
         ]
 
-        response = await self.client.post(
-            RESPONSES_URL,
-            headers={"Authorization": f"Bearer {self.api_key}"},
-            json={
-                **await request_options(),
-                "instructions": INSTRUCTIONS,
-                "input": self.history,
-                "tools": tools,
-                "tool_choice": "required",
-                "parallel_tool_calls": False,
-            },
-            timeout=10,
-        )
-        response.raise_for_status()
-        calls = [item for item in response.json()["output"] if item.get("type") == "function_call"]
-        if len(calls) != 1 or calls[0]["name"] not in options:
+        if self.model.workers_ai:
+            call = await self.worker_call(tools)
+        else:
+            call = await self.openrouter_call(tools)
+        if call["name"] not in options:
             raise ValueError("Invalid tool")
-        call = calls[0]
+
         args = json.loads(call["arguments"])
         if not call["call_id"] or not isinstance(args, dict):
             raise ValueError("Invalid call")
@@ -191,6 +184,52 @@ class Planner:
             raise ValueError("Invalid arguments")
         self.history.append({k: call[k] for k in ("type", "call_id", "name", "arguments")})
         return call["name"]
+
+    async def openrouter_call(self, tools: list[dict]) -> dict:
+        response = await self.client.post(
+            RESPONSES_URL,
+            headers={"Authorization": f"Bearer {self.api_key}"},
+            json={
+                **await request_options(self.model),
+                "instructions": INSTRUCTIONS,
+                "input": self.history,
+                "tools": tools,
+                "tool_choice": "required",
+                "parallel_tool_calls": False,
+            },
+            timeout=10,
+        )
+        response.raise_for_status()
+        calls = [item for item in response.json()["output"] if item.get("type") == "function_call"]
+        if len(calls) != 1:
+            raise ValueError("Invalid tool")
+        return calls[0]
+
+    async def worker_call(self, tools: list[dict]) -> dict:
+        # Only send observations from our own checks. Never pass on RPC strings.
+        states = [
+            item["output"] for item in self.history if item.get("type") == "function_call_output"
+        ]
+        messages = [{"role": "system", "content": INSTRUCTIONS}, self.history[0]]
+        if states:
+            messages.append(
+                {"role": "user", "content": "Observed states in order: " + ", ".join(states)}
+            )
+        functions = [
+            {"type": "function", "function": {k: v for k, v in tool.items() if k != "type"}}
+            for tool in tools
+        ]
+        message = await run_worker(self.model, messages, functions)
+        calls = message["tool_calls"]
+        if len(calls) != 1:
+            raise ValueError("Expected one tool")
+        call = calls[0]
+        return {
+            "type": "function_call",
+            "call_id": call["id"],
+            "name": call["function"]["name"],
+            "arguments": call["function"]["arguments"],
+        }
 
     def observe(self, state: str):
         self.history.append(
