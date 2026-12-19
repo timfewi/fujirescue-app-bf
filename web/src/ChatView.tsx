@@ -532,10 +532,14 @@ export function Composer({
         <textarea
           ref={input}
           aria-label="Message"
+          aria-busy={loading}
+          readOnly={loading}
           rows={1}
           value={draft}
           onChange={(event) => change(event.target.value)}
-          placeholder={prompt ? "Type your reply…" : placeholder}
+          placeholder={
+            loading ? "Connecting to Fuji Rescue…" : prompt ? "Type your reply…" : placeholder
+          }
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
@@ -546,6 +550,7 @@ export function Composer({
         <div className="toolbar">
           <button
             className="composer-action"
+            disabled={loading}
             aria-label="Paste from clipboard"
             title="Paste from clipboard"
             onClick={paste}

@@ -441,3 +441,23 @@ test("the model menu selects the exact hosted agent and isolates prior AI contex
     expect(calls[index].history).toBeUndefined();
   }
 });
+
+test("the composer becomes editable with the provider visible before the first send", async ({
+  page,
+}) => {
+  let ready!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    ready = resolve;
+  });
+  await page.route("**/api/config", async (route) => {
+    await wait;
+    await route.fulfill({ json: { openrouter: true, model: "GLM 5.3 Free", guestbook: null } });
+  });
+  await page.goto("/chat/", { waitUntil: "domcontentloaded" });
+  const field = page.getByRole("textbox", { name: "Message", exact: true });
+  await expect(field).toBeVisible();
+  await expect(field).not.toBeEditable();
+  ready();
+  await expect(field).toBeEditable();
+  await expect(page.getByLabel("Choose model, GLM 5.3 Free")).toBeVisible();
+});

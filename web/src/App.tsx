@@ -141,7 +141,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
       history.replaceState(null, "", location.pathname);
       example();
     }
-    fetch("/api/config")
+    fetch("/api/config", { signal: AbortSignal.timeout(6000) })
       .then(async (r) => {
         if (!r.ok) throw Error();
         setConfig(await r.json());
