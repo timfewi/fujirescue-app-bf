@@ -14,6 +14,11 @@ def test_refine_preserves_literals_and_rejects_changed_values(monkeypatch):
 
     def respond(request):
         body = json.loads(request.content)
+        assert str(request.url) == "https://openrouter.ai/api/v1/responses"
+        assert body["model"] == "z-ai/glm-5.3:free"
+        assert body["provider"]["zdr"] and body["provider"]["data_collection"] == "deny"
+        assert body["provider"]["max_price"] == {"prompt": "0", "completion": "0"}
+        assert not body["provider"]["allow_fallbacks"]
         assert body["input"] == "received [VALUE_0] AVAX at [VALUE_1]?"
         assert body["store"] is False
         part = {"type": "output_text", "text": reply}
@@ -29,9 +34,9 @@ def test_refine_preserves_literals_and_rejects_changed_values(monkeypatch):
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="https://test"
         ) as client:
-            monkeypatch.setenv("XAI_API_KEY", "")
+            monkeypatch.setenv("OPENROUTER_API_KEY", "")
             assert (await client.post("/api/refine", json=draft)).status_code == 403
-            monkeypatch.setenv("XAI_API_KEY", "test")
+            monkeypatch.setenv("OPENROUTER_API_KEY", "test")
             assert (await client.post("/api/refine", json=draft)).status_code == 502
             reply = "Was [VALUE_0] AVAX received at [VALUE_1]?"
             result = await client.post("/api/refine", json=draft)

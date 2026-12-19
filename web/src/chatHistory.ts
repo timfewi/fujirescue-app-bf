@@ -1,3 +1,4 @@
+import { allows } from "./privacy";
 import { importRecipients } from "./recipients";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Thread } from "./ChatView";
@@ -91,6 +92,7 @@ export function useChatHistory(initial: ChatHistory, threads: Thread[], activeId
 
   useLayoutEffect(() => {
     try {
+      if (!allows("history")) return;
       if (activeId) sessionStorage.setItem(activeKey, String(activeId));
       else sessionStorage.removeItem(activeKey);
     } catch {
@@ -99,7 +101,7 @@ export function useChatHistory(initial: ChatHistory, threads: Thread[], activeId
   }, [activeId]);
 
   useLayoutEffect(() => {
-    if (!initial.db || previous.current === threads) return;
+    if (!allows("history") || !initial.db || previous.current === threads) return;
     const before = new Map(previous.current.map((thread) => [thread.id, thread]));
     const changed = threads.filter((thread) => before.get(thread.id) !== thread);
     for (const thread of threads) before.delete(thread.id);

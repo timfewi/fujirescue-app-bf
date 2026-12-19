@@ -31,9 +31,9 @@ const labels = {
   confirmed: "Confirmed",
 };
 
-type Advice = { agent: "local" | "fallback" | "grok"; issue: string; advice: string };
+type Advice = { agent: "local" | "fallback" | "openrouter"; issue: string; advice: string };
 
-function Diagnosis({ rows, grok }: { rows: Progress[]; grok: boolean }) {
+function Diagnosis({ rows, openrouter }: { rows: Progress[]; openrouter: boolean }) {
   const counts = issues(rows);
   const signature = JSON.stringify(counts, Object.keys(counts).sort());
   const [result, setResult] = useState<Advice>();
@@ -51,7 +51,7 @@ function Diagnosis({ rows, grok }: { rows: Progress[]; grok: boolean }) {
             "workshop/diagnose",
             {
               issues: JSON.parse(signature),
-              use_grok: grok,
+              use_openrouter: openrouter,
             },
             signal,
           );
@@ -60,21 +60,21 @@ function Diagnosis({ rows, grok }: { rows: Progress[]; grok: boolean }) {
           if (!signal.aborted) setError(true);
         }
       },
-      grok ? 1200 : 0,
+      openrouter ? 1200 : 0,
     );
     return () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [signature, grok]);
+  }, [signature, openrouter]);
   if (signature === "{}") return null;
   return (
     <div className="workshop-tip" role="status">
       <strong>
-        {result?.agent === "grok"
-          ? "Grok"
+        {result?.agent === "openrouter"
+          ? "OpenRouter"
           : result?.agent === "fallback"
-            ? "Grok unavailable · Local check"
+            ? "OpenRouter unavailable · Local check"
             : "Next step"}
       </strong>
       {result && rows.length > 1 && <span> · {counts[result.issue]} affected</span>}
@@ -83,7 +83,15 @@ function Diagnosis({ rows, grok }: { rows: Progress[]; grok: boolean }) {
   );
 }
 
-function Board({ room, grok, leave }: { room: Room; grok: boolean; leave: () => void }) {
+function Board({
+  room,
+  openrouter,
+  leave,
+}: {
+  room: Room;
+  openrouter: boolean;
+  leave: () => void;
+}) {
   const [rows, setRows] = useState<Row[]>();
   const [error, setError] = useState("");
   useEffect(() => {
@@ -139,7 +147,7 @@ function Board({ room, grok, leave }: { room: Room; grok: boolean; leave: () => 
               <Radio size={16} /> Updates every 4s
             </span>
           </div>
-          <Diagnosis rows={live} grok={grok} />
+          <Diagnosis rows={live} openrouter={openrouter} />
           {rows.length ? (
             <table>
               <thead>
@@ -186,9 +194,9 @@ function Board({ room, grok, leave }: { room: Room; grok: boolean; leave: () => 
   );
 }
 
-type Props = { workshop: ReturnType<typeof useWorkshop>; wallet: WalletState; grok: boolean };
+type Props = { workshop: ReturnType<typeof useWorkshop>; wallet: WalletState; openrouter: boolean };
 
-export function Workshop({ workshop, wallet, grok }: Props) {
+export function Workshop({ workshop, wallet, openrouter }: Props) {
   const { room, setRoom, check, progress, runCheck, leave, notice, setNotice } = workshop;
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
@@ -222,7 +230,7 @@ export function Workshop({ workshop, wallet, grok }: Props) {
     }
   }
 
-  if (room && !room.number) return <Board room={room} leave={leave} grok={grok} />;
+  if (room && !room.number) return <Board room={room} leave={leave} openrouter={openrouter} />;
   return (
     <>
       {notice && <p role="alert">{notice}</p>}
@@ -276,7 +284,7 @@ export function Workshop({ workshop, wallet, grok }: Props) {
           Get test AVAX
         </a>
       )}
-      <Diagnosis rows={[progress]} grok={grok} />
+      <Diagnosis rows={[progress]} openrouter={openrouter} />
       {room ? (
         <>
           <p>
@@ -295,8 +303,8 @@ export function Workshop({ workshop, wallet, grok }: Props) {
           <h3>Join a workshop</h3>
           <p>
             Share setup and lesson statuses until you leave or reload. A checked account refreshes
-            every minute. The instructor sees no addresses, hashes or messages and can ask Grok to
-            prioritize anonymous issue counts.
+            every minute. The instructor sees no addresses, hashes or messages and can ask
+            OpenRouter to prioritize anonymous issue counts.
           </p>
           <form
             className="room-actions"

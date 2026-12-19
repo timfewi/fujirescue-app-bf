@@ -97,9 +97,9 @@ def ask(tool, *, arguments=None, consent=True, **fields):
         )
 
     async def run():
-        q = Inquiry(use_grok=consent, **fields)
+        q = Inquiry(use_openrouter=consent, **fields)
         async with httpx.AsyncClient(transport=httpx.MockTransport(reply)) as client:
-            planner = Planner(client, "test-only", "test-model", q)
+            planner = Planner(client, "test-only", q)
             return await investigate(q, Chain(value=hex(10**18)), planner)
 
     return asyncio.run(run()), requests
@@ -111,7 +111,7 @@ def test_balance_route_never_transmits_metadata_or_account(monkeypatch):
         "FUJI_TOKENS", json.dumps([{"symbol": untrusted, "address": OTHER, "decimals": 6}])
     )
     result, requests = ask("check_balances", question=f"How much gas? {WALLET}")
-    assert result.agent == "grok" and result.funds.state == "ok"
+    assert result.agent == "openrouter" and result.funds.state == "ok"
     assert [a.amount for a in result.funds.assets] == ["0", "1"]
     assert result.funds.assets[1].symbol == untrusted
     assert len(requests) == 1
@@ -148,7 +148,7 @@ def test_model_cannot_supply_a_write_or_arguments(tool):
 
 def test_only_offer_tutorial_for_new_task():
     result, _ = ask("first_post", question="Teach me my first transaction")
-    assert result.agent == "grok" and result.intent.model_dump() == {"lesson": "post"}
+    assert result.agent == "openrouter" and result.intent.model_dump() == {"lesson": "post"}
     result, _ = ask("first_post", question="My receipt is missing. Should I sign again?")
     assert result.agent == "fallback" and not result.intent and result.state == "needs_input"
 
@@ -290,7 +290,7 @@ def test_unknown_submission_hash_searches_the_reviewed_contract(monkeypatch):
     assert any(step["action"] == "payload" for step in result["trace"])
 
 
-def test_grok_writes_a_guide_in_one_call_with_redacted_context():
+def test_openrouter_writes_a_guide_in_one_call_with_redacted_context():
     answer = "A pool lets traders exchange tokens without matching two individual orders."
     result, calls = ask(
         "guide_swap",
@@ -298,7 +298,7 @@ def test_grok_writes_a_guide_in_one_call_with_redacted_context():
         question="How does that work?",
         history=[{"question": f"What is a DEX? {WALLET}", "answer": f"A pool. {OTHER}"}],
     )
-    assert result.agent == "grok" and result.guidance == answer
+    assert result.agent == "openrouter" and result.guidance == answer
     assert not result.intent and not result.receipt and not result.funds
     assert len(calls) == 1
     request = calls[0]
@@ -323,7 +323,7 @@ def test_grok_writes_a_guide_in_one_call_with_redacted_context():
         {"answer": "x" * 1601},
     ],
 )
-def test_invalid_grok_explanations_fall_back_to_local_guides(arguments):
+def test_invalid_openrouter_explanations_fall_back_to_local_guides(arguments):
     result, _ = ask("guide_swap", arguments=arguments, question="What is a DEX?")
     assert result.agent == "fallback" and "decentralized exchange" in result.guidance
     assert not result.intent and not result.funds

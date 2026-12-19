@@ -17,7 +17,7 @@ export function offlineDemo(query: Query): Result | undefined {
 
 export async function investigate(
   query: Query,
-  grok: boolean,
+  openrouter: boolean,
   signal: AbortSignal,
   onStep?: (step: Step) => void,
   chain?: number,
@@ -44,14 +44,14 @@ export async function investigate(
               : task === "deploy"
                 ? "Deploy a guestbook"
                 : fields.question,
-          use_grok: grok && !!fields.question,
+          use_openrouter: openrouter && !!fields.question,
           explain_only: explainOnly || undefined,
           history:
-            grok && task === "auto" && fields.question && turns.length
+            openrouter && task === "auto" && fields.question && turns.length
               ? turns
                   .slice(-3)
                   .flatMap(({ message, answer }) =>
-                    answer.result?.agent === "grok" && answer.result.guidance
+                    answer.result?.agent === "openrouter" && answer.result.guidance
                       ? [{ question: message, answer: answer.result.guidance }]
                       : [],
                   )

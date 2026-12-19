@@ -433,9 +433,9 @@ export function Composer({
   cancelInput,
   paste,
   error,
-  grok,
+  openrouter,
   model,
-  grokAvailable,
+  openrouterAvailable,
   selectModel,
 }: {
   agent: Agent;
@@ -450,9 +450,9 @@ export function Composer({
   cancelInput: () => void;
   paste: () => void;
   error: string;
-  grok: boolean;
+  openrouter: boolean;
   model?: string;
-  grokAvailable: boolean;
+  openrouterAvailable: boolean;
   selectModel?: (enabled: boolean) => void;
 }) {
   const menu = useRef<HTMLDetailsElement>(null);
@@ -466,7 +466,7 @@ export function Composer({
     setRefining(false);
     setUndo((last) => (last?.revised === draft ? last : undefined));
     return () => request.current?.abort();
-  }, [draft, agent, grok, busy, prompt]);
+  }, [draft, agent, openrouter, busy, prompt]);
 
   async function refine() {
     if (undo) {
@@ -479,7 +479,7 @@ export function Composer({
     setRefining(true);
     setNotice("");
     try {
-      const revised = await refinePrompt(draft, grok, controller.signal);
+      const revised = await refinePrompt(draft, openrouter, controller.signal);
       if (controller.signal.aborted) return;
       if (revised === draft || revised.length > 400) {
         setNotice("No wording changes suggested.");
@@ -496,7 +496,7 @@ export function Composer({
     }
   }
   const refineLabel = undo ? "Undo refinement" : refining ? "Refining prompt…" : "Refine prompt";
-  const currentModel = grok ? model : "Local";
+  const currentModel = openrouter ? model : "Local";
   function chooseModel(enabled: boolean) {
     modelMenu.current!.open = false;
     selectModel?.(enabled);
@@ -598,20 +598,24 @@ export function Composer({
                 <ChevronDown size={14} />
               </summary>
               <div>
-                <button aria-pressed={!grok} disabled={busy} onClick={() => chooseModel(false)}>
-                  Local rules {!grok && <Check size={16} />}
+                <button
+                  aria-pressed={!openrouter}
+                  disabled={busy}
+                  onClick={() => chooseModel(false)}
+                >
+                  Local rules {!openrouter && <Check size={16} />}
                 </button>
                 <button
-                  aria-pressed={grok}
-                  disabled={busy || !grokAvailable}
+                  aria-pressed={openrouter}
+                  disabled={busy || !openrouterAvailable}
                   onClick={() => chooseModel(true)}
                 >
-                  {model || "Grok"} {grok && <Check size={16} />}
+                  {model || "OpenRouter"} {openrouter && <Check size={16} />}
                 </button>
                 <p>
-                  {grokAvailable
-                    ? "Grok receives questions, up to three recent Grok exchanges in this chat, check states and input availability. Hex IDs are removed. Workshop shares anonymous issue counts. Charges may apply."
-                    : "Grok is unavailable on this server."}
+                  {openrouterAvailable
+                    ? "For this session, OpenRouter and Decart receive questions, masked drafts, up to three AI exchanges, input flags, check states and workshop issue counts. Processing may occur outside the EEA. Select Local rules to stop."
+                    : "OpenRouter is unavailable on this server."}
                 </p>
               </div>
             </details>
@@ -697,8 +701,8 @@ export function Reply({
               ? "Fuji Rescue"
               : agents[agent].name}
           {query.mode === "demo" && <span>Demo</span>}
-          {result?.agent === "fallback" && <small>Grok unavailable · Local check</small>}
-          {result?.agent === "grok" && <small>Grok</small>}
+          {result?.agent === "fallback" && <small>OpenRouter unavailable · Local check</small>}
+          {result?.agent === "openrouter" && <small>OpenRouter</small>}
         </h3>
         {text && (
           <p>
@@ -1020,13 +1024,16 @@ export function Pending({ message, steps }: { message: string; steps: Step[] }) 
   );
 }
 
-export function Safety({ grok }: { grok: boolean }) {
+export function Safety({ openrouter }: { openrouter: boolean }) {
   return (
     <footer>
       <ShieldCheck size={15} />
       <span>
-        {grok && "Grok may process prompts and workshop counts. Charges may apply. "}
-        Keep passwords, private keys and recovery words out of chat.
+        {openrouter && "OpenRouter is on. "}
+        Keep passwords, private keys and recovery words out of chat.{" "}
+        <button data-settings className="underline">
+          Cookie settings
+        </button>
       </span>
     </footer>
   );

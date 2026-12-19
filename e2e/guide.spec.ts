@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from "@playwright/test";
+import { expect, test, type Locator } from "./lab";
 
 async function checkCards(cards: Locator) {
   await expect(cards.first()).toBeVisible();
@@ -13,7 +13,7 @@ async function checkCards(cards: Locator) {
 
 test("Pico guides a new user through a wallet-free receipt check", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 740 });
-  await page.goto("/");
+  await page.goto("/chat/");
   const tour = page.getByRole("region", { name: "Fuji Rescue tour" });
   await page.getByRole("button", { name: /Take a tour/ }).click();
   await expect(tour.getByRole("img")).toBeVisible();
@@ -38,7 +38,7 @@ test("Pico guides a new user through a wallet-free receipt check", async ({ page
 });
 
 test("task and example cards fit, with guestbook setup under Examples", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/chat/");
   await page.evaluate(() => document.fonts.ready);
   for (const width of [1364, 820, 560, 375, 320]) {
     await page.setViewportSize({ width, height: 740 });
@@ -63,15 +63,17 @@ test("task and example cards fit, with guestbook setup under Examples", async ({
   await expect(page.getByRole("button", { name: "Show setup steps" })).toBeVisible();
 });
 
-test("the built-in receipt and mismatch demos work offline with Grok selected", async ({
+test("the built-in receipt and mismatch demos work offline with OpenRouter selected", async ({
   page,
   context,
 }) => {
   await page.route("**/api/config", (route) =>
-    route.fulfill({ json: { grok: true, model: "grok-4.7", guestbook: null } }),
+    route.fulfill({ json: { openrouter: true, model: "GLM 5.3 Free", guestbook: null } }),
   );
-  await page.goto("/");
-  await expect(page.getByLabel("Choose model, grok-4.7")).toBeVisible();
+  await page.goto("/chat/");
+  await page.getByLabel("Choose model, Local").click();
+  await page.getByRole("button", { name: "GLM 5.3 Free", exact: true }).click();
+  await expect(page.getByLabel("Choose model, GLM 5.3 Free")).toBeVisible();
   const requests: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "POST") requests.push(request.url());

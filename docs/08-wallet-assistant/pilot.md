@@ -6,7 +6,7 @@
 
 | Scope | Checks | Result |
 | --- | --- | --- |
-| Offline | `bun install --frozen-lockfile`, `bun run check`, `bun scripts/run.ts ruff check`, `bun scripts/run.ts ruff format --check` | Passed compiler comparison, Python and browser unit tests, TypeScript, production build and both Ruff checks. Grok responses were simulated. |
+| Offline | `bun install --frozen-lockfile`, `bun run check`, `bun scripts/run.ts ruff check`, `bun scripts/run.ts ruff format --check` | Passed compiler comparison, Python and browser unit tests, TypeScript, production build and both Ruff checks. AI responses were simulated. |
 | Local chain | [Anvil 1.7.1 integration](../guestbook.md#run-the-local-integration) on chain ID 43113 | Passed creation, simulation, verification, posting, duplicate lookup, mismatch, missing entry, empty account and wrong runtime checks. Only the ephemeral loopback chain received transactions. |
 | Browser with fixtures | Chromium, keyboard navigation and a mock EIP-1193 provider | Exercised missing wallet, switching, insufficient AVAX, edit invalidation, rejection, timeout, mismatched receipt, reload by hash, confirmation, deployment and selecting the verified address for a new preview. No real approval. |
 | Receipt comparison | Demo, same guestbook and expected message `ALP-42` | Block 7,864 matched. Block 7,840 succeeded with `Hello Vienna` and failed the message comparison. Both duplicate-code candidates could be opened individually. |
@@ -16,7 +16,7 @@
 | Public Fuji reads | [Live example](https://explorer-test.avax.network/c-chain/tx/0x19bd32b1be2be88bd8a22d4ab302bc34d35765f3f928415bb8c732bc44c9113c) and test address `0x0000000000000000000000000000000000000001` | Receipt at block 62,859,629. USDC comparison rejected a different recipient and matched a replay using the observed values. This checks comparison logic only. AVAX and USDC read at block 62,879,238. Indexed activity opened in the checker. A lookalike contract was unsupported. |
 | Public Fuji simulation | Pinned creation payload with the same public example address | Simulation and estimate succeeded at block 62,879,469. No wallet access or broadcast. |
 
-**Open checks.** No dedicated participant wallet, configured workshop deployment or five volunteers were available for the live rehearsal and pilot. No live Grok request was made. These checks remain open. No student outcomes or success rate have been observed.
+**Open checks.** No dedicated participant wallet, configured workshop deployment or five volunteers were available for the live rehearsal and pilot. No live AI request was made. These checks remain open. No student outcomes or success rate have been observed.
 
 ## Live facilitator rehearsal
 

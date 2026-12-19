@@ -13,7 +13,7 @@ from . import contracts
 from .models import Inquiry
 from .planner import Planner
 from .rooms import ROOM_SECONDS, Access, Invite, Room, Update, new_code
-from .runtime import WORKER, grok_key, http_client, setting
+from .runtime import WORKER, http_client, openrouter_key
 
 router = APIRouter(prefix="/api/workshop")
 
@@ -83,7 +83,7 @@ ADVICE = {
 }
 
 
-# Bound automatic xAI requests across all open boards in this process.
+# Bound automatic OpenRouter requests across all open boards in this process.
 recent_calls: deque[float] = deque(maxlen=30)
 
 
@@ -92,7 +92,7 @@ class Diagnosis(BaseModel):
     issues: dict[str, Annotated[int, Field(strict=True, ge=1, le=64)]] = Field(
         min_length=1, max_length=8
     )
-    use_grok: bool = Field(strict=True)
+    use_openrouter: bool = Field(strict=True)
 
 
 @router.post("/diagnose")
@@ -108,9 +108,9 @@ async def diagnose(data: Diagnosis):
         )
     first = options[0]
     local = {"issue": first, "advice": ADVICE[first], "agent": "local"}
-    if not data.use_grok or len(tools) == 1:
+    if not data.use_openrouter or len(tools) == 1:
         return local
-    key = grok_key()
+    key = openrouter_key()
     now = monotonic()
     if key and (len(recent_calls) < recent_calls.maxlen or now - recent_calls[0] >= 60):
         recent_calls.append(now)
@@ -119,9 +119,7 @@ async def diagnose(data: Diagnosis):
         )
         try:
             async with asyncio.timeout(12), http_client() as client:
-                planner = Planner(
-                    client, key, setting("XAI_MODEL") or "grok-4.7", Inquiry(question=question)
-                )
+                planner = Planner(client, key, Inquiry(question=question))
                 name = await planner.choose(list(tools), descriptions=tools)
                 if name == "inspect_guestbook":
                     result = await contracts.readiness()
@@ -129,9 +127,9 @@ async def diagnose(data: Diagnosis):
                     return {
                         "issue": issue,
                         "advice": result.detail + " Recheck individual readiness.",
-                        "agent": "grok",
+                        "agent": "openrouter",
                     }
-                return {"issue": name, "advice": ADVICE[name], "agent": "grok"}
+                return {"issue": name, "advice": ADVICE[name], "agent": "openrouter"}
         except (httpx.HTTPError, TimeoutError, ValueError, TypeError, KeyError, AttributeError):
             pass
     return {**local, "agent": "fallback"}

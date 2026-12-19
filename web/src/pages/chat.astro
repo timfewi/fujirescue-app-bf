@@ -1,3 +1,6 @@
+---
+import Consent from "../Consent.astro";
+---
 <!doctype html>
 <html lang="en">
   <head>
@@ -5,10 +8,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" href="/mark.svg" />
+    <meta name="robots" content="noindex,follow" />
     <title>Fuji Rescue · Lab</title>
   </head>
   <body>
+    <Consent />
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <script>import "@vitejs/plugin-react/preamble"; import "../main";</script>
   </body>
 </html>

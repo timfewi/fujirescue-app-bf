@@ -33,7 +33,11 @@ export function Investigation({ steps, agent }: { steps: Step[]; agent: Result["
         <ChevronDown size={16} />
         Investigation · {steps.length} {steps.length === 1 ? "step" : "steps"}
         <span>
-          {agent === "grok" ? "Grok" : agent === "local" ? "Local" : "Local · Grok failed"}
+          {agent === "openrouter"
+            ? "OpenRouter"
+            : agent === "local"
+              ? "Local"
+              : "Local · OpenRouter failed"}
         </span>
       </summary>
       <Steps steps={steps} />

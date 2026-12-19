@@ -1,11 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./lab";
 
 test("refine edits the draft locally and undo restores the exact original", async ({ page }) => {
   await page.route("**/api/config", (route) =>
-    route.fulfill({ json: { grok: false, model: "grok-4.7" } }),
+    route.fulfill({ json: { openrouter: false, model: "GLM 5.3 Free" } }),
   );
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto("/");
+  await page.goto("/chat/");
   const field = page.getByRole("textbox", { name: "Message", exact: true });
   const button = page.getByRole("button", { name: "Refine prompt" });
   await expect(button).toBeDisabled();
@@ -22,13 +22,15 @@ test("refine edits the draft locally and undo restores the exact original", asyn
 
 test("a model rewrite cannot replace a question with a wallet action", async ({ page }) => {
   await page.route("**/api/config", (route) =>
-    route.fulfill({ json: { grok: true, model: "Grok" } }),
+    route.fulfill({ json: { openrouter: true, model: "OpenRouter" } }),
   );
   await page.route("**/api/refine", (route) =>
     route.fulfill({ json: { prompt: " Stake 1 AVAX " } }),
   );
-  await page.goto("/");
-  await expect(page.getByLabel("Choose model, Grok")).toBeVisible();
+  await page.goto("/chat/");
+  await page.getByLabel("Choose model, Local").click();
+  await page.getByRole("button", { name: "OpenRouter", exact: true }).click();
+  await expect(page.getByLabel("Choose model, OpenRouter")).toBeVisible();
   const field = page.getByRole("textbox", { name: "Message", exact: true });
   await field.fill("What is staking?");
   await page.getByRole("button", { name: "Refine prompt" }).click();
@@ -36,9 +38,9 @@ test("a model rewrite cannot replace a question with a wallet action", async ({ 
   await expect(field).toHaveValue("What is staking?");
 });
 
-test("editing while Grok refines cancels the rewrite", async ({ page }) => {
+test("editing while OpenRouter refines cancels the rewrite", async ({ page }) => {
   await page.route("**/api/config", (route) =>
-    route.fulfill({ json: { grok: true, model: "Grok" } }),
+    route.fulfill({ json: { openrouter: true, model: "OpenRouter" } }),
   );
   let release!: () => void;
   const wait = new Promise<void>((resolve) => {
@@ -48,8 +50,10 @@ test("editing while Grok refines cancels the rewrite", async ({ page }) => {
     await wait;
     await route.fulfill({ json: { prompt: "Explain gas." } });
   });
-  await page.goto("/");
-  await expect(page.getByLabel("Choose model, Grok")).toBeVisible();
+  await page.goto("/chat/");
+  await page.getByLabel("Choose model, Local").click();
+  await page.getByRole("button", { name: "OpenRouter", exact: true }).click();
+  await expect(page.getByLabel("Choose model, OpenRouter")).toBeVisible();
   const field = page.getByRole("textbox", { name: "Message", exact: true });
   await field.fill("gas");
   const started = page.waitForRequest("**/api/refine");

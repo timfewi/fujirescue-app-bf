@@ -8,7 +8,7 @@ from api.agent import investigate
 from api.fixture import BOOK, CASES, Demo
 from api.main import app, stream_check
 from api.models import Inquiry, Trace
-from api.planner import RESPONSES_URL, Planner
+from api.planner import Planner
 from api.rpc import Fuji, RateLimited
 
 TX, WRONG, *_ = CASES
@@ -18,8 +18,12 @@ def agent_case(steps, **fields):
     requests = []
 
     def reply(request):
-        assert str(request.url) == RESPONSES_URL
         body = json.loads(request.content)
+        assert str(request.url) == "https://openrouter.ai/api/v1/responses"
+        assert body["model"] == "z-ai/glm-5.3:free"
+        assert body["provider"]["zdr"] and body["provider"]["data_collection"] == "deny"
+        assert body["provider"]["max_price"] == {"prompt": "0", "completion": "0"}
+        assert not body["provider"]["allow_fallbacks"]
         assert not body["store"]
         assert not body["parallel_tool_calls"]
         assert body["tool_choice"] == "required"
@@ -43,9 +47,9 @@ def agent_case(steps, **fields):
         )
 
     async def run():
-        q = Inquiry(use_grok=True, guestbook=BOOK, mode="demo", **fields)
+        q = Inquiry(use_openrouter=True, guestbook=BOOK, mode="demo", **fields)
         async with httpx.AsyncClient(transport=httpx.MockTransport(reply)) as client:
-            return await investigate(q, Demo(), Planner(client, "test-only", "test-model", q))
+            return await investigate(q, Demo(), Planner(client, "test-only", q))
 
     return asyncio.run(run()), requests
 
@@ -55,7 +59,7 @@ def test_followup_tool_and_separate_verdicts():
         ["inspect_receipt", "find_entry", "save_proof"], question=f"{WRONG} for ALP-42"
     )
     assert result.state == "verified" and result.original_state == "wrong_contract"
-    assert result.agent == "grok"
+    assert result.agent == "openrouter"
     assert len(calls) == 3
     assert json.loads(calls[1]["input"][-1]["output"]) == {"state": "wrong_contract"}
     assert calls[2]["input"][-1]["call_id"] == "2"
@@ -119,7 +123,7 @@ def test_closing_progress_stream_stops_unfinished_lookup():
 
 
 def test_api_is_local_and_no_credentials_in_config(monkeypatch):
-    monkeypatch.setenv("XAI_API_KEY", "test-only")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-only")
     monkeypatch.setenv("FUJI_GUESTBOOK_ADDRESS", BOOK)
 
     async def run():
@@ -127,7 +131,7 @@ def test_api_is_local_and_no_credentials_in_config(monkeypatch):
             transport=httpx.ASGITransport(app=app), base_url="http://test"
         ) as client:
             config = await client.get("/api/config")
-            assert config.json()["grok"] and "test-only" not in config.text
+            assert config.json()["openrouter"] and "test-only" not in config.text
             api = "/api/investigate"
             good = await client.post(api, json={"mode": "demo", "code": "ALP-42"})
             assert good.json()["state"] == "verified" and good.json()["agent"] == "local"
@@ -184,12 +188,12 @@ def test_extraction_must_be_grounded(message, expected):
     async def run():
         q = Inquiry(
             mode="demo",
-            use_grok=True,
+            use_openrouter=True,
             guestbook=BOOK,
             question="I wrote Hello Vienna in the guestbook.",
         )
         async with httpx.AsyncClient(transport=httpx.MockTransport(reply)) as client:
-            return await investigate(q, Demo(), Planner(client, "test-only", "test-model", q))
+            return await investigate(q, Demo(), Planner(client, "test-only", q))
 
     result = asyncio.run(run())
     assert result.state == expected

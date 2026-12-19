@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./lab";
 
 test("the active chat, earlier reports and deletion survive reloads", async ({ page, context }) => {
-  await page.goto("/");
+  await page.goto("/chat/");
   const field = page.getByRole("textbox", { name: "Message", exact: true });
   await page.getByRole("button", { name: "Try a demo without a wallet" }).click();
   await expect(page.locator(".reply")).toContainText("Entry verified");
@@ -26,7 +26,7 @@ test("the active chat, earlier reports and deletion survive reloads", async ({ p
   await page.close();
 
   const reopened = await context.newPage();
-  await reopened.goto("/");
+  await reopened.goto("/chat/");
   await reopened.getByLabel("Toggle sidebar").click();
   const chats = reopened.getByRole("navigation", { name: "Recent chats" });
   await expect(chats.locator(".history-item")).toHaveCount(1);
@@ -42,14 +42,14 @@ test("unavailable local storage does not prevent chatting", async ({ page }) => 
       },
     });
   });
-  await page.goto("/");
+  await page.goto("/chat/");
   await expect(page.getByText(/Chat storage unavailable/)).toBeVisible();
   await page.getByRole("button", { name: "Try a demo without a wallet" }).click();
   await expect(page.locator(".reply")).toContainText("Entry verified");
 });
 
 test("renaming preserves the conversation and survives reload", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/chat/");
   await page.getByRole("button", { name: "Try a demo without a wallet" }).click();
   await expect(page.locator(".reply")).toContainText("Entry verified");
   await page.getByLabel("Toggle sidebar").click();

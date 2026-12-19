@@ -132,7 +132,7 @@
   <g id="Agent-trace">
     <rect x="80" y="798" width="1280" height="66" rx="14" fill="#0D0D10" stroke="#2A2A2F"/>
     <path d="M104 831H110L115 820 121 842 126 831H132" stroke="#FF5058" stroke-width="2" stroke-linejoin="round"/>
-    <text x="148" y="837" fill="white" font-size="17" font-weight="700">Grok trace</text>
+    <text x="148" y="837" fill="white" font-size="17" font-weight="700">AI trace</text>
     <path d="M269 818V844M739 818V844" stroke="#38383D"/>
     <g font-family="JetBrains Mono, monospace" font-size="15">
       <text x="301" y="837" fill="#BEBEC8">A   Search events → Check receipt</text>

@@ -1,6 +1,6 @@
 import type { FundsResult } from "./Funds";
 
-export type Config = { guestbook: string | null; grok: boolean; model: string };
+export type Config = { guestbook: string | null; openrouter: boolean; model: string };
 export type Evidence = {
   tx_hash: string;
   block: number;
@@ -40,7 +40,7 @@ export type Result = {
   extracted: string | null;
   original_state: string | null;
   retry_after: number | null;
-  agent: "local" | "grok" | "fallback";
+  agent: "local" | "openrouter" | "fallback";
   receipt: Evidence | null;
   next_step: string | null;
   scan: { first: number; last: number; completed: number; total: number; matches: number } | null;
@@ -198,6 +198,6 @@ export function labels(): Record<string, string> {
     event: "Signed event",
     clarify: "Ask for details",
     retry_code: "Switch to code search",
-    fallback: "Grok unavailable · local check",
+    fallback: "OpenRouter unavailable · local check",
   };
 }

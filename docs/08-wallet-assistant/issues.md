@@ -59,7 +59,7 @@ For users without a hash, integrate indexed discovery behind the read-only API. 
 - [ ] Open a candidate in the transfer checker and verify material claims with Fuji RPC. Never call indexed results a complete portfolio.
 - [ ] Test empty, paginated, duplicated, stale and unavailable results. A failed provider must not display a zero balance.
 
-## FR-06: Route support questions through Grok with evidence and consent
+## FR-06: Route support questions through AI with evidence and consent
 
 **Area:** C · Agent · **Depends on:** FR-02, FR-03, FR-04
 
@@ -67,7 +67,7 @@ Extend `api/agent.py` and the question UI to handle receipt rescue, balances, tr
 
 - [ ] Choose the relevant read tool or ask for missing context. Show actual tool results. Stop after three tool calls per question and preserve deterministic verdicts.
 - [ ] Return a structured tutorial or guestbook intent for user review. The model cannot choose the target contract, provide raw calldata, switch networks or call a wallet.
-- [ ] Obtain consent before using Grok, minimize transmitted data and preserve local mode and visible fallback. Treat on-chain strings as data.
+- [ ] Obtain consent before using AI, minimize transmitted data and preserve local mode and visible fallback. Treat on-chain strings as data.
 - [ ] Test different tool paths, ambiguous input, model outage, malicious token text and attempted tool calls outside the allowlist.
 
 ## FR-07: Pin the guestbook template and check deployment readiness
@@ -107,7 +107,7 @@ Add a read-only preflight for the reviewed Fuji call and a plain-language previe
 
 **Area:** A · Wallet · **Depends on:** FR-01, FR-02, FR-09
 
-Wire the reviewed transaction into the browser wallet. Keep signing and broadcasting out of Grok and the server.
+Wire the reviewed transaction into the browser wallet. Keep signing and broadcasting out of AI and the server.
 
 - [ ] Enable **Review in MetaMask** only for a valid current preview. Recheck account, Fuji chain and payload immediately before `eth_sendTransaction`. Require a deliberate click and prevent duplicate prompts.
 - [ ] Handle cancellation, wallet errors and uncertain submission without automatic retries. Preserve a returned hash and offer a read-only status check.

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./lab";
 
 const account = "0x" + "1".repeat(40);
 const recipient = "0x" + "2".repeat(40);
@@ -116,7 +116,7 @@ async function setup(
     },
     { account, hash, network: options.network ?? "0xa869", outcome: options.outcome },
   );
-  await page.goto("/");
+  await page.goto("/chat/");
 }
 
 for (const asset of ["AVAX", "USDC"]) {
@@ -132,7 +132,9 @@ for (const asset of ["AVAX", "USDC"]) {
     await button(page, "Preview transfer").click();
     await expect(page.getByText("Estimated fee")).toBeVisible();
     expect(await submitted(page)).toEqual([]);
-    expect(await page.locator("dialog").evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
+    expect(await page.getByRole("dialog").evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(
+      true,
+    );
     await button(page, "Review in MetaMask").click();
     await expect(page.getByText("Submitted · Checking Fuji…")).toBeVisible();
     const [tx] = await submitted(page);
@@ -158,7 +160,7 @@ for (const native of [true, false]) {
       await page.setViewportSize({ width: 390, height: 844 });
       const questions: unknown[] = [];
       await page.route("**/api/config", (route) =>
-        route.fulfill({ json: { grok: true, model: "test-model", guestbook: null } }),
+        route.fulfill({ json: { openrouter: true, model: "test-model", guestbook: null } }),
       );
       await page.route("**/api/investigate*", (route) => {
         questions.push(route.request().postDataJSON());
@@ -254,9 +256,9 @@ for (const native of [true, false]) {
       );
       await page.reload();
       await button(page, "MetaMask account " + account).click();
-      await expect(page.locator("dialog")).toContainText(hash);
-      await expect(page.locator("dialog")).toContainText("Saved transfer");
-      await expect(page.locator("dialog")).not.toContainText("Transfer confirmed");
+      await expect(page.getByRole("dialog")).toContainText(hash);
+      await expect(page.getByRole("dialog")).toContainText("Saved transfer");
+      await expect(page.getByRole("dialog")).not.toContainText("Transfer confirmed");
       await expect(review).toHaveCount(0);
       expect(await submitted(page)).toHaveLength(1);
       expect(reads).toBe(2);
@@ -282,7 +284,7 @@ test("edit, cancel, account checks and a decline never resend a draft", async ({
   await button(page, "Review in MetaMask").click();
   await expect(page.getByText("Request declined in MetaMask.")).toBeVisible();
   expect(await submitted(page)).toHaveLength(1);
-  await expect(page.getByText(/Address book/)).toHaveCount(0);
+  await expect(page.locator(".address-book summary")).toHaveCount(0);
   await expect(page.getByLabel("Amount in AVAX")).toHaveValue("0.02");
   await button(page, "Cancel").click();
   await expect(page.getByText("Draft closed.")).toBeVisible();
@@ -416,7 +418,7 @@ test("a confirmed receipt with an unexpected sender is never shown as a successf
   };
   await page.route("**/api/transfer", (route) => route.fulfill({ json: funds }));
   await page.route("**/api/investigate*", (route) => {
-    expect(route.request().postDataJSON()).toMatchObject({ tx_hash: hash, use_grok: false });
+    expect(route.request().postDataJSON()).toMatchObject({ tx_hash: hash, use_openrouter: false });
     return route.fulfill({ json: { state: "funds", agent: "local", trace: [], funds } });
   });
   await command(page, "Send 0.1 AVAX to " + recipient);
@@ -476,7 +478,7 @@ test("beginner examples open editable Fuji drafts and sample results without a w
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 750 });
-  await page.goto("/");
+  await page.goto("/chat/");
   async function example(command: string) {
     await page.getByRole("button", { name: "Toggle sidebar" }).click();
     await page.getByRole("button", { name: "Examples", exact: true }).click();
@@ -500,7 +502,7 @@ test("beginner examples open editable Fuji drafts and sample results without a w
   await page.getByLabel("Amount in AVAX").fill("0.02");
   await card.getByText("See a sample stake without a wallet").click();
   await expect(card.getByText(/0.009 stAVAX/)).toBeVisible();
-  await expect(page.getByText(/Address book/)).toHaveCount(0);
+  await expect(page.locator(".address-book summary")).toHaveCount(0);
   await expect(page.getByLabel("Amount in AVAX")).toHaveValue("0.02");
   await expect(card.getByRole("button", { name: "Connect MetaMask" })).toBeVisible();
 });
@@ -572,21 +574,21 @@ test("confirmed token recipients can be named, reused and removed on mobile", as
   );
   await page.reload();
   await command(page, "Send AVAX");
-  await page.getByText(/Address book/).click();
+  await page.locator(".address-book summary").click();
   await button(page, "Edit name for " + recipient).click();
   await page.getByLabel("Recipient name").fill("Test wallet");
   await button(page, "Save name").click();
   await page.reload();
   await command(page, "Send AVAX");
-  await page.getByText(/Address book/).click();
+  await page.locator(".address-book summary").click();
   await page.getByRole("button", { name: /Test wallet/ }).click();
   await expect(page.getByLabel("Recipient address")).toHaveValue(recipient);
   expect(await submitted(page)).toHaveLength(1);
-  await page.getByText(/Address book/).click();
+  await page.locator(".address-book summary").click();
   await button(page, "Remove recipient " + recipient).click();
-  await expect(page.getByText(/Address book/)).toHaveCount(0);
+  await expect(page.locator(".address-book summary")).toHaveCount(0);
   await page.reload();
   await command(page, "Send AVAX");
   await expect(page.getByLabel("Recipient address")).toBeVisible();
-  await expect(page.getByText(/Address book/)).toHaveCount(0);
+  await expect(page.locator(".address-book summary")).toHaveCount(0);
 });

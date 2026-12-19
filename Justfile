@@ -9,7 +9,7 @@ default:
 setup:
     @{{lab}} setup
 
-# Start the API and Vite together
+# Start the API and Astro together
 dev:
     @{{lab}} dev
 
@@ -17,7 +17,7 @@ dev:
 api:
     @{{lab}} api
 
-# Start only the Vite development server
+# Start only the Astro development server
 web:
     @{{lab}} web
 

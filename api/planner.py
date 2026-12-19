@@ -1,4 +1,4 @@
-"""Grok tool selection. Validate every choice against the permitted actions."""
+"""OpenRouter tool selection. Validate every choice against the permitted actions."""
 
 import json
 import re
@@ -6,10 +6,11 @@ import re
 import httpx
 
 from .models import Inquiry
-from .quota import model_limits
+from .quota import reserve_call
 from .routing import GUIDES
 
-RESPONSES_URL = "https://api.x.ai/v1/responses"
+MODEL = "z-ai/glm-5.3:free"
+RESPONSES_URL = "https://openrouter.ai/api/v1/responses"
 INSTRUCTIONS = """You help beginners use Avalanche Fuji. Distinguish questions about crypto,
 requests to send or swap, and checks of existing balances, transfers and receipts.
 Use guides for explanations. The user can prepare a transfer or contract call in the browser.
@@ -69,6 +70,23 @@ DESCRIPTIONS = {
 }
 
 
+async def request_options() -> dict:
+    await reserve_call()
+    return {
+        "model": MODEL,
+        "max_output_tokens": 1024,
+        "reasoning": {"effort": "low"},
+        "store": False,
+        "provider": {
+            "only": ["decart"],
+            "allow_fallbacks": False,
+            "data_collection": "deny",
+            "zdr": True,
+            "max_price": {"prompt": "0", "completion": "0"},
+        },
+    }
+
+
 def redact(text: str) -> str:
     return re.sub(r"(?i)0x[0-9a-f]+|\b[0-9a-f]{64}\b", "[redacted]", text)
 
@@ -88,8 +106,8 @@ def parameters(name: str) -> dict:
 
 
 class Planner:
-    def __init__(self, client: httpx.AsyncClient, api_key: str, model: str, q: Inquiry):
-        self.client, self.api_key, self.model = client, api_key, model
+    def __init__(self, client: httpx.AsyncClient, api_key: str, q: Inquiry):
+        self.client, self.api_key = client, api_key
         self.answer: str | None = None
         self.question = q.question
         self.extracted = None
@@ -125,19 +143,17 @@ class Planner:
             }
             for name in options
         ]
-        limits = await model_limits()
+
         response = await self.client.post(
             RESPONSES_URL,
             headers={"Authorization": f"Bearer {self.api_key}"},
             json={
-                **limits,
-                "model": self.model,
+                **await request_options(),
                 "instructions": INSTRUCTIONS,
                 "input": self.history,
                 "tools": tools,
                 "tool_choice": "required",
                 "parallel_tool_calls": False,
-                "store": False,
             },
             timeout=10,
         )

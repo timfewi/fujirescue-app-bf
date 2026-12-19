@@ -13,7 +13,11 @@ from api.rooms import Access, Invite, Room, Update, new_code
 
 class Default(WorkerEntrypoint):
     async def fetch(self, request):
-        path = urlsplit(request.url).path
+        url = urlsplit(request.url)
+        path = url.path
+        if path == "/" and request.method in {"GET", "HEAD"}:
+            entry = "/chat/" if url.hostname == "chat.fujirescue.app" else "/"
+            return await self.env.ASSETS.fetch(url._replace(path=entry).geturl())
         if not path.startswith("/api/"):
             return Response("Not found", status=404)
         if request.method == "POST":
@@ -41,7 +45,8 @@ class Workshops(DurableObject):
 
     async def reserve_call(self):
         now = time()
-        self.sql.exec(RESERVE_CALL, now, now - 60)
+        self.sql.exec("DELETE FROM model_calls WHERE created <= ?", now - 86400)
+        self.sql.exec(RESERVE_CALL, now, now - 86400, now - 60)
         return self.sql.exec("SELECT changes() AS n").one()["n"] == 1
 
     async def schedule_cleanup(self):

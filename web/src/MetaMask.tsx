@@ -1,3 +1,4 @@
+import { allows } from "./privacy";
 import { CopyButton, CopyValue } from "./CopyValue";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ExternalLink, LoaderCircle, Unplug, Wallet } from "lucide-react";
@@ -8,6 +9,7 @@ const rememberKey = "fuji-rescue.remember-wallet";
 
 function remember(enabled: boolean) {
   try {
+    if (enabled && !allows("wallet")) return;
     if (enabled) localStorage.setItem(rememberKey, "1");
     else localStorage.removeItem(rememberKey);
   } catch {
@@ -23,7 +25,7 @@ export function useMetaMask() {
     const wallet = watchWallet(window, setSnapshot);
     function restore() {
       try {
-        if (localStorage.getItem(rememberKey) === "1") void wallet.restore();
+        if (allows("wallet") && localStorage.getItem(rememberKey) === "1") void wallet.restore();
       } catch {
         // No stored opt-in is available.
       }
@@ -142,9 +144,9 @@ export function WalletPanel({
       </p>
       {!account && (
         <p>
-          This browser remembers your choice and reconnects while MetaMask allows access. Choose
-          Disconnect to stop. Connecting shares your public address only with this page. You’ll
-          review each transaction separately in MetaMask.
+          With wallet reconnection enabled in Cookie settings, this browser reconnects while
+          MetaMask allows access. Choose Disconnect to stop. Connecting shares your public address
+          only with this page. You’ll review each transaction separately in MetaMask.
         </p>
       )}
       {pending ? (

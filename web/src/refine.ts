@@ -15,12 +15,12 @@ function localPrompt(text: string) {
   return revised;
 }
 
-export async function refinePrompt(draft: string, grok: boolean, signal: AbortSignal) {
+export async function refinePrompt(draft: string, openrouter: boolean, signal: AbortSignal) {
   const text = draft.trim();
   // Standalone identifiers and wallet commands have no prose to edit.
   if (/^(?:https?:\/\/\S+|0x\w+|\w+-[\w-]+)$/i.test(text) || sendRequest(text) || parseDraft(text))
     return text;
-  if (!grok) return localPrompt(text);
+  if (!openrouter) return localPrompt(text);
   const response = await fetch("/api/refine", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

@@ -45,7 +45,7 @@ class Inquiry(BaseModel):
     code: str | None = Field(default=None, min_length=1, max_length=280)
     history: list[GuideTurn] = Field(default_factory=list, max_length=3)
     explain_only: bool = Field(default=False, strict=True)
-    use_grok: bool = Field(default=False, strict=True)
+    use_openrouter: bool = Field(default=False, strict=True)
     address: str | None = Field(default=None, pattern=ADDRESS)
     asset: Literal["AVAX"] | Address | None = None
     amount: Amount | None = None
@@ -135,7 +135,7 @@ class Result(BaseModel):
     path: SearchPath | None = None
     candidates: list[str] = Field(default_factory=list)
     trace: list[Trace] = Field(default_factory=list)
-    agent: Literal["local", "grok", "fallback"] = "local"
+    agent: Literal["local", "openrouter", "fallback"] = "local"
     next_step: str | None = None
     retry_after: int | None = None
     original_state: str | None = None

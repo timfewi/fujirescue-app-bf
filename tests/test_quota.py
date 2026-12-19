@@ -10,23 +10,24 @@ import pytest
 from api import quota
 
 
-def test_minute_and_lifetime_limits_survive_restart(tmp_path):
+def test_minute_and_daily_limits_survive_restart(tmp_path):
     path = tmp_path / "workshops.sqlite"
     with closing(sqlite3.connect(path)) as db:
         db.execute(quota.CREATE_CALLS)
-        for _ in range(30):
-            assert db.execute(quota.RESERVE_CALL, (0, -60)).rowcount == 1
-        assert db.execute(quota.RESERVE_CALL, (59, -1)).rowcount == 0
-        assert db.execute(quota.RESERVE_CALL, (60, 0)).rowcount == 1
-        for n in range(469):
+        for _ in range(20):
+            assert db.execute(quota.RESERVE_CALL, (0, -86400, -60)).rowcount == 1
+        assert db.execute(quota.RESERVE_CALL, (59, -86341, -1)).rowcount == 0
+        assert db.execute(quota.RESERVE_CALL, (60, -86340, 0)).rowcount == 1
+        for n in range(29):
             now = (n + 2) * 60
-            assert db.execute(quota.RESERVE_CALL, (now, now - 60)).rowcount == 1
+            assert db.execute(quota.RESERVE_CALL, (now, now - 86400, now - 60)).rowcount == 1
         db.commit()
 
     with closing(sqlite3.connect(path)) as db:
         db.execute(quota.CREATE_CALLS)
-        assert db.execute(quota.RESERVE_CALL, (60000, 59940)).rowcount == 0
-        assert db.execute("SELECT COUNT(*) FROM calls").fetchone() == (500,)
+        assert db.execute(quota.RESERVE_CALL, (60000, -26400, 59940)).rowcount == 0
+        assert db.execute("SELECT COUNT(*) FROM model_calls").fetchone() == (50,)
+        assert db.execute(quota.RESERVE_CALL, (86400, 0, 86340)).rowcount == 1
 
 
 def test_approval_is_required_per_call_and_fails_closed(monkeypatch):
@@ -35,11 +36,8 @@ def test_approval_is_required_per_call_and_fails_closed(monkeypatch):
     env = SimpleNamespace(WORKSHOPS=SimpleNamespace(getByName=lambda _: service))
     monkeypatch.setitem(sys.modules, "workers", SimpleNamespace(env=env))
     monkeypatch.setattr(quota, "WORKER", True)
-    assert asyncio.run(quota.model_limits()) == {
-        "reasoning": {"effort": "low"},
-        "max_output_tokens": 512,
-    }
+    asyncio.run(quota.reserve_call())
     for _ in range(3):
-        with pytest.raises(ValueError, match="Grok quota"):
-            asyncio.run(quota.model_limits())
+        with pytest.raises(ValueError, match="OpenRouter quota"):
+            asyncio.run(quota.reserve_call())
     assert reserve.await_count == 4

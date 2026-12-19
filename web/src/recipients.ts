@@ -1,3 +1,4 @@
+import { allows } from "./privacy";
 import { getAddress, isAddress } from "viem";
 import type { Answer } from "./chat";
 import { transferStatus, type SentTransfer } from "./transferReceipt";
@@ -12,7 +13,7 @@ function valid(address: unknown): address is string {
 
 function read(account: string): Contact[] | undefined {
   const id = key(account);
-  if (memory.has(id)) return memory.get(id);
+  if (!allows("contacts") || memory.has(id)) return memory.get(id);
   try {
     const data = JSON.parse(localStorage.getItem(id) ?? "null");
     if (Array.isArray(data))
@@ -29,8 +30,10 @@ export function contacts(account: string) {
 export function saveContacts(account: string, entries: Contact[]) {
   const id = key(account);
   try {
-    localStorage.setItem(id, JSON.stringify(entries));
-    memory.delete(id);
+    if (allows("contacts")) {
+      localStorage.setItem(id, JSON.stringify(entries));
+      memory.delete(id);
+    } else memory.set(id, entries);
   } catch {
     memory.set(id, entries);
   }

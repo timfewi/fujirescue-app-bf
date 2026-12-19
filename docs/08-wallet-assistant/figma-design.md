@@ -63,7 +63,7 @@ Use the [reference SVG](figma-rescue.svg) as a placed guide. Keep the `Alpine-la
 
 ## Prototype 1 · The workshop reveal
 
-Follow the [strategy](../01-strategie.md) and [verification rules](../04-agent-und-fuji.md). Pin the expected message and guestbook independently of either receipt. The second lookup must keep the original target.
+Follow the [strategy](../01-strategy.md) and [verification rules](../04-agent-and-fuji.md). Pin the expected message and guestbook independently of either receipt. The second lookup must keep the original target.
 
 | Frame | What the audience sees | Interaction |
 |---|---|---|
@@ -76,7 +76,7 @@ Follow the [strategy](../01-strategie.md) and [verification rules](../04-agent-u
 
 **Motion:** Use one 600 ms sweep on the simulated ridge, a 180 ms beacon settle and a 160 ms digit highlight. A hash lookup cuts directly to the receipt. Stop motion on errors. With reduced motion, show the same steps statically. Mountain height is decorative. Never use animation as a progress estimate or proof.
 
-**Agent trace:** A collapsible strip shows only tools used and their short results. Distinguish Grok, local and fallback modes. A fixed sequence is acceptable only in a clearly labeled prototype. For the [alternative facilitator demo](../02-regeln.md), use a separate start frame: **Can my class start?** → Fuji → contract code → `total()`. Stop if code is missing.
+**Agent trace:** A collapsible strip shows only tools used and their short results. Distinguish AI, local and fallback modes. A fixed sequence is acceptable only in a clearly labeled prototype. For the [alternative facilitator demo](../02-rules.md), use a separate start frame: **Can my class start?** → Fuji → contract code → `total()`. Stop if code is missing.
 
 ## Prototype 2 · The full assistant
 
@@ -85,7 +85,7 @@ Create a separate **Workshop** start point. Use four plain-language tasks: **Che
 | Screen / issue | Required interaction and edge state |
 |---|---|
 | Wallet · #1 | Separate **Address being checked** from **Connected account**. Show declined access, missing extension and wrong network. A pasted address still works for reads. |
-| Rescue and Grok · #2, #6 | Show the missing input, consent choice and reasoning evidence. For an unknown cause say “We can’t tell why from this receipt.” |
+| Rescue and AI · #2, #6 | Show the missing input, consent choice and reasoning evidence. For an unknown cause say “We can’t tell why from this receipt.” |
 | Funds · #3–5 | Show native AVAX, tokens, last checked block and recent transfers. Example: **Tokens found. No AVAX for gas.** Distinguish zero from unavailable. Open transfer details to compare recipient, asset and amount. |
 | First post · #8–11 | Compose → UTF-8 byte counter → simulation → review → wallet handoff → pending → confirmed event. Show full sender, contract, function, permanent text, zero value and estimated fee. A changed input invalidates the preview. |
 | Contract · #7, #12 | Preview reviewed source and compiler settings, estimate creation fee, then a separate approval. Show the verified new address and counter. **Write first entry** starts a fresh review. |

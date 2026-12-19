@@ -1,0 +1,93 @@
+---
+import { purposes } from "./privacy";
+const labels = {
+  history: "Chat history, public receipts and active chat",
+  contacts: "Address book with confirmed recipients and names",
+  preferences: "Theme and tour progress",
+  wallet: "Reconnect an authorized MetaMask wallet on return",
+};
+---
+<aside id="privacy-banner" aria-labelledby="cookie-title" hidden>
+  <div class="cookie-copy">
+    <strong id="cookie-title">Cookies &amp; privacy</strong>
+    <p>One cookie remembers your choice. Optional storage keeps chats, contacts, settings and wallet reconnection on this device. No ad tracking. {Astro.url.pathname.startsWith("/chat") && "Allowing storage reloads the chat."} <a href="/privacy/">Privacy notice</a></p>
+  </div>
+  <div class="cookie-actions">
+    <button data-settings>Customize</button>
+    <button data-choice="0000">Essential only</button>
+    <button data-choice="1111">Allow all</button>
+  </div>
+</aside>
+<dialog id="privacy-dialog" aria-labelledby="choices-title">
+  <strong id="choices-title">Cookie settings</strong>
+  <p>We use one cookie for 180 days to remember your choices across the site and chat. The tab also keeps public transaction details to help prevent duplicate submissions.</p>
+  {purposes.map(purpose => <label><input type="checkbox" name={purpose} />{labels[purpose]}</label>)}
+  <p>AI is a separate choice in chat. Changing storage settings reloads the chat and can discard unsaved drafts. Turning a feature off stops access. To erase old records, clear site data. <a href="/privacy/">Privacy notice</a></p>
+  <div class="cookie-actions">
+    <button data-choice="0000">Essential only</button>
+    <button data-choice="custom">Save choices</button>
+    <button data-close>Cancel</button>
+  </div>
+</dialog>
+<script>
+  import {choices, purposes, allows, saveChoices} from "./privacy";
+  const banner = document.querySelector<HTMLElement>("#privacy-banner")!;
+  const dialog = document.querySelector<HTMLDialogElement>("#privacy-dialog")!;
+  const boxes = purposes.map(key => dialog.querySelector<HTMLInputElement>("input[name=" + key + "]")!);
+  banner.hidden = !!choices();
+  document.addEventListener("click", event => {
+    const button = event.target instanceof Element && event.target.closest("button");
+    if (!button) return;
+    if (button.hasAttribute("data-settings")) {
+      boxes.forEach((box, i) => box.checked = allows(purposes[i]));
+      dialog.showModal();
+    }
+    if (button.hasAttribute("data-close")) dialog.close();
+    const selected = button.dataset.choice;
+    if (!selected) return;
+    const value = selected === "custom" ? boxes.map(box => Number(box.checked)).join("") : selected;
+    const previous = choices() ?? "0000";
+    if (!saveChoices(value) && (value !== "0000" || choices())) {
+      alert("Your browser blocked the cookie. Changes could not be saved.");
+      return;
+    }
+    dialog.close();
+    banner.hidden = true;
+    if (previous !== value && document.querySelector("#root")) location.reload();
+  });
+</script>
+<style>
+  #privacy-banner, #privacy-dialog {
+    box-sizing: border-box;
+    background: var(--panel,#fffdf8);
+    color: var(--text,#19282d);
+    font: 400 14px/1.5 Geist, sans-serif;
+    border: 1px solid var(--border,#d9d7cf);
+    border-radius: 16px;
+    box-shadow: 0 8px 36px #17252e1a;
+    padding: 20px 24px;
+  }
+  #privacy-banner:not([hidden]) {
+    display:flex; align-items:center; justify-content:space-between; gap:20px;
+    width:min(1080px,calc(100% - 36px)); position:fixed; z-index:20;
+    bottom:20px; left:50%; transform:translateX(-50%);
+  }
+  #privacy-banner strong, #privacy-dialog strong { font-size:16px; font-weight:650 }
+  #privacy-banner p, #privacy-dialog p { margin:3px 0 0; font-size:13px; color:var(--muted,#495355) }
+  #privacy-dialog { margin:auto; width:min(470px,calc(100% - 24px)); max-height:90dvh; padding:24px; }
+  #privacy-dialog::backdrop {background:#13202c66}
+  #privacy-dialog p {margin:12px 0 18px}
+  #privacy-dialog label {display:flex;align-items:center;gap:12px;margin:12px 0;cursor:pointer}
+  input { width:17px;height:17px;flex-shrink:0;accent-color:#c83c20 }
+  a, button[data-settings],button[data-close] {color:inherit;text-decoration:underline;text-underline-offset:3px}
+  .cookie-actions {display:flex;align-items:center;gap:10px;flex-shrink:0;flex-wrap:wrap}
+  button {cursor:pointer;font:inherit;font-weight:550;background:none;color:inherit;border:none;padding:9px 5px}
+  button[data-choice] {border-radius:8px; border:1px solid var(--border,#c5c6bf); padding:10px 16px}
+  button[data-choice]:hover {background:var(--hover,#f2eee4);border-color:currentColor}
+  @media(max-width:850px) {
+    #privacy-banner:not([hidden]) {display:block;bottom:10px;padding:15px;width:calc(100% - 20px)}
+    .cookie-actions {gap:6px;margin-top:12px;font-size:13px}
+    button[data-choice] {padding:9px;flex:auto}
+    #privacy-banner p {font-size:12px}
+  }
+</style>

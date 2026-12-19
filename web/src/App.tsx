@@ -1,3 +1,4 @@
+import { allows } from "./privacy";
 import { rememberVerification } from "./recipients";
 import { useChatHistory, type ChatHistory } from "./chatHistory";
 import { MessageText } from "./CopyValue";
@@ -62,12 +63,16 @@ const lessonPrompt = {
   hash: "Paste the transaction ID (hash) or link.",
   sender: "Paste the public wallet address you used to create the guestbook.",
 };
+const homepage =
+  typeof location !== "undefined" && location.hostname === "chat.fujirescue.app"
+    ? "https://fujirescue.app/"
+    : "/";
 const blank: Thread = { id: 0, agent: "auto", turns: [] };
 
 function initialDarkMode() {
   if (typeof window === "undefined") return false;
   try {
-    const saved = localStorage.getItem("fuji-rescue.theme");
+    const saved = allows("preferences") && localStorage.getItem("fuji-rescue.theme");
     if (saved) return saved === "dark";
   } catch {
     // The theme switch still works without persistent storage.
@@ -87,7 +92,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
   function toggleTheme() {
     setDark(!dark);
     try {
-      localStorage.setItem("fuji-rescue.theme", dark ? "light" : "dark");
+      if (allows("preferences")) localStorage.setItem("fuji-rescue.theme", dark ? "light" : "dark");
     } catch {
       // Storage may be disabled in private browsing.
     }
@@ -98,8 +103,8 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
   const [config, setConfig] = useState<Config>();
   const [tokens, setTokens] = useState<Asset[]>([]);
   const transfer = useTransfer();
-  const [useLocal, setUseLocal] = useState(false);
-  const grok = !!config?.grok && !useLocal;
+  const [useLocal, setUseLocal] = useState(true);
+  const openrouter = !!config?.openrouter && !useLocal;
   const [threads, setThreads] = useState(savedChats.threads);
   const [current, setCurrent] = useState(savedChats.active ?? blank);
   const historyUnavailable = useChatHistory(savedChats, threads, current.id);
@@ -123,6 +128,10 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
   const empty = !turns.length && !pending;
 
   useEffect(() => {
+    if (location.hash === "#demo") {
+      history.replaceState(null, "", location.pathname);
+      example();
+    }
     fetch("/api/config")
       .then(async (r) => {
         if (!r.ok) throw Error();
@@ -160,7 +169,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
     if (!watching || !followUp) return;
     const controller = new AbortController();
     const { signal } = controller;
-    // Refresh only the submitted hash. Never re-run Grok or initiate a wallet action.
+    // Refresh only the submitted hash. Never re-run OpenRouter or initiate a wallet action.
     const query = { ...followUp.query, question: undefined };
     if (!query.reviewed && followUp.result?.expected_contract)
       query.guestbook = followUp.result.expected_contract;
@@ -323,7 +332,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
     setDraft("");
     openLesson();
     focus();
-    const explanation = grok && "text" in value && value.topic ? value : undefined;
+    const explanation = openrouter && "text" in value && value.topic ? value : undefined;
     if ("text" in value && !explanation) {
       if (
         value.outgoing &&
@@ -342,13 +351,13 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
     try {
       const answer = await investigate(
         query,
-        grok,
+        openrouter,
         controller.signal,
         (step) => {
           if (!controller.signal.aborted) setSteps((list) => [...list, step]);
         },
         query.address?.toLowerCase() === wallet.account?.toLowerCase() ? wallet.chain : undefined,
-        grok && query.task === "auto" ? turns : [],
+        openrouter && query.task === "auto" ? turns : [],
         !!explanation,
       );
       if (!controller.signal.aborted) {
@@ -359,7 +368,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
             ? {
                 ...explanation,
                 result: answer.result,
-                text: answer.result?.agent === "grok" ? answer.text : explanation.text,
+                text: answer.result?.agent === "openrouter" ? answer.text : explanation.text,
               }
             : answer,
         );
@@ -369,7 +378,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
         append(
           message,
           explanation
-            ? { ...explanation, text: "Grok unavailable. " + explanation.text }
+            ? { ...explanation, text: "OpenRouter unavailable. " + explanation.text }
             : {
                 query,
                 failed: true,
@@ -458,7 +467,15 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
               <Plus size={19} />
             </button>
           )}
-          <span className="thread-title">{empty && collapsed ? "Fuji Rescue" : title}</span>
+          <span className="thread-title">
+            {empty && collapsed ? (
+              <a href={homepage} className="home-link">
+                Fuji Rescue
+              </a>
+            ) : (
+              title
+            )}
+          </span>
           <span
             className="network"
             role="status"
@@ -642,9 +659,9 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
                     : undefined
               }
               cancelInput={cancelReply}
-              grok={grok}
-              model={config?.model}
-              grokAvailable={!!config?.grok}
+              openrouter={openrouter}
+              model={config?.model === "z-ai/glm-5.3:free" ? "GLM 5.3 Free" : config?.model}
+              openrouterAvailable={!!config?.openrouter}
               selectModel={lessonInput ? undefined : (enabled) => setUseLocal(!enabled)}
               error={error}
               paste={async () => {
@@ -668,12 +685,12 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
             )}
           </div>
         </div>
-        {historyUnavailable && (
+        {historyUnavailable && allows("history") && (
           <p className="history-warning" role="status">
             Chat storage unavailable. Changes may not survive a reload.
           </p>
         )}
-        <Safety grok={grok} />
+        <Safety openrouter={openrouter} />
       </main>
       <dialog
         ref={dialog}
@@ -697,7 +714,9 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
                   <X size={19} />
                 </button>
               </div>
-              {panel === "workshop" && <Workshop workshop={workshop} wallet={wallet} grok={grok} />}
+              {panel === "workshop" && (
+                <Workshop workshop={workshop} wallet={wallet} openrouter={openrouter} />
+              )}
               {panel === "wallet" && (
                 <WalletPanel
                   transfer={
@@ -796,6 +815,10 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
                     {basics.hash} If you’re unsure whether it went through, check the original
                     receipt before sending again.
                   </p>
+                  <p>
+                    <a href={homepage}>Fuji Rescue</a> · <a href="/privacy/">Privacy</a> ·{" "}
+                    <a href="/legal/">Legal notice</a>
+                  </p>
                   <h3>What gets shared?</h3>
                   <p>
                     Live checks send public details to Avalanche Fuji. Recent activity uses the
@@ -805,26 +828,28 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
                   <h3>Using the chat</h3>
                   <p>
                     Ask a new question to change topics. Use × to cancel an exact guestbook message
-                    reply first. Press Shift + Enter for a new line. Chats and public receipts are
-                    saved in this browser. Delete chats in the sidebar. Public posts are permanent.
-                    To prepare a transfer, type “Send 0.1 AVAX to” followed by a public Fuji
-                    address. Try “Swap 0.1 AVAX to USDC” or “Stake 0.1 AVAX” to simulate a Fuji
-                    transaction. Review the fee and confirm in MetaMask.
+                    reply first. Press Shift + Enter for a new line. With history enabled, chats and
+                    receipts are saved in this browser. Delete chats in the sidebar. Public posts
+                    are permanent. To prepare a transfer, type “Send 0.1 AVAX to” followed by a
+                    public Fuji address. Try “Swap 0.1 AVAX to USDC” or “Stake 0.1 AVAX” to simulate
+                    a Fuji transaction. Review the fee and confirm in MetaMask.
                   </p>
-                  {config?.grok && (
+                  {config?.openrouter && (
                     <>
                       <p>
-                        Grok receives your question, up to three recent Grok explanations and their
-                        questions from this chat, input availability and check states. Hex IDs are
-                        removed. In Workshop, Grok also prioritizes anonymous issue counts
-                        automatically. Charges may apply.
+                        OpenRouter and Decart receive your question or masked draft, up to three
+                        recent AI explanations and their questions from this chat, input
+                        availability and check states. Hex IDs are removed. In Workshop, OpenRouter
+                        also prioritizes anonymous issue counts automatically. Processing may occur
+                        outside the EEA. Select Local rules to stop.
                       </p>
                       <button
                         className="outline"
-                        aria-pressed={grok}
-                        onClick={() => setUseLocal(grok)}
+                        aria-pressed={openrouter}
+                        onClick={() => setUseLocal(openrouter)}
                       >
-                        {grok ? "Turn off Grok" : "Use Grok this session"} · {config.model}
+                        {openrouter ? "Turn off OpenRouter" : "Use OpenRouter this session"} ·{" "}
+                        {config.model}
                       </button>
                     </>
                   )}

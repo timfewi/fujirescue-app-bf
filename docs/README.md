@@ -1,5 +1,7 @@
 # Fuji Rescue · Vienna hackathon
 
+This is the historical competition plan. See the [commercial roadmap](commercial-roadmap.md) for current priorities.
+
 **18 December 2026 · WU Vienna · 12:00–18:00 CET · Submit by 17:30**
 
 The [Lab](../README.md) predates the event. Keep its code and [product roadmap](08-wallet-assistant/README.md) separate from the competition entry.

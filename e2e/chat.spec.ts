@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./lab";
 import artifact from "../contracts/Guestbook.json" with { type: "json" };
 
 const account = "0x" + "a".repeat(40);
@@ -8,7 +8,7 @@ const hash = "0x" + "c".repeat(64);
 // Keep chat flows independent of local model configuration and service latency.
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/config", (route) =>
-    route.fulfill({ json: { grok: false, model: "grok-test", guestbook: null } }),
+    route.fulfill({ json: { openrouter: false, model: "openrouter-test", guestbook: null } }),
   );
 });
 
@@ -71,7 +71,7 @@ async function wallet(page: Page, reject = false) {
     },
     { account, reject },
   );
-  await page.goto("/");
+  await page.goto("/chat/");
   await page.getByLabel("Wallet options").click();
   await page.getByText("Connect MetaMask", { exact: true }).click();
 }
@@ -79,7 +79,7 @@ async function wallet(page: Page, reject = false) {
 const calls = (page: Page) => page.evaluate<string[]>("window.calls");
 
 test("chat switches topics, handles incomplete IDs and opens an offline demo", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/chat/");
   await ask(page, "What is a wallet?", /managing an account/);
   await ask(page, "How do I send tokens?", /Send AVAX or tokens.*before approving in MetaMask/);
   await expect(page.getByRole("button", { name: "Send tokens", exact: true })).toBeVisible();
@@ -95,7 +95,7 @@ test("chat switches topics, handles incomplete IDs and opens an offline demo", a
 });
 
 test("a generic transaction check offers activity, not a guestbook search", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/chat/");
   await page.getByRole("button", { name: "Check a transaction" }).click();
   const reply = page.locator(".reply").last();
   await expect(reply).toContainText("Paste a Fuji transaction link");
@@ -209,7 +209,7 @@ test("deployment preview expires on network change and rejection stops submissio
   expect((await calls(page)).filter((m) => m === "eth_sendTransaction")).toHaveLength(1);
 });
 
-test("Grok is the default when configured and switching to local preserves drafts", async ({
+test("OpenRouter is opt-in when configured and switching to local preserves drafts", async ({
   page,
 }) => {
   const requests: boolean[] = [];
@@ -217,18 +217,20 @@ test("Grok is the default when configured and switching to local preserves draft
     route.fulfill({
       json: {
         guestbook: null,
-        grok: true,
-        model: "grok-4.7",
+        openrouter: true,
+        model: "GLM 5.3 Free",
       },
     }),
   );
   await page.route("**/api/investigate*", (route) => {
-    requests.push(route.request().postDataJSON().use_grok);
+    requests.push(route.request().postDataJSON().use_openrouter);
     return route.fulfill({ json: { trace: [], state: "guide", guidance: "Test response" } });
   });
-  await page.goto("/");
+  await page.goto("/chat/");
   const menu = page.locator(".model-menu summary");
-  await expect(menu).toHaveText("grok-4.7");
+  await expect(menu).toHaveText("Local");
+  await menu.click();
+  await page.getByRole("button", { name: "GLM 5.3 Free" }).click();
   await ask(page, "What is a DEX?", /Test response/);
   const input = page.locator("textarea");
   await input.fill("How do I swap tokens?");
@@ -238,23 +240,23 @@ test("Grok is the default when configured and switching to local preserves draft
   await input.press("Enter");
   await expect(page.locator(".reply")).toHaveCount(2);
   await menu.click();
-  await page.getByRole("button", { name: "grok-4.7" }).click();
+  await page.getByRole("button", { name: "GLM 5.3 Free" }).click();
   await ask(page, "How do I send tokens?", /Test response/);
   expect(requests).toEqual([true, false, true]);
   await page.reload();
-  await expect(menu).toHaveText("grok-4.7");
+  await expect(menu).toHaveText("Local");
 });
 
-test("mobile composer and missing wallet work with Grok disabled", async ({ page }) => {
+test("mobile composer and missing wallet work with OpenRouter disabled", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto("/");
+  await page.goto("/chat/");
   await page.getByLabel("Wallet options").click();
   await page.getByRole("button", { name: "Connect MetaMask" }).click();
   await expect(page.getByText(/MetaMask not detected/)).toBeVisible();
   await page.keyboard.press("Escape");
   await ask(page, "Check my balance", /public address/);
   await page.locator(".model-menu summary").click();
-  await expect(page.getByRole("button", { name: "grok-test" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "openrouter-test" })).toBeDisabled();
   const bounds = await page.locator(".model-menu > div").boundingBox();
   expect(bounds!.x).toBeGreaterThanOrEqual(0);
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
@@ -347,18 +349,18 @@ test("copy the full connected address from the wallet panel and header", async (
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(other);
 });
 
-test("Grok writes definitions and receives only recent Grok explanations as context", async ({
+test("OpenRouter writes definitions and receives only recent OpenRouter explanations as context", async ({
   page,
 }) => {
   await page.route("**/api/config", (route) =>
-    route.fulfill({ json: { grok: true, model: "grok-test", guestbook: null } }),
+    route.fulfill({ json: { openrouter: true, model: "openrouter-test", guestbook: null } }),
   );
   const requests: { question: string; history?: unknown[]; explain_only?: boolean }[] = [];
   await page.route("**/api/investigate*", (route) => {
     requests.push(route.request().postDataJSON());
     return route.fulfill({
       json: {
-        agent: "grok",
+        agent: "openrouter",
         state: "guide",
         trace: [],
         next_step: "guide_basics",
@@ -366,12 +368,12 @@ test("Grok writes definitions and receives only recent Grok explanations as cont
       },
     });
   });
-  await page.goto("/");
+  await page.goto("/chat/");
   await page.locator(".model-menu summary").click();
   await page.getByRole("button", { name: "Local rules" }).click();
   await ask(page, "What is a wallet?", /managing an account/);
   await page.locator(".model-menu summary").click();
-  await page.getByRole("button", { name: "grok-test" }).click();
+  await page.getByRole("button", { name: "openrouter-test" }).click();
   await ask(page, "What is gas?", /Generated reply 1/);
   expect(requests[0].explain_only).toBe(true);
   expect(requests[0].history).toEqual([]);

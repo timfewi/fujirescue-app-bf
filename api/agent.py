@@ -1,4 +1,4 @@
-"""Small bounded tool loop. Grok never supplies RPC parameters or verdicts."""
+"""Small bounded tool loop. OpenRouter never supplies RPC parameters or verdicts."""
 
 import asyncio
 from collections.abc import Callable
@@ -46,9 +46,9 @@ async def investigate(
     on_step: Callable[[Trace], None] | None = None,
 ) -> Result:
     inspector = Inspector(reader, q, reviewed_data=reviewed_data, on_step=on_step)
-    if not q.use_grok:
+    if not q.use_openrouter:
         planner = None
-    agent = "grok" if planner else ("fallback" if q.use_grok else "local")
+    agent = "openrouter" if planner else ("fallback" if q.use_openrouter else "local")
     calls = 0
 
     async def choose(options: list[str]) -> str:

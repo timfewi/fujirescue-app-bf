@@ -1330,3 +1330,29 @@ button.clipboard:focus-visible {
   font: 12px/1.5 var(--mono);
   color: var(--muted);
 }
+
+/* Keep the composer available while a first-time visitor considers storage. */
+body:has(#privacy-banner:not([hidden])) {
+  display: flex;
+  flex-direction: column-reverse;
+  height: 100dvh;
+}
+body:has(#privacy-banner:not([hidden])) #root {
+  flex: 1;
+  min-height: 0;
+}
+body:has(#privacy-banner:not([hidden])) .workspace {
+  height: 100%;
+}
+body #privacy-banner:not([hidden])[aria-labelledby] {
+  position: static;
+  transform: none;
+  margin: 0 auto 10px;
+}
+
+.thread-title a.home-link {
+  text-decoration: none;
+}
+.thread-title a.home-link:hover {
+  text-decoration: underline;
+}

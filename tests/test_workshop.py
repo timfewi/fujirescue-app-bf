@@ -71,7 +71,7 @@ def test_room_capacity_inactivity_and_expiration(post):
 
 
 def test_diagnosis_restricts_inputs_and_has_local_fallback(monkeypatch, post):
-    monkeypatch.setenv("XAI_API_KEY", "test-only")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-only")
     calls = []
 
     async def choose(planner, options, *, descriptions):
@@ -85,18 +85,18 @@ def test_diagnosis_restricts_inputs_and_has_local_fallback(monkeypatch, post):
     monkeypatch.setattr(workshop.Planner, "choose", choose)
     issues = {"network": 1, "gas": 3}
     for invalid in [{"question": 1}, {"gas": True}, {"gas": 65}, {}, {"gas": 0}]:
-        assert post("diagnose", issues=invalid, use_grok=True).status_code == 422
-    assert post("diagnose", issues=issues, use_grok=False).json()["agent"] == "local"
-    assert post("diagnose", issues={"gas": 1}, use_grok=True).json()["agent"] == "local"
+        assert post("diagnose", issues=invalid, use_openrouter=True).status_code == 422
+    assert post("diagnose", issues=issues, use_openrouter=False).json()["agent"] == "local"
+    assert post("diagnose", issues={"gas": 1}, use_openrouter=True).json()["agent"] == "local"
     assert not calls
-    result = post("diagnose", issues=issues, use_grok=True).json()
-    assert result["agent"] == "grok" and result["issue"] == "gas"
+    result = post("diagnose", issues=issues, use_openrouter=True).json()
+    assert result["agent"] == "openrouter" and result["issue"] == "gas"
     assert "test-only" not in json.dumps(calls)
-    assert post("diagnose", issues=issues, use_grok=True).json()["agent"] == "fallback"
+    assert post("diagnose", issues=issues, use_openrouter=True).json()["agent"] == "fallback"
 
 
-def test_grok_can_request_a_readonly_service_check(monkeypatch, post):
-    monkeypatch.setenv("XAI_API_KEY", "test-only")
+def test_openrouter_can_request_a_readonly_service_check(monkeypatch, post):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-only")
 
     async def probe(planner, options, *, descriptions):
         assert "inspect_guestbook" in options
@@ -109,8 +109,10 @@ def test_grok_can_request_a_readonly_service_check(monkeypatch, post):
 
     monkeypatch.setattr(workshop.Planner, "choose", probe)
     monkeypatch.setattr(workshop.contracts, "readiness", readiness)
-    result = post("diagnose", issues={"contract": 4}, use_grok=True).json()
-    assert result["agent"] == "grok" and result["advice"].startswith("No contract")
+    result = post("diagnose", issues={"contract": 4}, use_openrouter=True).json()
+    assert result["agent"] == "openrouter" and result["advice"].startswith("No contract")
     for _ in range(30):
         workshop.recent_calls.append(workshop.monotonic())
-    assert post("diagnose", issues={"contract": 4}, use_grok=True).json()["agent"] == "fallback"
+    assert (
+        post("diagnose", issues={"contract": 4}, use_openrouter=True).json()["agent"] == "fallback"
+    )

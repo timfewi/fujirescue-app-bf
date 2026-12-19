@@ -1,5 +1,7 @@
 # Fuji Rescue Lab
 
+[Website](https://fujirescue.app/) · [Open chat](https://chat.fujirescue.app/) · [Agent guide](https://fujirescue.app/agents/) · [Commercial roadmap](docs/commercial-roadmap.md)
+
 Learn crypto basics, check balances, send test tokens and verify transactions on **Avalanche Fuji C-Chain (43113)**. The [Team1 guestbook](https://github.com/avalancheteam1/workshops/blob/main/workshops/guestbook/en/README.md) is an optional practice exercise for posting a message or deploying a first contract. The Lab is separate from the [competition record](docs/README.md).
 
 ## Blockchain features
@@ -17,9 +19,9 @@ Learn crypto basics, check balances, send test tokens and verify transactions on
 | MetaMask & gas | Switch to Fuji, simulate a transaction and compare the estimated fee with available test AVAX before approval. |
 | [Guestbook posts](docs/guestbook.md) | Publish 1–280 UTF-8 bytes to a verified guestbook and check the resulting receipt. |
 | [Contract deployment](docs/guestbook.md) | Inspect and deploy the reviewed Solidity contract. Verify its address, runtime bytecode and `total()` counter before using it. |
-| [Live workshops](#live-workshops) | Check wallet, network, guestbook and gas readiness. Share lesson progress with the instructor and get automatic diagnostics with optional Grok prioritization. |
+| [Live workshops](#live-workshops) | Check wallet, network, guestbook and gas readiness. Share lesson progress with the instructor and get automatic diagnostics with optional OpenRouter prioritization. |
 
-**No wallet required** for receipt and funds checks, offline demos or visual search replays. Everyone starts with local rules and can select [Grok](#optional-grok-integration) when configured.
+**No wallet required** for receipt and funds checks, offline demos or visual search replays. Everyone starts with local rules and can select [OpenRouter](#optional-openrouter-integration) when configured.
 
 **Each transfer, swap, staking deposit, contract write, guestbook post and deployment requires a separate MetaMask approval.** Use a dedicated test account. Guestbook messages are public and permanent. Never enter private keys, recovery phrases or personal information.
 
@@ -27,7 +29,7 @@ Learn crypto basics, check balances, send test tokens and verify transactions on
 
 **Design:** [Figma brief and Avalanche-inspired reference screen](docs/08-wallet-assistant/figma-design.md)
 
-[Open the hosted Lab](https://fujirescue.app/) · [Deploy with Wrangler and configure Grok](docs/cloudflare.md)
+[Deploy with Wrangler and configure OpenRouter](docs/cloudflare.md)
 
 ## Run locally
 
@@ -41,11 +43,11 @@ From the repository root, run one command. The first run needs internet access. 
 
 The launcher supports x86-64 and ARM64. It downloads Bun and uv into the ignored `.tools/` directory as needed. uv can download a compatible Python automatically. NixOS uses a temporary Nix shell instead. The launcher installs project dependencies from the lockfiles into `node_modules/` and `.venv/`.
 
-Open [the Lab](http://127.0.0.1:5174) or [the API docs](http://127.0.0.1:8010/docs). Press Ctrl+C to stop both servers. Keep the app on loopback. It has no authentication or per-user billing limits.
+Open [the Astro landing page](http://127.0.0.1:5174/), [the React chat](http://127.0.0.1:5174/chat/) or [the API docs](http://127.0.0.1:8010/docs). Press Ctrl+C to stop both servers. Keep the app on loopback. It has no authentication or per-user billing limits.
 
 If you have Just, `just dev` runs the same launcher. You can also use `./lab setup` to install dependencies only, `./lab check` to run the CI checks or `./lab start` to build and serve the complete app on port 8010. On Windows, replace `./lab` with `.\lab.cmd`.
 
-Use the sun or moon button to switch between light and dark mode. The Lab remembers your choice in this browser when storage is available. The welcome animation shows 2,000 simulated blocks. Pause it with the button beside the blocks or enable reduced motion on your device.
+Use the sun or moon button to switch between light and dark mode. Enable preferences in **Cookie settings** to remember your theme and tour progress. The welcome animation shows 2,000 simulated blocks. Pause it with the button beside the blocks or enable reduced motion on your device.
 
 ## Try the demo
 
@@ -63,9 +65,9 @@ Expand **See a sample swap without a wallet** or **See a sample stake without a 
 
 ## Choose a task
 
-Start with a question or choose a topic from the sidebar. **All topics** routes your message. Ask a new question to change topics. When entering an exact guestbook message, use **×** first because the Lab preserves that text literally. Send with Enter, add a line with Shift + Enter and focus the composer with `/`. **New chat** starts over. Chats, including messages, public addresses and receipts, are saved in this browser using IndexedDB. Reloading the tab restores the active conversation. Open **Recent chats** in the sidebar to reopen, rename or delete a conversation. Clearing site data removes local history. On a shared computer, other people using the same browser profile can see these chats.
+Start with a question or choose a topic from the sidebar. **All topics** routes your message. Ask a new question to change topics. When entering an exact guestbook message, use **×** first because the Lab preserves that text literally. Send with Enter, add a line with Shift + Enter and focus the composer with `/`. **New chat** starts over. With history enabled, chats, including messages, public addresses and receipts, are saved in this browser using IndexedDB. Reloading the tab restores the active conversation. Open **Recent chats** in the sidebar to reopen, rename or delete a conversation. Clearing site data removes local history. On a shared computer, other people using the same browser profile can see these chats.
 
-The **Address book** saves confirmed Fuji recipients and optional names in this browser for each sending account. It can import recipients from earlier confirmed chats. Deleting a chat leaves its contacts in the address book. Remove contacts there or clear site data to erase both chats and contacts.
+With contact storage enabled, the **Address book** saves confirmed Fuji recipients and optional names in this browser for each sending account. It can import recipients from earlier confirmed chats. Deleting a chat leaves its contacts in the address book. Remove contacts there or clear site data to erase both chats and contacts.
 
 Try **“Did it actually work?”** after checking a transaction. The Lab rechecks the same hash and expectations in that chat. **“Verify my guestbook entry”** keeps the hash and asks for the exact message. After a balance lookup, try **“Activity for that wallet”** to send the same public address to the Avalanche Data API. Demo receipts stay in demo mode.
 
@@ -82,7 +84,7 @@ Try **“Did it actually work?”** after checking a transaction. The Lab rechec
 
 For either lesson, review the details before **Review in MetaMask**. Save the hash. The open lesson checks new submissions automatically. Choose **Check status** to resume after a reload. To post to your own verified deployment, use the deploying account and start a fresh preview.
 
-The active chat monitors pending hashes and transfers. Each monitor performs at most ten read-only checks with increasing delays. **Stop monitoring** cancels the checks. No poll can open MetaMask or call Grok.
+The active chat monitors pending hashes and transfers. Each monitor performs at most ten read-only checks with increasing delays. **Stop monitoring** cancels the checks. No poll can open MetaMask or call OpenRouter.
 
 If a submission is uncertain, check MetaMask activity and use the original hash. **Do not send again while the outcome is unresolved.** A missing receipt is inconclusive.
 
@@ -92,7 +94,7 @@ Copy [.env.example](.env.example) to `.env.local` and restart the API after edit
 
 - `FUJI_GUESTBOOK_ADDRESS` pins the workshop contract. Use an existing deployment of the [exact build](docs/guestbook.md) or deploy it through the contract lesson. Confirm **Check workshop guestbook** reports **ready**. With no pin, students can still check receipts, look up funds, deploy and explicitly select their own verified contract. Search results never populate write targets. The separate contract editor uses the address you enter and is not restricted to the workshop guestbook.
 - `FUJI_TOKENS` defaults to Circle’s Fuji USDC. Set a JSON array of up to eight trusted ERC-20 configurations or `[]` for AVAX only in balance checks and the wallet menu. Chat also accepts an explicit ERC-20 contract address. [Provider coverage and quotas](docs/funds.md) apply.
-- `XAI_API_KEY` enables Grok for everyone on the server. `XAI_MODEL` defaults to `grok-4.7`.
+- `OPENROUTER_API_KEY` makes the optional AI model available. Keep the key on the server.
 
 ## Live workshops
 
@@ -111,17 +113,25 @@ Try “Could you buy me USD for 1 dollar?” The Lab explains that USD means US 
 
 ## Optional MetaMask connection
 
-Choose **Wallet → Connect MetaMask** with the [extension](https://metamask.io/download/) enabled. Connecting alone sends no account to the API. Select **Search with this account** for recent transactions from that sender via the Avalanche Data API. **Wallet health check** shares the address with both the Data API and Fuji RPC. A manual address stays independent. **Switch to Fuji** asks MetaMask to switch networks or add Fuji. The browser remembers your choice to connect. On return, the Lab silently asks MetaMask for the currently authorized account and network. A locked wallet or revoked permission prevents reconnection. **Disconnect** clears this preference and requests revocation. If the wallet cannot revoke access, remove the site in MetaMask.
+Choose **Wallet → Connect MetaMask** with the [extension](https://metamask.io/download/) enabled. Connecting alone sends no account to the API. Select **Search with this account** for recent transactions from that sender via the Avalanche Data API. **Wallet health check** shares the address with both the Data API and Fuji RPC. A manual address stays independent. **Switch to Fuji** asks MetaMask to switch networks or add Fuji. Enable wallet reconnection in Cookie settings to remember your choice to connect. On return, the Lab silently asks MetaMask for the currently authorized account and network. A locked wallet or revoked permission prevents reconnection. **Disconnect** clears this preference and requests revocation. If the wallet cannot revoke access, remove the site in MetaMask.
 
 The public Fuji RPC at `api.avax-test.network` receives lookup parameters and public simulation data. **Recent activity** sends the selected address to `data-api.avax.network`. Simulation cannot guarantee success. MetaMask shows the final fee and handles approval, signing and broadcasting. When session storage is available the tab retains the latest lesson attempts, including public message, addresses and hash, across reloads. Keep a separate copy of the hash.
 
-## Optional Grok integration
+## Optional OpenRouter integration
 
-When `XAI_API_KEY` is configured, the configured model (default **grok-4.7**) is selected by default. Choose **Local rules** in the model menu to turn Grok off until reload; reloading restores the configured model. With Grok selected, the [xAI Responses API](https://docs.x.ai/developers/rest-api-reference/inference/responses) receives the question, input availability and check states. For general questions, it can also receive up to three recent Grok questions and answers from the same chat. Hexadecimal IDs are removed. Charges may apply. Try “Demo I wrote Hello Vienna in the guestbook. Where is my receipt?”
+The browser starts with **Local rules** on every page load. When `OPENROUTER_API_KEY` is configured, select the model in the composer for the current page session. Local rules still use the server and Avalanche APIs for live checks. Storage consent and AI opt-in are independent.
 
-With Grok enabled, the open workshop panel can send anonymous issue counts to prioritize a problem or request a fresh check of the configured guestbook. No participant addresses, messages, hashes or room credentials are included. Simple cases stay local. Workshop diagnoses fall back to local advice on model failure or after 30 model requests per minute per server.
+The [OpenRouter Responses API](https://openrouter.ai/docs/api/reference/responses/overview) routes to [GLM 5.3 Free](https://openrouter.ai/z-ai/glm-5.3:free) on Decart. The server requires zero data retention, disables provider fallback and sets maximum input and output prices to zero. It sends questions, input availability and check states. General questions may include up to three recent AI exchanges in this chat. The planner masks hexadecimal IDs. Prompt editing sends a masked draft. Avoid personal information in free text.
 
-Grok writes explanations as plain text in the same call that selects a guide. The browser never interprets that text as a wallet command. The chat model has at most three tool calls per investigation. The Lab computes verdicts, rejects arbitrary tool arguments and shows a local fallback on model failure. The model cannot select a destination, supply calldata or operate MetaMask.
+With OpenRouter enabled, the open workshop panel can send anonymous issue counts to prioritize a problem or request a fresh check of the configured guestbook. No participant addresses, messages, hashes or room credentials are included. Simple cases stay local. Workshop diagnoses fall back to local advice on model failure or after 30 model requests per minute per server.
+
+OpenRouter writes explanations as plain text in the same call that selects a guide. The browser never interprets that text as a wallet command. The chat model has at most three tool calls per investigation. The Lab computes verdicts, rejects arbitrary tool arguments and shows a local fallback on model failure. The model cannot select a destination, supply calldata or operate MetaMask.
+
+## Website and agents
+
+Astro builds the public site and React chat shell into `web/dist`. The chat bundle loads only on `/chat/` or the chat subdomain. Open `/chat/#demo` for a simulated receipt. **Cookie settings** controls optional local persistence. Without it, chats and contacts stay in memory. Tab storage retains public submission details for recovery.
+
+See [the agent guide](web/public/llms.txt) and `GET /api/openapi.json` for the public lookup operations. Use a server client with JSON bodies. Local development serves the same API via the Astro proxy. The legal pages contain placeholders pending operator review.
 
 ## Development checks
 

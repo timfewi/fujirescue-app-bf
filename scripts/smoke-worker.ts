@@ -14,10 +14,17 @@ async function request(path: string, data?: object) {
   return response;
 }
 
-assert.match(await (await request("/")).text(), /<div id="root">/);
+assert.match(await (await request("/")).text(), /<h1/);
+assert.match(
+  await (
+    await request(base.hostname === "fujirescue.app" ? "https://chat.fujirescue.app/" : "/chat/")
+  ).text(),
+  /<div id="root">/,
+);
+assert.ok((await (await request("/api/openapi.json")).json()).paths["/api/investigate"]);
 assert.deepEqual(await (await request("/api/health")).json(), { status: "ok" });
 const config = await (await request("/api/config")).json();
-assert.equal(typeof config.grok, "boolean");
+assert.equal(typeof config.openrouter, "boolean");
 
 const response = await request("/api/investigate?stream=true", { mode: "demo", code: "ALP-42" });
 const frames = (await response.text())

@@ -1,0 +1,56 @@
+---
+import Consent from "./Consent.astro";
+import "./site.css";
+const {title, description, draft = false} = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const chat = import.meta.env.DEV ? "/chat/" : "https://chat.fujirescue.app/";
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#fcfaf5" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  {draft && <meta name="robots" content="noindex,follow" />}
+  <link rel="canonical" href={canonical} />
+  <link rel="icon" href="/mark.svg" />
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="Agent guide" />
+  <link rel="service-desc" type="application/vnd.oai.openapi+json" href="/api/openapi.json" />
+  <meta property="og:title" content={title} />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:description" content={description} />
+  <meta property="og:image" content={new URL("/fuji-sunrise.webp", Astro.site)} />
+  <meta property="og:image:alt" content="Mount Fuji above a quiet lake at sunrise" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <slot name="head" />
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="wrap bar">
+    <a class="brand" href="/"><img src="/mark.svg" width="38" height="36" alt="" />Fuji Rescue</a>
+    <nav aria-label="Main"><a href="/#features">Features</a><a href="/#how">How it works</a><a href="/#faq">FAQ</a><a href="/agents/">For agents</a></nav>
+    <a class="btn dark" href={chat}>Open app <svg width="17" height="17" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </header>
+  <main id="main"><slot /></main>
+  <footer class="wrap bar">
+    <a class="brand" href="/"><img src="/mark.svg" width="34" height="32" alt="" />Fuji Rescue</a>
+    <a href="/agents/">For agents</a><a href="/privacy/">Privacy</a><a href="/legal/">Legal notice</a>
+    <button data-settings>Cookie settings</button>
+  </footer>
+  <Consent />
+  <script>
+    if (location.hostname === "chat.fujirescue.app") {
+      for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="/"]'))
+        link.href = "https://fujirescue.app" + link.getAttribute("href");
+    }
+    // A built preview has the same routes without production DNS.
+    if (!["fujirescue.app","chat.fujirescue.app"].includes(location.hostname)) {
+      for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="https://chat.fujirescue.app/"]'))
+        link.href = "/chat/" + link.hash;
+    }
+  </script>
+</body>
+</html>

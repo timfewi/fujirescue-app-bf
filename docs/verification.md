@@ -4,7 +4,7 @@ A receipt answers whether a transaction succeeded. To verify a guestbook entry, 
 
 ## Investigation and intent
 
-Chat displays steps as the server records them. Expand **Investigation** after a lookup to review the trace and whether the Lab used local rules, Grok or local fallback. These are recorded checks, not a count of model calls. **Replay check** uses the saved result.
+Chat displays steps as the server records them. Expand **Investigation** after a lookup to review the trace and whether the Lab used local rules, OpenRouter or local fallback. These are recorded checks, not a count of model calls. **Replay check** uses the saved result.
 
 **Intent vs. reality** displays transaction status separately from the outcome. It compares only supplied expectations and marks missing evidence as unverified. A sender match alone verifies no message. When the agent follows a mismatched receipt with a separate message search, the original receipt and the search result are labeled separately. A later match cannot change the first receipt.
 
@@ -36,8 +36,8 @@ For a lesson submission, `POST /api/verify-post` also compares the mined transac
 
 A sender match alone cannot establish who controls a wallet. A missing response or a rate limit leaves the outcome unresolved.
 
-## What Grok can do
+## What OpenRouter can do
 
-With [Grok enabled](../README.md#optional-grok-integration), the model can write explanations using up to three recent Grok exchanges from the same chat, extract entry text from a question, ask for more information or select a lookup. The backend validates the requested action and computes the result from the evidence. Local rules handle requests when Grok is disabled or unavailable.
+With [OpenRouter enabled](../README.md#optional-openrouter-integration), the model can write explanations using up to three recent OpenRouter exchanges from the same chat, extract entry text from a question, ask for more information or select a lookup. The backend validates the requested action and computes the result from the evidence. Local rules handle requests when OpenRouter is disabled or unavailable.
 
 [Try the examples](receipt-lookup.md) · [Run the tests](../README.md#run-the-tests)

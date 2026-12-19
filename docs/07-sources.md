@@ -4,7 +4,6 @@
 
 ## Event
 
-- [Team1 rules and scoring](https://hub.team1.network/events/grok-build-hackathon-vienna-3o0w) and [Luma schedule](https://luma.com/spacexai-vienna) cover timing, prizes and eligibility. Neither guarantees approval of prior work or a 90-second pitch.
 - [Builder Kit](https://hub.team1.network/start) describes submission versions and project links. [Cascade](https://cascade.team1.network/) and [Crypto Club Vienna](https://cryptoclubvienna.com/) provide community context. No pilot is confirmed.
 
 ## Missing transaction links
@@ -19,4 +18,4 @@ Earlier team tests reported failure at 2,000 blocks and success at 100. The [Lab
 
 - [Fuji C-Chain](https://build.avax.network/docs/primary-network) · `43113` · `https://api.avax-test.network/ext/bc/C/rpc` · [Explorer](https://explorer-test.avax.network/c-chain)
 - [JSON-RPC receipts](https://ethereum.org/developers/docs/apis/json-rpc/#eth-gettransactionreceipt) define receipt fields and missing results.
-- [Grok function calling](https://docs.x.ai/developers/tools/function-calling) lets the model request tools that the application executes.
+- [OpenRouter function calling](https://openrouter.ai/docs/api/reference/responses/overview) lets the model request tools that the application executes.

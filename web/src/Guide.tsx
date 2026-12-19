@@ -1,3 +1,4 @@
+import { allows } from "./privacy";
 import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, CirclePlay } from "lucide-react";
 import { WelcomeBlocks } from "./Visual";
@@ -30,7 +31,7 @@ const storageKey = "fuji-rescue.tour-seen";
 
 function hasSeenTour() {
   try {
-    return localStorage.getItem(storageKey) === "yes";
+    return allows("preferences") && localStorage.getItem(storageKey) === "yes";
   } catch {
     return false;
   }
@@ -48,7 +49,7 @@ export function Guide({ dark, title, demo }: { dark: boolean; title: string; dem
     setIndex(-1);
     setSeen(true);
     try {
-      localStorage.setItem(storageKey, "yes");
+      if (allows("preferences")) localStorage.setItem(storageKey, "yes");
     } catch {
       // The guide remains available if browser storage is disabled.
     }

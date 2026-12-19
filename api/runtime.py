@@ -17,8 +17,8 @@ def setting(name: str) -> str:
     return os.getenv(name, "")
 
 
-def grok_key() -> str:
-    return setting("XAI_API_KEY").strip()
+def openrouter_key() -> str:
+    return setting("OPENROUTER_API_KEY").strip()
 
 
 class FetchTransport(httpx.AsyncBaseTransport):

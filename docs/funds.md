@@ -18,13 +18,13 @@ Use a dedicated MetaMask test account on **Avalanche Fuji C-Chain (43113)**. You
 4. Choose **Review in MetaMask**. The Lab checks balances, simulation and fees again. Verify the network, recipient, amount and final fee in MetaMask before approving. ERC-20 transfers call the configured contract’s `transfer` function directly and require no spending allowance.
 5. Save the transaction ID. The Lab checks the receipt and compares the sender, recipient, asset and amount against your preview. The check continues if you switch chats. Choose **Stop monitoring** to stop checking or **Track transfer** to inspect the receipt.
 
-The browser prepares the draft locally. Neither the draft nor automatic receipt checks use Grok. The wallet’s RPC receives simulation data. After submission the Lab sends the hash, expected recipient, asset and amount to `/api/transfer` for verification against Fuji.
+The browser prepares the draft locally. Neither the draft nor automatic receipt checks use OpenRouter. The wallet’s RPC receives simulation data. After submission the Lab sends the hash, expected recipient, asset and amount to `/api/transfer` for verification against Fuji.
 
 When session storage is available, **Wallet** retains the latest attempt’s public details across reloads in the same tab. Reloading never resubmits a transfer. If no hash came back, check **MetaMask → Activity** for the original transaction before continuing. **Do not send again while the result is unclear.**
 
 ## Wallet health check
 
-Choose **Balances & transfers → Wallet health check** and provide a public address, or open the connected wallet menu and select **Wallet health check**. Connecting by itself starts no check. The Lab runs this read-only workflow locally, even when Grok is enabled.
+Choose **Balances & transfers → Wallet health check** and provide a public address, or open the connected wallet menu and select **Wallet health check**. Connecting by itself starts no check. The Lab runs this read-only workflow locally, even when OpenRouter is enabled.
 
 1. The Lab reads balances through Fuji RPC and samples activity through the Avalanche Data API in parallel. Each service receives the address. If it matches the connected account, the card also shows the MetaMask network at the start of the check. Reads always target Fuji.
 2. The card distinguishes zero test AVAX from unavailable data. A positive balance does not guarantee enough gas for a specific action. Compare the simulated fee before signing.
