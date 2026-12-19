@@ -29,6 +29,7 @@ const chat = import.meta.env.DEV ? "/chat/" : "https://chat.fujirescue.app/";
 </head>
 <body>
   <a href="#main" class="skip">Skip to content</a>
+  <slot name="notice" />
   <header class="wrap bar">
     <a class="brand" href="/"><img src="/mark.svg" width="38" height="36" alt="" />Fuji Rescue</a>
     <nav aria-label="Main"><a href="/#features">Features</a><a href="/#how">How it works</a><a href="/#faq">FAQ</a><a href="/agents/">For agents</a></nav>

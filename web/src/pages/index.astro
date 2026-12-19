@@ -28,6 +28,10 @@ const structured = {
 ---
 <Site {title} {description}>
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(structured)} />
+  <p slot="notice" class="preview-notice">
+    This app is under construction and isn’t ready for production.
+    Try it and send feedback to <a href="mailto:feedback@fujirescue.app">feedback@fujirescue.app</a>.
+  </p>
   <section class="hero">
     <div class="wrap">
       <div class="intro">
@@ -69,3 +73,20 @@ const structured = {
     <div>{questions.map(([question,answer])=><details><summary>{question}</summary><p>{answer}</p></details>)}</div>
   </section>
 </Site>
+<style>
+  .preview-notice {
+    padding: 8px 16px;
+    background: #f2efe7;
+    color: var(--ink);
+    text-align: center;
+    text-wrap: balance;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .preview-notice a {
+    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .preview-notice a:hover { color: var(--red); }
+</style>
