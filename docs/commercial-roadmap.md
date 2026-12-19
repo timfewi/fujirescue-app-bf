@@ -26,7 +26,7 @@ The current 50-call daily cap supports only 16 complete three-call investigation
 
 ## 3. Add a second network safely
 
-Ask pilot customers which chain they need. Start with one additional EVM testnet, for example Ethereum Sepolia, if demand supports it. Keep Fuji available until users can retrieve their earlier reports.
+See the [wallet and network estimates](wallets-and-brand.md#effort-and-scope) for an incremental rollout covering browser wallets, a second EVM testnet and Solana Devnet. Ask pilot customers which network they need first. Keep Fuji available until users can retrieve their earlier reports.
 
 - Extract a network registry from `api/rpc.py`, `api/funds.py`, `web/src/wallet.ts` and `web/src/defi.ts`. Track chain ID, RPC, explorer, native currency, confirmed token metadata and supported actions. Restrict endpoints to the registry.
 - Implement read-only receipts and balances first. Include chain ID in requests, results, agent examples, cache keys, chat context and contact records. Migrate legacy records as Fuji. Require an explicit network for ambiguous hashes and addresses.
@@ -35,6 +35,6 @@ Ask pilot customers which chain they need. Start with one additional EVM testnet
 
 ## 4. Decide on a rebrand
 
-Compare the existing name with two chain-neutral candidates in interviews. Ask users what the product can do and whether they expect asset recovery. Check trademarks and domains before choosing a name. Centralize the name, logo, support contacts, domains and metadata. Preserve Fuji as a network label.
+Compare the existing name with the [three illustrated brand directions](wallets-and-brand.md#brand-directions) in interviews. Ask users what the product can do and whether they expect asset recovery. Check trademarks and domains before choosing a name. Centralize the name, logo, support contacts, domains and metadata. Preserve Fuji as a network label.
 
 If the name changes, map existing public pages to equivalent URLs with permanent redirects. Update canonical links, social cards, sitemap, agent guide, OpenAPI server URL, trusted hosts and wallet permissions. Browser storage is origin-scoped. Offer a reviewed export and import for local history before retiring an origin. Require fresh opt-in on a new domain. Keep a rollback plan for the previous site and API clients.
