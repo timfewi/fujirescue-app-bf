@@ -27,7 +27,9 @@ for (const origin of origins) {
   }
   const notice = await check(origin + "/privacy/");
   assert.match(notice, /Tim Witter and Tomislav Dolic/);
+  assert.match(notice, /Vienna, Austria/);
   assert.match(notice, /Fastmail/);
+  assert.match(notice, /mailto:feedback@fujirescue.app/);
   assert.equal(await check(origin + "/legal/"), notice);
   for (const path of ["/llms.txt", "/agents/"]) {
     assert.match(await check(origin + path), /public API is offline/);
