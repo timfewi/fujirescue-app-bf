@@ -1,33 +1,15 @@
 ---
 import Site from "../Site.astro";
 ---
-<Site title="Privacy notice · Fuji Rescue" description="How Fuji Rescue uses browser storage, public testnet data, AI and workshop progress." draft>
+<Site title="Local data handling · Fuji Rescue" description="Data flows in the local development Lab.">
   <article class="prose">
-    <div class="eyebrow">Draft · Operator details pending</div>
-    <h1>Privacy notice</h1>
-    <p>The controller is [legal name and postal address]. Contact [privacy email] or [data protection officer, if applicable]. See our <a href="/legal/">legal notice</a>.</p>
-    <h2>Visiting the site</h2>
-    <p>Cloudflare delivers the site and processes requests, including IP address, requested path, time and browser headers. We use IP-based rate limits on API submissions to prevent abuse. Our intended basis is the legitimate interest in reliable, secure operation (GDPR Art. 6(1)(f)). [Confirm hosting logs, access and retention periods.] Fonts and artwork are served with the site. We use no advertising or analytics scripts.</p>
-    <h2>Cookies and browser storage</h2>
-    <p>We use one first-party cookie (fuji_choices_v1) for 180 days to remember storage choices across fujirescue.app and chat.fujirescue.app. A tab may retain your latest public transaction details, including addresses, amount, message and hash, in session storage to help you check an interrupted submission and avoid sending twice. These essential functions rely on § 25(2) no. 2 TDDDG and GDPR Art. 6(1)(f).</p>
-    <p>Optional storage relies on consent (§ 25(1) TDDDG and GDPR Art. 6(1)(a)). Choose any of the following in <button class="text-link" data-settings>Cookie settings</button>.</p>
-    <ul>
-      <li>Chats, questions and public receipts in IndexedDB, plus the active chat ID in tab storage.</li>
-      <li>Confirmed recipient addresses and names in local storage. With history enabled, the app may import contacts from earlier transfers.</li>
-      <li>Theme and tour progress in local storage.</li>
-      <li>A reconnection preference in local storage that lets the app ask MetaMask for an already authorized account on return.</li>
-    </ul>
-    <p>You can withdraw consent at any time using Cookie settings. That stops future use and leaves earlier processing unaffected. Close open tabs to end sessions. Persistent records remain on the device until deleted. Delete chats and contacts in the app or clear site data for both domains to erase local records and choices. Other people using the same browser profile could see saved data.</p>
-    <h2>Chat and blockchain checks</h2>
-    <p>Choose Local rules in the model menu before sending to turn off AI. Live questions and public lookup inputs may still reach our API. We process them to provide requested checks (intended basis under GDPR Art. 6(1)(f)). Avalanche Fuji RPC receives lookup and simulation details. The Avalanche Data API receives public addresses for activity checks. The application does not keep a server-side chat archive. Avoid including personal details or secrets.</p>
-    <p>Connecting a wallet shares its selected address and network with the page. MetaMask and its RPC provider process wallet requests subject to their own terms. Only you can approve a transaction. Signed transactions, including guestbook messages, are public and can remain accessible indefinitely. We cannot erase blockchain records.</p>
-    <h2>AI and workshops</h2>
-    <p>Chat preselects an available AI model on each page load. Check the provider in the model menu before you send or refine a prompt. Choose Local rules to turn off AI for this page. Loading the page alone sends no question to a model. Cookie preferences control browser storage separately.</p>
-    <p>Depending on your choice, Cloudflare Workers AI (GLM 4.7 Flash or Gemma 4) or OpenRouter (GLM 5.3 Free via Decart or Toolcall Fast via ScaleDown) can process your question, up to three recent exchanges with the same model in this session, check states, input availability and masked drafts. Toolcall Fast uses local editing. Hex identifiers are filtered from questions. Free text can still contain personal details. Avoid including secrets or identifying information. We request zero content retention on OpenRouter. [Review the legal basis, provider agreements, logging and retention before launch.]</p>
-    <p>The app stores model usage timestamps without prompts and removes expired entries on the next reservation after 24 hours. If a model is unavailable, the app uses local rules. Transfer drafts are prepared in the browser. The AI cannot approve a wallet request.</p>
-    <p>Workshop AI advice is off until you enable sharing of issue counts. Joining a workshop shares seat number, readiness and task statuses with the instructor by consent. Choose Stop sharing to remove your seat. Cloudflare stores room access keys and progress for up to four hours. Inactive seats expire after five minutes and are removed on the next room interaction. Withdrawal does not affect earlier processing.</p>
-    <h2>Transfers and rights</h2>
-    <p>Hosting, model and network providers may process data outside the EEA. [List countries, recipients, applicable adequacy decisions or safeguards and how to obtain a copy before launch.]</p>
-    <p>You may request access, correction, erasure, restriction or portability where applicable. You may object to processing based on legitimate interests and complain to a supervisory authority, including where you live or work. Contact [privacy email] to exercise your rights. Optional features are voluntary. Without public inputs, we cannot perform the corresponding lookup.</p>
+    <h1>Local Lab data handling</h1>
+    <p>This development build differs from the <a href="https://fujirescue.app/privacy/">public simulator</a>. Keep it on loopback and use synthetic examples. Hosted AI is disabled.</p>
+    <h2>Browser storage</h2>
+    <p>The host-only cookie fuji_choices_v2 records four choices for 30 days. All start off. History enables chats and receipts in IndexedDB and a tab-specific active chat ID. Contacts enable recipient names and addresses in local storage, including imports from saved transfers. Preferences store theme and tour status. Wallet reconnection remembers whether to request an authorized account.</p>
+    <p>To guard against duplicate actions, this tab may retain addresses, amounts, messages and transaction IDs in session storage. Save necessary hashes before clearing. Use <button class="text-link" data-settings>Cookie settings</button> to withdraw or clear saved data. Withdrawal stops future optional access. Existing records remain until cleared. Close other tabs and revoke wallet access separately in your wallet.</p>
+    <h2>Checks, wallets and workshops</h2>
+    <p>Live inputs go to the local API. Avalanche Fuji RPC receives lookup and simulation details and the Avalanche Data API receives public addresses for activity checks. Wallet actions also involve MetaMask and its network provider. Blockchain transactions and guestbook messages may be public permanently. Clearing browser data cannot delete them.</p>
+    <p>Joining a local workshop shares a seat number, readiness and task progress with the instructor. Room data includes access keys and expires after four hours. Use Stop sharing to remove your seat or practice without joining.</p>
   </article>
 </Site>

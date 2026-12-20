@@ -1,6 +1,12 @@
 # Fuji Rescue Lab
 
-[Website](https://fujirescue.app/) · [Open chat](https://chat.fujirescue.app/) · [Agent guide](https://fujirescue.app/agents/) · [Commercial roadmap](docs/commercial-roadmap.md)
+[Browser simulator](https://fujirescue.app/) · [Privacy and legal notice](https://fujirescue.app/privacy/) · [Deployment](docs/cloudflare.md)
+
+The public preview is a non-commercial simulation. A small TF-IDF model matches fictional questions to six examples entirely in the browser. The demo has no app storage, hosted AI, API keys, wallet integration, live API or workshop sharing. Cloudflare processes visits. Contact email goes through Cloudflare Email Routing to Fastmail. Clear earlier browser records separately on each host using the privacy page.
+
+## Local development Lab
+
+The remaining sections describe the separate loopback Lab. Keep it private and use synthetic data. Live checks contact external services. Public blockchain records may be permanent.
 
 Learn crypto basics, check balances, send test tokens and verify transactions on **Avalanche Fuji C-Chain (43113)**. The [Team1 guestbook](https://github.com/avalancheteam1/workshops/blob/main/workshops/guestbook/en/README.md) is an optional practice exercise for posting a message or deploying a first contract. The Lab is separate from the [competition record](docs/README.md).
 
@@ -19,9 +25,9 @@ Learn crypto basics, check balances, send test tokens and verify transactions on
 | MetaMask & gas | Switch to Fuji, simulate a transaction and compare the estimated fee with available test AVAX before approval. |
 | [Guestbook posts](docs/guestbook.md) | Publish 1–280 UTF-8 bytes to a verified guestbook and check the resulting receipt. |
 | [Contract deployment](docs/guestbook.md) | Inspect and deploy the reviewed Solidity contract. Verify its address, runtime bytecode and `total()` counter before using it. |
-| [Live workshops](#live-workshops) | Check wallet, network, guestbook and gas readiness. Share lesson progress with the instructor and get automatic diagnostics with optional AI prioritization. |
+| [Live workshops](#live-workshops) | Check wallet, network, guestbook and gas readiness. Share lesson progress with the instructor and get automatic diagnostics using local rules. |
 
-**No wallet required** for receipt and funds checks, offline demos or visual search replays. Chat preselects the first configured [AI model](#optional-openrouter-integration). Choose Local rules to turn off AI.
+**No wallet required** for receipt and funds checks, offline demos or visual search replays. Hosted inference is disabled.
 
 **Each transfer, swap, staking deposit, contract write, guestbook post and deployment requires a separate MetaMask approval.** Use a dedicated test account. Guestbook messages are public and permanent. Never enter private keys, recovery phrases or personal information.
 
@@ -29,7 +35,7 @@ Learn crypto basics, check balances, send test tokens and verify transactions on
 
 **Design:** [Figma brief and Avalanche-inspired reference screen](docs/08-wallet-assistant/figma-design.md)
 
-[Deploy with Wrangler and configure OpenRouter](docs/cloudflare.md)
+[Public release boundaries](docs/cloudflare.md)
 
 ## Run locally
 
@@ -96,7 +102,6 @@ Copy [.env.example](.env.example) to `.env.local` and restart the API after edit
 
 - `FUJI_GUESTBOOK_ADDRESS` pins the workshop contract. Use an existing deployment of the [exact build](docs/guestbook.md) or deploy it through the contract lesson. Confirm **Check workshop guestbook** reports **ready**. With no pin, students can still check receipts, look up funds, deploy and explicitly select their own verified contract. Search results never populate write targets. The separate contract editor uses the address you enter and is not restricted to the workshop guestbook.
 - `FUJI_TOKENS` defaults to Circle’s Fuji USDC. Set a JSON array of up to eight trusted ERC-20 configurations or `[]` for AVAX only in balance checks and the wallet menu. Chat also accepts an explicit ERC-20 contract address. [Provider coverage and quotas](docs/funds.md) apply.
-- `OPENROUTER_API_KEY` adds two OpenRouter models. Keep the key on the server.
 
 ## Live workshops
 
@@ -105,7 +110,7 @@ Copy [.env.example](.env.example) to `.env.local` and restart the API after edit
 3. Connect a test account, switch to Fuji and choose **Check readiness**. The API checks the pinned bytecode and counter, simulates `Hello Fuji` and compares its estimated fee to the balance. A different message needs its own preview. The selected account refreshes once a minute while sharing. Changing account or network requires a fresh check.
 4. **Stop sharing** removes one seat. **End workshop** closes the room. The board polls every four seconds. Reports older than 45 seconds are excluded from live counts. Inactive seats expire after five minutes. Rooms hold up to 64 participants in memory for four hours or until server restart.
 
-For separate devices, use a single `./lab start` process behind an authenticated HTTPS reverse proxy. Serve the UI and API on the same origin. Verify the printed loopback address before forwarding to it, set the corresponding upstream Host, restrict access to the class and configure request limits. Keep request bodies out of logs. Room codes control joining only. The rest of the Lab has no public access controls.
+Use only synthetic participants on loopback. Review the [release gates](docs/cloudflare.md) before considering any real workshop.
 
 ## Buying tokens
 
@@ -119,23 +124,9 @@ Choose **Wallet → Connect MetaMask** with the [extension](https://metamask.io/
 
 The public Fuji RPC at `api.avax-test.network` receives lookup parameters and public simulation data. **Recent activity** sends the selected address to `data-api.avax.network`. Simulation cannot guarantee success. MetaMask shows the final fee and handles approval, signing and broadcasting. When session storage is available the tab retains the latest lesson attempts, including public message, addresses and hash, across reloads. Keep a separate copy of the hash.
 
-## Optional OpenRouter integration
+## Local website and agent tests
 
-The model menu lists available providers. Chat defaults to GLM 5.3 Free when OpenRouter is configured, then GLM 4.7 Flash on [Workers AI](https://developers.cloudflare.com/workers-ai/configuration/bindings/) when deployed without a key. Gemma 4 26B is also supported on Workers AI. Choose **Local rules** before sending for deterministic checks. Local development without credentials uses these rules. Direct API clients have to request AI explicitly. Wallet commands, automatic polling and bundled demos work independently of model availability.
-
-Try “Send to this address” with a full public Fuji address. Reply with “0.1 AVAX” to complete the draft or enter the fields in the editor. Verify the address and fee, then confirm in MetaMask. A message alone cannot sign or submit a transfer.
-
-The [OpenRouter Responses API](https://openrouter.ai/docs/api/reference/responses/overview) routes to [GLM 5.3 Free](https://openrouter.ai/z-ai/glm-5.3:free) on Decart or [Toolcall Fast](https://openrouter.ai/scaledown/toolcall-fast:free) on ScaleDown. Toolcall Fast uses local prompt editing. The server requires zero data retention, disables provider fallback and sets maximum input and output prices to zero. It sends questions, input availability and check states. General questions may include up to three recent AI exchanges in this chat. The planner masks hexadecimal IDs. Prompt editing sends a masked draft. Avoid personal information in free text.
-
-After you enable AI advice, the open workshop panel can send anonymous issue counts to prioritize a problem or request a fresh check of the configured guestbook. No participant addresses, messages, hashes or room credentials are included. Simple cases stay local. Workshop diagnoses fall back to local advice on model failure or after 30 model requests per minute per server.
-
-The model writes explanations as plain text in the same call that selects a guide. The browser never interprets that text as a wallet command. The chat model has at most three tool calls per investigation. The Lab computes verdicts, rejects arbitrary tool arguments and shows a local fallback on model failure. The model cannot select a destination, supply calldata or operate MetaMask.
-
-## Website and agents
-
-Astro builds the public site and React chat shell into `web/dist`. The chat bundle loads only on `/chat/` or the chat subdomain. Open `/chat/#demo` for a simulated receipt. **Cookie settings** controls optional local persistence. Without it, chats and contacts stay in memory. Tab storage retains public submission details for recovery.
-
-See [the agent guide](web/public/llms.txt) and `GET /api/openapi.json` for the public lookup operations. Use a server client with JSON bodies. Local development serves the same API via the Astro proxy. The legal pages contain placeholders pending operator review.
+Astro builds the local Lab into `web/dist`. The chat bundle loads on `/chat/`. Use **Cookie settings** to manage optional persistence or clear records. Tab storage retains transaction reminders to prevent duplicate attempts. The [local agent guide](web/public/llms.txt) and `GET /api/openapi.json` describe local lookups only. Legacy provider integrations are exercised with mocks. Old provider keys and bindings cannot enable them.
 
 ## Development checks
 

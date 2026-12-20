@@ -26,7 +26,7 @@ test("essential only keeps the demo usable without opening chat storage", async 
   await page.setViewportSize({ width: 375, height: 780 });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "Essential only" })).toBeVisible();
-  expect((await context.cookies()).find((c) => c.name === "fuji_choices_v1")).toBeUndefined();
+  expect((await context.cookies()).find((c) => c.name === "fuji_choices_v2")).toBeUndefined();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
   await page.getByRole("button", { name: "Essential only" }).click();
   const posts: string[] = [];

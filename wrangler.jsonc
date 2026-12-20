@@ -1,28 +1,23 @@
 {
   "name": "fuji-rescue-lab",
-  "main": "cloudflare/worker.py",
-  "build": {
-    "command": "bun run worker:build",
-    "watch_dir": ["api", "contracts"]
-  },
+  "main": "cloudflare/public.js",
   "compatibility_date": "2026-12-10",
-  "compatibility_flags": ["python_workers"],
-  "workers_dev": true,
+  "workers_dev": false,
   "routes": [
     { "pattern": "fujirescue.app", "custom_domain": true },
-    { "pattern": "chat.fujirescue.app", "custom_domain": true }
+    { "pattern": "chat.fujirescue.app", "custom_domain": true },
   ],
   "preview_urls": false,
-  "ai": { "binding": "AI" },
-  "assets": { "directory": "./web/dist", "binding": "ASSETS", "run_worker_first": ["/"] },
-  "rules": [{ "type": "Data", "globs": ["contracts/Guestbook.json"], "fallthrough": true }],
-  "python_modules": { "exclude": ["**/*.pyc", ".lock", "bin/*"] },
+  "rules": [
+    {
+      "type": "Text",
+      "globs": ["**/clear-data.js", "**/demo.js", "**/matcher.js"],
+      "fallthrough": true,
+    },
+    { "type": "Data", "globs": ["**/fuji-sunrise.webp"], "fallthrough": true },
+  ],
   "durable_objects": {
-    "bindings": [{ "name": "WORKSHOPS", "class_name": "Workshops" }]
+    "bindings": [{ "name": "WORKSHOPS", "class_name": "Workshops" }],
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Workshops"] }],
-  "ratelimits": [
-    { "name": "API_LIMIT", "namespace_id": "4311301", "simple": { "limit": 240, "period": 60 } },
-    { "name": "ROOM_LIMIT", "namespace_id": "4311302", "simple": { "limit": 4, "period": 60 } }
-  ]
 }

@@ -71,7 +71,7 @@ def test_room_capacity_inactivity_and_expiration(post):
 
 
 def test_diagnosis_restricts_inputs_and_has_local_fallback(monkeypatch, post):
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test-only")
+    monkeypatch.setattr(workshop, "openrouter_key", lambda: "test-only")
     calls = []
 
     async def choose(planner, options, *, descriptions):
@@ -96,7 +96,7 @@ def test_diagnosis_restricts_inputs_and_has_local_fallback(monkeypatch, post):
 
 
 def test_openrouter_can_request_a_readonly_service_check(monkeypatch, post):
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test-only")
+    monkeypatch.setattr(workshop, "openrouter_key", lambda: "test-only")
 
     async def probe(planner, options, *, descriptions):
         assert "inspect_guestbook" in options

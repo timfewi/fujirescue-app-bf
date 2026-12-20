@@ -20,7 +20,7 @@ def test_catalog_and_choice_are_server_controlled(monkeypatch):
     monkeypatch.setattr(inference, "workers_ai", lambda: object())
     assert config()["model"] == Model.FLASH
     assert [m["id"] for m in config()["models"]] == [Model.FLASH, Model.GEMMA]
-    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setattr("api.main.openrouter_key", lambda: "test-key")
     assert config()["model"] == Model.GLM
     assert {m["id"] for m in config()["models"]} == set(Model)
     for params in [

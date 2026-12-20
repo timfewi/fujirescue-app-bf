@@ -13,8 +13,7 @@ const questions = [
   ["What is Avalanche Fuji?", "Fuji is Avalanche’s test network. Fuji Rescue reads the C-Chain (chain ID 43113). Test AVAX and test tokens have no cash value."],
   ["Do I need a wallet?", "You can check receipts, look up a public address and try the demo without connecting. To practice a transaction, use a dedicated MetaMask test account and review each request."],
   ["Can Fuji Rescue recover lost funds?", "No. It can help you trace a transfer and understand a receipt. It cannot reverse a transaction, recover private keys or move funds for you."],
-  ["Does it cost anything?", "The current testnet app is free to use. AI explanations have a shared usage limit. Local guides and transaction checks work independently of AI."],
-  ["What is shared with AI?", "Chat starts with the first available AI model. The picker names its provider. Questions, masked edits, recent exchanges with that model and check states may be shared. Choose Local rules before sending to turn off AI. Never share private keys, recovery words or personal details."],
+  ["Does it cost anything?", "The local Lab is a non-commercial development tool. Hosted AI is disabled."],
 ];
 const structured = {
   "@context": "https://schema.org",
@@ -29,8 +28,7 @@ const structured = {
 <Site {title} {description}>
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(structured)} />
   <p slot="notice" class="preview-notice">
-    This app is under construction and isn’t ready for production.
-    Try it and send feedback to <a href="mailto:feedback@fujirescue.app">feedback@fujirescue.app</a>.
+    Local development only. Experimental Fuji testnet software. No recovery, security audit, investment advice or financial services. Never enter secrets or personal data.
   </p>
   <section class="hero">
     <div class="wrap">

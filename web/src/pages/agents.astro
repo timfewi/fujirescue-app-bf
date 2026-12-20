@@ -1,6 +1,6 @@
 ---
 import Site from "../Site.astro";
-const demo = `curl https://fujirescue.app/api/investigate \\
+const demo = `curl http://127.0.0.1:8010/api/investigate \\
   -H 'Content-Type: application/json' \\
   -d '{"mode":"demo","code":"ALP-42"}'`;
 ---
@@ -8,7 +8,7 @@ const demo = `curl https://fujirescue.app/api/investigate \\
   <article class="prose">
     <div class="eyebrow">For agents and developers</div>
     <h1>Check Fuji receipts with <em>one request.</em></h1>
-    <p>Use the public API from a server or terminal. Read Avalanche Fuji C-Chain data (43113) without a wallet, account or model key.</p>
+    <p>Use the local development API from a server or terminal. Read Avalanche Fuji C-Chain data (43113) without a wallet, account or model key.</p>
     <p><a href="/api/openapi.json">OpenAPI schema</a> · <a href="/llms.txt">Plain-text agent guide</a></p>
     <h2>Try a simulated receipt</h2>
     <pre><code>{demo}</code></pre>

@@ -8,7 +8,7 @@ Start with workshop organizers. Ask two organizers to run a five-person session.
 
 Proposed decision criteria are eight of ten participants finding the right evidence unaided, zero duplicate submissions and at least one organizer willing to pay for a second session. If participants mainly need free receipt checks, test an organizer plan for group support before building consumer checkout.
 
-Before public launch, fill the placeholders in the [privacy notice](../web/src/pages/privacy.astro) and [legal notice](../web/src/pages/legal.astro). Validate the controller, purposes, legal bases, consent records, deletion process, processor agreements, international transfers, logging and retention against actual settings. Review the [GDPR](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A32016R0679), [TDDDG § 25](https://www.gesetze-im-internet.de/ttdsg/__25.html) and [DDG § 5](https://www.gesetze-im-internet.de/ddg/__5.html) for the operator's jurisdiction.
+Before recruiting anyone, complete the [release gates](cloudflare.md) and review the [public notice](../cloudflare/notices.html) against the actual operators, intended audience, data flows and provider contracts.
 
 The repository uses [PolyForm Noncommercial](../LICENSE.md). Confirm ownership, contributor permissions and the commercial rights to code, artwork, dependencies, models and third-party APIs before selling access. Document any necessary commercial license separately. Review the scope of wallet features, taxes, consumer terms and refund obligations with counsel before taking payments.
 

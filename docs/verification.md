@@ -4,7 +4,7 @@ A receipt answers whether a transaction succeeded. To verify a guestbook entry, 
 
 ## Investigation and intent
 
-Chat displays steps as the server records them. Expand **Investigation** after a lookup to review the trace and whether the Lab used local rules, OpenRouter or local fallback. These are recorded checks, not a count of model calls. **Replay check** uses the saved result.
+Chat displays steps as the server records them. Expand **Investigation** after a lookup to review the trace using the local Lab. Hosted model calls are disabled. **Replay check** uses the saved result.
 
 **Intent vs. reality** displays transaction status separately from the outcome. It compares only supplied expectations and marks missing evidence as unverified. A sender match alone verifies no message. When the agent follows a mismatched receipt with a separate message search, the original receipt and the search result are labeled separately. A later match cannot change the first receipt.
 

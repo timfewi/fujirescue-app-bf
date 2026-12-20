@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fuji Rescue · Receipt simulator</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * {box-sizing:border-box}
+    body {margin:0; color:#172832; background:#fcfaf5; font:1rem/1.5 system-ui,sans-serif}
+    header,main,footer {width:min(90%,1080px); margin:auto}
+    header,nav,footer,.row,.search {display:flex; align-items:center; gap:1rem; justify-content:space-between}
+    header {padding:1.4rem 0}
+    a {color:inherit; text-underline-offset:.25rem}
+    .brand {display:flex; gap:.6rem; align-items:center; font-weight:700; font-size:1.25rem}
+    .hero {isolation:isolate; position:relative; padding:2.6rem 0; border-top:1px solid #dbdbd1}
+    .hero:before {content:""; position:absolute; inset:0 0 0 36%; background:linear-gradient(90deg,#fcfaf5,transparent 55%),url(/fuji-sunrise.webp) center 46% /cover; z-index:-1; border-radius:0 1rem 1rem 0}
+    h1 {font:500 clamp(3rem,6vw,5.1rem)/1 Georgia,serif; margin:.75rem 0; letter-spacing:-.04em}
+    em {color:#b53019}
+    .hero p {max-width:48%; margin-bottom:0}
+    .label {color:#99311e; font:600 .76rem/1.5 ui-monospace,monospace; text-transform:uppercase; letter-spacing:.08em}
+    section {margin:1.6rem 0}
+    h2 {font-size:1.2rem; margin:.3rem 0}
+    p {margin:.55rem 0}
+    .note,nav,footer {font-size:.9rem; color:#42545b}
+    .lab {display:grid; grid-template-columns:1fr 1fr; gap:2.4rem; margin:1.7rem 0}
+    button,input {font:inherit; border:1px solid #cdcec5; background:transparent; color:inherit; border-radius:.6rem; padding:.75rem .9rem}
+    button {cursor:pointer; font-weight:550; font-size:.94rem}
+    button:hover {border-color:#ad311b}
+    button[aria-pressed=true] {border-color:#b53019; color:#9a2511; background:#ffefe6}
+    .search {gap:.5rem; margin:.9rem 0}
+    input {flex:1; min-width:0; background:white}
+    #find {color:white; background:#172832}
+    .choices {display:grid; gap:.5rem; grid-template-columns:1fr 1fr}
+    #receipt {padding:1.6rem; background:#fff; border:1px solid #dfded7; border-radius:1rem}
+    h3 {font:500 2rem/1.1 Georgia,serif; margin:1.3rem 0 .4rem}
+    .row {border-bottom:1px dashed #c9c9c0; padding-bottom:.9rem; font-size:.84rem}
+    code {color:#35504b}
+    footer {padding:1.3rem 0; border-top:1px solid #dbdbd1; flex-wrap:wrap}
+    @media(max-width:760px) {
+      .lab {grid-template-columns:1fr; gap:1rem}
+      .hero {padding:1rem 0 0}
+      .hero:before {position:static; display:block; height:8rem; border-radius:.7rem; background-image:url(/fuji-sunrise.webp); margin-bottom:1rem}
+      .hero p {max-width:none}
+      .brand {font-size:1rem; gap:.3rem}
+      nav {gap:.6rem}
+      button {font-size:.86rem; padding:.65rem .45rem}
+      #receipt {padding:1rem}
+      .row {flex-wrap:wrap; gap:.3rem}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><svg width="37" height="32" viewBox="0 0 44 38" aria-hidden="true"><circle cx="31" cy="12" r="10.5" fill="#e34224"/><path fill="#172832" d="M0 33 16.8 5h5.7L39 33H26L19.6 21 13 33z"/><path fill="#fcfaf5" d="m13.5 16 4.7-8h3l4.7 8-4-1.6-2.2 3.2-2.7-3.1z"/></svg>Fuji Rescue</div>
+    <nav><a href="/privacy/">Privacy</a><a href="/legal/">Legal notice</a></nav>
+  </header>
+  <main>
+    <div class="hero">
+      <div class="label">Experimental · Fuji testnet only</div>
+      <h1>Read a <em>receipt.</em></h1>
+      <p>Explore six simulated transactions. Learn why a successful transaction can still give you the wrong result.</p>
+    </div>
+    <section aria-label="Safety">
+      <strong>Simulation only. No live checks, wallet connections or payments.</strong>
+      <p class="note">Fuji Rescue cannot recover assets or guarantee safety. It offers no investment advice, financial services or security audits. Never enter private keys, recovery phrases, wallet data or personal information.</p>
+    </section>
+    <noscript>Enable JavaScript to explore the examples in your browser.</noscript>
+    <div id="interactive" hidden>
+      <div class="lab">
+        <div>
+          <h2><label for="question">Find a practice example</label></h2>
+          <p class="note" id="hint">A small text model matches a fictional question to an example in this tab. The demo doesn’t send or save your text.</p>
+          <div class="search">
+            <input id="question" maxlength="160" placeholder="Why did a transaction fail?" autocomplete="off" spellcheck="false" autocorrect="off" aria-describedby="hint">
+            <button id="find">Find example</button>
+          </div>
+          <p role="status" id="status"></p>
+          <div class="choices">
+            <button data-example="verified" aria-pressed="true">Message verified</button>
+            <button data-example="wrong_contract" aria-pressed="false">Wrong contract</button>
+            <button data-example="ambiguous" aria-pressed="false">Duplicate entries</button>
+            <button data-example="partial" aria-pressed="false">Interrupted search</button>
+            <button data-example="wrong_code" aria-pressed="false">Wrong message</button>
+            <button data-example="reverted" aria-pressed="false">Failed transaction</button>
+          </div>
+        </div>
+        <article id="receipt" tabindex="-1" aria-live="polite" aria-label="Simulated receipt">
+          <div class="row"><span class="label">Simulated example</span><code>Fuji · 43113</code></div>
+          <div data-result="verified">
+            <h3>Message verified</h3><code>Block 7,864 · Success</code>
+            <p>The guestbook recorded <strong>ALP-42</strong>. The contract, sender and exact message match the example.</p><p class="note">A receipt shows execution. The guestbook event confirms which message was written.</p>
+          </div>
+          <div data-result="wrong_contract" hidden>
+            <h3>Wrong contract</h3><code>Block 7,975 · Success</code>
+            <p>The transaction succeeded at a different contract. The expected guestbook received no message from this call.</p><p class="note">Compare the destination with the original contract address before interpreting the result.</p>
+          </div>
+          <div data-result="ambiguous" hidden>
+            <h3>Two possible matches</h3><code>2 entries · ECHO-09</code>
+            <p>Two entries contain the same message. Either one could be the intended post.</p><p class="note">A transaction ID or sender can distinguish otherwise identical messages.</p>
+          </div>
+          <div data-result="partial" hidden>
+            <h3>Search interrupted</h3><code>0 of 1 checks completed · GAP-10</code>
+            <p>The connection dropped before the search finished. The result is unknown.</p><p class="note">A missing receipt does not prove failure. Avoid repeating a transaction while its status is uncertain.</p>
+          </div>
+          <div data-result="wrong_code" hidden>
+            <h3>Wrong message</h3><code>Block 7,840 · Success</code>
+            <p>The receipt shows a successful call, but the event contains <strong>Hello Vienna</strong>. The intended message was <strong>ALP-42</strong>.</p><p class="note">Compare exact text as well as the execution status.</p>
+          </div>
+          <div data-result="reverted" hidden>
+            <h3>Execution reverted</h3><code>Block 7,985 · Failed</code>
+            <p>The attempted changes were rolled back. No guestbook entry was created. Network fees can still apply.</p><p class="note">The receipt alone doesn’t explain the cause. Check the original inputs before considering another attempt.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+    <script type="module" src="/demo.js"></script>
+  </main>
+  <footer><span>Non-commercial educational demo · Austria</span><a href="/privacy/#clear">Clear earlier browser data</a></footer>
+</body>
+</html>

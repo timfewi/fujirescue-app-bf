@@ -19,7 +19,7 @@ from .fixture import BOOK, Demo
 from .funds import router as funds_router
 from .inference import catalog
 from .models import Inquiry, PostCheck, Result, Trace
-from .planner import MODEL, Planner
+from .planner import Planner
 from .refine import router as refine_router
 from .rpc import ADDRESS, Fuji
 from .runtime import WORKER, http_client, openrouter_key, setting
@@ -82,7 +82,7 @@ def config():
     return {
         "openrouter": enabled,
         "models": models,
-        "model": models[0]["id"] if models else MODEL,
+        "model": models[0]["id"] if models else "",
         "guestbook": guestbook(),
     }
 
@@ -153,7 +153,7 @@ def agent_schema():
         "/api/balances": "Read AVAX and token balances at one block.",
         "/api/transfer": "Compare a transfer to the expected recipient (address), asset and amount.",
         "/api/discover": "Look up recent activity via the Avalanche Data API.",
-        "/api/investigate": "Inspect a public tx_hash. Leave both AI options and stream false. "
+        "/api/investigate": "Inspect a public tx_hash. Use local rules. "
         "For a simulated check send mode=demo and code=ALP-42.",
     }
     schema = get_openapi(
@@ -166,7 +166,7 @@ def agent_schema():
             for route in [*app.routes, *funds_router.routes]
             if getattr(route, "path", "") in descriptions
         ],
-        servers=[{"url": "https://fujirescue.app"}],
+        servers=[{"url": "/"}],
     )
     for path, operations in schema["paths"].items():
         for operation in operations.values():

@@ -131,7 +131,7 @@ def test_api_is_local_and_no_credentials_in_config(monkeypatch):
             transport=httpx.ASGITransport(app=app), base_url="http://test"
         ) as client:
             config = await client.get("/api/config")
-            assert config.json()["openrouter"] and "test-only" not in config.text
+            assert not config.json()["openrouter"] and "test-only" not in config.text
             api = "/api/investigate"
             good = await client.post(api, json={"mode": "demo", "code": "ALP-42"})
             assert good.json()["state"] == "verified" and good.json()["agent"] == "local"

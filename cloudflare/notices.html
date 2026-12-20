@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy and legal notice · Fuji Rescue</title>
+  <style>
+    body { margin: 0 auto; padding: 6vh 6vw; max-width: 42rem; background: #fcfaf5; color: #17292d; font: 1rem/1.6 system-ui, sans-serif }
+    header { font-weight: 650; color: #a53117 }
+    h1 { font: 500 clamp(2.4rem, 7vw, 4rem)/1.08 Georgia, serif; margin: .4em 0 }
+    h2 { font-size: 1.2rem; margin-top: 1.6rem }
+    a { color: #8d2b14; text-underline-offset: .2em; overflow-wrap: anywhere }
+    button { background: #17292d; color: white; border: 0; border-radius: .6rem; padding: .7rem 1rem; font: inherit; cursor: pointer }
+    footer { border-top: 1px solid #d6d3cb; margin-top: 2rem; padding-top: 1rem }
+  </style>
+</head>
+<body>
+  <header><a href="/">Fuji Rescue</a> &nbsp; / &nbsp; Experimental Fuji testnet</header>
+  <main>
+    <h1>Privacy and legal notice</h1>
+    <p>20 December 2026 · Browser demo</p>
+    <h2 id="legal">Operators and contact</h2>
+    <p>Tim Witter and Tomislav Dolic operate Fuji Rescue together in Austria. This non-commercial project helps people learn how to interpret simulated testnet receipts and test the software. There are no payments or credits.</p>
+    <p>Contact either operator via <a href="mailto:feedback@fujirescue.app">feedback@fujirescue.app</a> for project or privacy questions. Only include what is necessary. Never send wallet secrets, recovery phrases, personal financial details or sensitive information.</p>
+    <p>This experiment cannot recover funds, reverse transactions or guarantee safety. It offers no financial services, investment advice or security audits. Close older app tabs and do not approve any outstanding wallet prompts.</p>
+    <h2 id="privacy">What happens in your browser</h2>
+    <p>The demo uses a local text similarity model to choose among six fictional examples. It can choose the wrong one. You can also pick an example directly. Your question stays in the page and the demo clears the field after a search. It does not keep a search history, train on your input, make decisions about you or ask for an API key.</p>
+    <p>The demo sets no app cookies and writes no preferences or transaction data to browser storage. There are no advertising or analytics scripts. Hosted AI, live blockchain lookups, wallets, public posts, workshops and the submission API are disabled. Use only made-up examples. Children should explore the examples with an adult and avoid entering personal information.</p>
+    <h2>Visits and email</h2>
+    <p>Cloudflare receives your IP address, requested URL, time and browser headers to deliver and protect these pages. Avoid personal information in URLs. The demo has no visitor database. Cloudflare may process network and security records separately.</p>
+    <p>Email is optional. Cloudflare Email Routing forwards sender details, message content and any attachments to Fastmail. Email remains in the mailbox until deleted. We use correspondence to answer enquiries, handle privacy requests and address reported issues. Please avoid attachments. We have not verified the mailbox access list or deletion schedule.</p>
+    <p>Our intended legal bases are legitimate interests in reliable and secure delivery and answering enquiries (GDPR Article 6(1)(f)), and the legal obligation to fulfil applicable data protection duties (Article 6(1)(c)). Providers may process data outside the EEA. Account-specific retention, backups, transfer safeguards and the operators’ division of responsibilities remain under review. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a> and <a href="https://www.fastmail.com/policies/privacy/">Fastmail’s privacy policy</a>.</p>
+    <h2>Your rights</h2>
+    <p>Use the contact above to request access, correction, erasure, restriction or portability where applicable. You may object to processing based on legitimate interests and withdraw any previous consent for the future. You may complain to the <a href="https://www.dsb.gv.at/">Austrian Data Protection Authority</a> or your local supervisory authority.</p>
+    <h2 id="clear">Remove previous browser data</h2>
+    <p>Earlier versions could save data in your browser and send requests to other services. Workshop progress and model usage times could be stored on Cloudflare. This demo does not access old app data unless you request removal.</p>
+    <p>Close other Fuji Rescue tabs first. Save any transaction IDs you still need and check pending activity in your wallet before retrying anything. Clearing removes saved chats, receipts, contacts, display and reconnection settings on this site, the earlier shared choice cookie and this tab’s transaction reminders.</p>
+    <p>Repeat on both <a href="https://fujirescue.app/privacy/">fujirescue.app</a> and <a href="https://chat.fujirescue.app/privacy/">chat.fujirescue.app</a> in each browser profile, or clear both sites in browser settings. Revoke wallet permissions separately in your wallet. This cannot erase email, provider records or public blockchain entries, including guestbook messages, which may be permanent.</p>
+    <button hidden data-clear>Clear saved data on this site</button>
+    <p role="status" data-clear-status></p>
+    <script src="/clear-data.js" defer></script>
+  </main>
+  <footer><a href="/">Back to the simulator</a></footer>
+</body>
+</html>

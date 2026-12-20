@@ -4,7 +4,6 @@ import json
 from enum import StrEnum
 
 from .quota import reserve_call
-from .runtime import WORKER
 
 
 class Model(StrEnum):
@@ -31,10 +30,7 @@ LABELS = {
 
 
 def workers_ai():
-    if WORKER:
-        from workers import env
-
-        return getattr(env, "AI", None)
+    # Ignore any stale binding. Only provider tests inject a simulated implementation.
     return None
 
 

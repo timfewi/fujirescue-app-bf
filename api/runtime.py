@@ -18,7 +18,8 @@ def setting(name: str) -> str:
 
 
 def openrouter_key() -> str:
-    return setting("OPENROUTER_API_KEY").strip()
+    # Old environment variables must never re-enable hosted inference.
+    return ""
 
 
 class FetchTransport(httpx.AsyncBaseTransport):

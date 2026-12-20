@@ -20,15 +20,18 @@ const labels = {
 </aside>
 <dialog id="privacy-dialog" aria-labelledby="choices-title">
   <strong id="choices-title">Cookie settings</strong>
-  <p>We use one cookie for 180 days to remember your choices across the site and chat. The tab also keeps public transaction details to help prevent duplicate submissions.</p>
+  <p>We use one cookie for 30 days to remember your choices on this host. The tab also keeps public transaction details to help prevent duplicate submissions.</p>
   {purposes.map(purpose => <label><input type="checkbox" name={purpose} />{labels[purpose]}</label>)}
-  <p>AI is a separate choice in chat. Changing storage settings reloads the chat and can discard unsaved drafts. Turning a feature off stops access. To erase old records, clear site data. <a href="/privacy/">Privacy notice</a></p>
+  <p>Hosted AI is disabled. Changing storage settings reloads the chat and can discard unsaved drafts. Turning a feature off stops access. Clearing also removes this tab’s transaction reminders. Save any needed hashes first. Revoke wallet permissions separately. <a href="/privacy/">Privacy notice</a></p>
   <div class="cookie-actions">
     <button data-choice="0000">Essential only</button>
     <button data-choice="custom">Save choices</button>
+    <button hidden data-clear>Clear saved data</button>
     <button data-close>Cancel</button>
   </div>
+  <p role="status" data-clear-status></p>
 </dialog>
+<script is:inline src="/clear-data.js" defer></script>
 <script>
   import {choices, purposes, allows, saveChoices} from "./privacy";
   const banner = document.querySelector<HTMLElement>("#privacy-banner")!;

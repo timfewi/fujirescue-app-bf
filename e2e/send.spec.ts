@@ -629,7 +629,7 @@ test("the interrupted transfer warning survives reload with chat history disable
   context,
   baseURL,
 }) => {
-  await context.addCookies([{ name: "fuji_choices_v1", value: "0000", url: baseURL! }]);
+  await context.addCookies([{ name: "fuji_choices_v2", value: "0000", url: baseURL! }]);
   await setup(page, { outcome: "uncertain" });
   await command(page, "Send 0.1 AVAX to " + recipient);
   await button(page, "Connect MetaMask").click();

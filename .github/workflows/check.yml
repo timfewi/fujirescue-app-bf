@@ -59,8 +59,15 @@ jobs:
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           curl --retry 20 --retry-delay 2 --retry-connrefused --max-time 10 -fsS http://127.0.0.1:8787/api/health
-          bun scripts/smoke-worker.ts http://127.0.0.1:8787
+          bun scripts/smoke-lab.ts http://127.0.0.1:8787
           WORKER_E2E=1 bun run e2e
+      - name: Verify the isolated public demo
+        run: |
+          node_modules/.bin/wrangler dev --local --config wrangler.prebuilt.json --ip 127.0.0.1 --port 8793 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --retry 20 --retry-delay 2 --retry-connrefused --max-time 10 -fsS http://127.0.0.1:8793/ > /dev/null
+          bun scripts/smoke-worker.ts http://127.0.0.1:8793
       - name: Check release configuration and current main commit
         id: release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

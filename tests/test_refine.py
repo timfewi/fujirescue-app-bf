@@ -36,7 +36,7 @@ def test_refine_preserves_literals_and_rejects_changed_values(monkeypatch):
         ) as client:
             monkeypatch.setenv("OPENROUTER_API_KEY", "")
             assert (await client.post("/api/refine", json=draft)).status_code == 403
-            monkeypatch.setenv("OPENROUTER_API_KEY", "test")
+            monkeypatch.setattr(refine, "openrouter_key", lambda: "test")
             assert (await client.post("/api/refine", json=draft)).status_code == 502
             reply = "Was [VALUE_0] AVAX received at [VALUE_1]?"
             result = await client.post("/api/refine", json=draft)

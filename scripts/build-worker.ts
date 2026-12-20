@@ -15,11 +15,20 @@ for (const file of readdirSync("api")) {
 }
 copyFileSync("contracts/Guestbook.json", "cloudflare/contracts/Guestbook.json");
 
-// CI tests and publishes the same files without re-running build hooks with credentials.
+// Production has no application assets, ASGI entry point or model binding.
 const config = Bun.JSONC.parse(await Bun.file("wrangler.jsonc").text()) as Record<string, unknown>;
-delete config.build;
+if (
+  config.main !== "cloudflare/public.js" ||
+  config.assets ||
+  config.ai ||
+  config.workers_dev ||
+  config.preview_urls ||
+  config.build
+) {
+  throw new Error(
+    "Only the browser demo can be public. Review the release gates before reopening.",
+  );
+}
 await Bun.write("wrangler.prebuilt.json", JSON.stringify(config, null, 2));
-
-// Workers AI always uses real infrastructure, even in development. Keep CI offline.
-delete config.ai;
-await Bun.write("wrangler.local.json", JSON.stringify(config, null, 2));
+const lab = Bun.JSONC.parse(await Bun.file("wrangler.lab.jsonc").text());
+await Bun.write("wrangler.local.json", JSON.stringify(lab, null, 2));

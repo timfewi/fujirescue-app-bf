@@ -13,6 +13,7 @@ const allowed = new Set([
   "fuji-sunrise.webp",
   "fuji.svg",
   "mark.svg",
+  "clear-data.js",
   "robots.txt",
   "sitemap.xml",
   "llms.txt",

@@ -6,7 +6,7 @@ export const test = base.extend({
     await use({
       cookies: [
         {
-          name: "fuji_choices_v1",
+          name: "fuji_choices_v2",
           value: "1111",
           domain: new URL(baseURL!).hostname,
           path: "/",

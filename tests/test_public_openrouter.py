@@ -5,16 +5,13 @@ from api import runtime
 from api.main import config
 
 
-def test_worker_offers_openrouter_without_an_invite(monkeypatch):
-    env = SimpleNamespace()
+def test_old_credentials_and_bindings_cannot_enable_hosted_models(monkeypatch):
+    env = SimpleNamespace(AI=object(), OPENROUTER_API_KEY="server-only")
     monkeypatch.setitem(sys.modules, "workers", SimpleNamespace(env=env))
     monkeypatch.setattr(runtime, "WORKER", True)
-    assert config()["openrouter"] is False
-    env.OPENROUTER_API_KEY = "server-only"
+    monkeypatch.setenv("OPENROUTER_API_KEY", "server-only")
     public = config()
-    assert public["openrouter"] is True
+    assert public["openrouter"] is False
+    assert public["models"] == []
+    assert public["model"] == ""
     assert "server-only" not in str(public)
-    assert set(public) == {"openrouter", "models", "model", "guestbook"}
-    assert public["models"]
-    for entry in public["models"]:
-        assert set(entry) == {"id", "label", "provider", "agent"}

@@ -1,4 +1,4 @@
-const name = "fuji_choices_v1";
+const name = "fuji_choices_v2";
 export const purposes = ["history", "contacts", "preferences", "wallet"] as const;
 type Purpose = (typeof purposes)[number];
 
@@ -19,13 +19,9 @@ export function allows(purpose: Purpose) {
 }
 
 export function saveChoices(value: string) {
-  const domain = ["fujirescue.app", "chat.fujirescue.app"].includes(location.hostname)
-    ? "; Domain=fujirescue.app"
-    : "";
   const secure = location.protocol === "https:" ? "; Secure" : "";
   try {
-    document.cookie =
-      name + "=" + value + "; Path=/; Max-Age=15552000; SameSite=Lax" + domain + secure;
+    document.cookie = name + "=" + value + "; Path=/; Max-Age=2592000; SameSite=Lax" + secure;
     return choices() === value;
   } catch {
     return false;
