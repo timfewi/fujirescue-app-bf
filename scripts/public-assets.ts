@@ -10,12 +10,10 @@ const allowed = new Set([
   "legal/index.html",
   "privacy/index.html",
   "fuji-guide.webp",
-  "fuji-sunrise.webp",
   "fuji.svg",
   "mark.svg",
   "clear-data.js",
   "robots.txt",
-  "sitemap.xml",
   "llms.txt",
 ]);
 const generated = /^_astro\/[\w-][\w.-]*\.[\w-]{8}\.(?:css|js|woff2?)$/;

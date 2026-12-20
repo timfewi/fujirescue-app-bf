@@ -23,9 +23,7 @@
 body,
 h1,
 h2,
-h3,
-p,
-ol {
+p {
   margin: 0;
 }
 .skip {
@@ -55,23 +53,13 @@ button {
   outline: 3px solid #257092;
   outline-offset: 4px;
 }
-svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 .wrap {
   width: min(86%, 1240px);
   margin-inline: auto;
 }
 .bar,
-nav,
 .brand,
 .btn,
-.actions,
-small,
 .eyebrow {
   display: flex;
   align-items: center;
@@ -91,10 +79,6 @@ header.bar {
   font-weight: 700;
   letter-spacing: -0.055em;
 }
-nav {
-  gap: clamp(24px, 3vw, 48px);
-}
-nav a:hover,
 footer a:hover,
 footer button:hover {
   color: var(--red);
@@ -118,21 +102,6 @@ footer button:hover {
 .dark:hover {
   background: #32434a;
 }
-.hero {
-  --art-width: min(64vw, 50vw + 200px);
-  display: grid;
-  align-items: center;
-  min-height: calc(var(--art-width) * 2 / 3);
-  background: linear-gradient(160deg, var(--paper) 35%, #f5f0e2);
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-bottom: 1px solid var(--line);
-}
-.intro {
-  padding: clamp(60px, 6.6vw, 112px) 0 clamp(60px, 7vw, 125px);
-  width: 45%;
-}
 .eyebrow {
   font-weight: 620;
   font-size: 12px;
@@ -141,23 +110,11 @@ footer button:hover {
   gap: 10px;
   color: var(--red);
 }
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 100%;
-  background: #df4021;
-  box-shadow: 0 0 0 4px #e6532720;
-  margin: 0 4px;
-}
 h1,
 h2 {
   line-height: 1;
   font-weight: 570;
   letter-spacing: -0.065em;
-}
-h1 {
-  margin: 22px 0 25px;
-  font-size: clamp(64px, 6.75vw, 102px);
 }
 em {
   font:
@@ -170,80 +127,9 @@ p {
   color: #505b5e;
   line-height: 1.58;
 }
-.intro p {
-  font-size: clamp(18px, 1.42vw, 22px);
-  max-width: 22em;
-  text-wrap: pretty;
-  letter-spacing: -0.012em;
-}
-.actions {
-  gap: 14px;
-  margin: 32px 0 18px;
-}
-.accent {
-  background: var(--red);
-  color: white;
-}
-.accent:hover {
-  background: #ad321a;
-}
-.outline {
-  box-shadow: inset 0 0 0 1px #bfc2bd;
-  background: var(--paper);
-  gap: 10px;
-}
-.outline:hover {
-  background: #f1eee5;
-}
-small {
-  font-size: 14px;
-  gap: 7px;
-  color: #526063;
-}
-.features {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding-block: 58px 70px;
-}
-.features article {
-  padding-inline: clamp(26px, 4vw, 70px);
-}
-.features article:first-child {
-  padding-left: 0;
-}
-.features article:last-child {
-  padding-right: 0;
-}
-.features article + article {
-  border-left: 1px solid var(--line);
-}
-.features svg {
-  color: var(--red);
-  stroke-width: 1.5;
-}
-.features h2,
-h3 {
-  font-size: 22px;
-  letter-spacing: -0.04em;
-  font-weight: 600;
-  margin: 18px 0 10px;
-}
-#how {
-  background: #f2efe7;
-}
-.split {
-  padding-block: 100px;
-  display: grid;
-  grid-template-columns: 45% 50%;
-  gap: 5%;
-}
-.split h2,
 .prose h1 {
   font-size: clamp(44px, 4.7vw, 72px);
   margin: 18px 0 24px;
-}
-.split p {
-  max-width: 390px;
 }
 .text-link,
 .prose a {
@@ -255,66 +141,6 @@ h3 {
   display: inline-block;
   margin-top: 24px;
   font-weight: 600;
-}
-ol {
-  list-style: none;
-  padding: 0;
-  counter-reset: step;
-}
-ol li {
-  counter-increment: step;
-  padding-left: 68px;
-  position: relative;
-}
-ol li:before {
-  content: counter(step, decimal-leading-zero);
-  position: absolute;
-  left: 0;
-  top: 2px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 1px solid #ccc9c0;
-  color: var(--red);
-  font-weight: 550;
-}
-ol li + li {
-  margin-top: 32px;
-}
-h3 {
-  margin: 0 0 5px;
-}
-.split li p,
-details p {
-  max-width: 100%;
-}
-details {
-  border-bottom: 1px solid var(--line);
-}
-summary {
-  cursor: pointer;
-  list-style: none;
-  display: flex;
-  gap: 16px;
-  justify-content: space-between;
-  padding: 18px 0;
-  font-size: 18px;
-  font-weight: 560;
-}
-summary::-webkit-details-marker {
-  display: none;
-}
-summary:after {
-  content: "+";
-  color: var(--red);
-}
-details[open] summary:after {
-  content: "−";
-}
-details p {
-  padding-bottom: 18px;
 }
 footer.bar {
   padding-block: 40px;
@@ -348,138 +174,19 @@ footer .brand {
 body:has(#privacy-banner:not([hidden])) {
   padding-bottom: 155px;
 }
-@media (min-width: 1800px) {
-  .wrap {
-    width: clamp(1240px, 68vw, 1860px);
-  }
-  .intro h1 {
-    font-size: clamp(102px, 5.5vw, 160px);
-  }
-  .intro p {
-    font-size: clamp(22px, 1.1vw, 30px);
-  }
-}
-@media (max-width: 1050px) {
-  .wrap {
-    width: 90%;
-  }
-  .intro {
-    width: 49%;
-  }
-  .hero {
-    --art-width: 60vw;
-  }
-  .intro p {
-    max-width: 19em;
-  }
-  .features article {
-    padding-inline: 24px;
-  }
-  .features h2 {
-    font-size: 20px;
-  }
-}
 @media (max-width: 850px) {
-  nav {
-    display: none;
-  }
   .bar {
     gap: 16px;
-  }
-  .actions .btn {
-    padding: 15px 17px;
-    font-size: 15px;
-  }
-  .intro {
-    width: 52%;
-  }
-  h1 {
-    font-size: 7.6vw;
-  }
-  .split {
-    padding-block: 65px;
-    display: block;
-  }
-  ol,
-  #faq details:first-of-type {
-    margin-top: 38px;
   }
   body:has(#privacy-banner:not([hidden])) {
     padding-bottom: 210px;
   }
-}
-@media (max-width: 720px) {
-  header.bar {
-    height: 72px;
-  }
   .brand {
-    font-size: 20px;
+    font-size: 18px;
     gap: 6px;
   }
-  .brand img {
-    width: 30px;
-  }
-  .dark {
-    padding: 12px 14px;
-    gap: 7px;
+  .btn {
+    padding: 12px;
     font-size: 14px;
   }
-  .hero .wrap {
-    width: 88%;
-  }
-  .intro {
-    padding: 36px 0 0;
-    width: 100%;
-  }
-  h1 {
-    font-size: clamp(52px, 14vw, 80px);
-    margin: 16px 0 20px;
-  }
-  .intro p {
-    font-size: 17px;
-    max-width: 24em;
-  }
-  .actions {
-    gap: 10px;
-    margin: 24px 0 14px;
-  }
-  .actions .btn {
-    padding: 15px 10px;
-    flex: 1;
-    max-width: 176px;
-    gap: 7px;
-  }
-  small {
-    font-size: 13px;
-  }
-  .eyebrow {
-    font-size: 11px;
-  }
-  .features {
-    display: block;
-    padding-block: 12px 28px;
-  }
-  .features article {
-    padding: 26px 0;
-  }
-  .features article + article {
-    border: 0;
-    border-top: 1px solid var(--line);
-  }
-  .features h2 {
-    margin-top: 8px;
-  }
-  footer .brand {
-    width: 100%;
-  }
-  footer.bar {
-    justify-content: flex-start;
-  }
-  .bar {
-    gap: 12px;
-  }
-}
-
-.prose button.text-link {
-  margin: 0;
 }

@@ -64,10 +64,6 @@ const lessonPrompt = {
   hash: "Paste the transaction ID (hash) or link.",
   sender: "Paste the public wallet address you used to create the guestbook.",
 };
-const homepage =
-  typeof location !== "undefined" && location.hostname === "chat.fujirescue.app"
-    ? "https://fujirescue.app/"
-    : "/";
 const blank: Thread = { id: 0, agent: "auto", turns: [] };
 
 function initialDarkMode() {
@@ -498,7 +494,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
           )}
           <span className="thread-title">
             {empty && collapsed ? (
-              <a href={homepage} className="home-link">
+              <a href="/" className="home-link">
                 Fuji Rescue
               </a>
             ) : (
@@ -857,7 +853,7 @@ export function App({ savedChats = { threads: [] } }: { savedChats?: ChatHistory
                     receipt before sending again.
                   </p>
                   <p>
-                    <a href={homepage}>Fuji Rescue</a> · <a href="/privacy/">Privacy</a> ·{" "}
+                    <a href="/">Fuji Rescue</a> · <a href="/privacy/">Privacy</a> ·{" "}
                     <a href="/legal/">Legal notice</a>
                   </p>
                   <h3>What gets shared?</h3>

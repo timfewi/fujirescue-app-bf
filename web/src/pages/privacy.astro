@@ -4,7 +4,7 @@ import Site from "../Site.astro";
 <Site title="Local data handling · Fuji Rescue" description="Data flows in the local development Lab.">
   <article class="prose">
     <h1>Local Lab data handling</h1>
-    <p>This development build differs from the <a href="https://fujirescue.app/privacy/">public simulator</a>. Keep it on loopback and use synthetic examples. Hosted AI is disabled.</p>
+    <p>Keep this local Lab on loopback and use synthetic examples. Hosted AI is disabled.</p>
     <h2>Browser storage</h2>
     <p>The host-only cookie fuji_choices_v2 records four choices for 30 days. All start off. History enables chats and receipts in IndexedDB and a tab-specific active chat ID. Contacts enable recipient names and addresses in local storage, including imports from saved transfers. Preferences store theme and tour status. Wallet reconnection remembers whether to request an authorized account.</p>
     <p>To guard against duplicate actions, this tab may retain addresses, amounts, messages and transaction IDs in session storage. Save necessary hashes before clearing. Use <button class="text-link" data-settings>Cookie settings</button> to withdraw or clear saved data. Withdrawal stops future optional access. Existing records remain until cleared. Close other tabs and revoke wallet access separately in your wallet.</p>

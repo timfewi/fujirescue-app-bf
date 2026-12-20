@@ -1,18 +1,8 @@
 # Fuji Rescue Lab
 
-[Browser simulator](https://fujirescue.app/) · [Privacy and legal notice](https://fujirescue.app/privacy/) · [Deployment](docs/cloudflare.md)
+Run the full chat locally with [`./lab`](#run-locally). The hosted demo has been retired. The project has no automatic deployment.
 
-The public preview is a non-commercial simulation. A small TF-IDF model matches fictional questions to six examples entirely in the browser. The demo has no app storage, hosted AI, API keys, wallet integration, live API or workshop sharing. Cloudflare processes visits. Contact email goes through Cloudflare Email Routing to Fastmail. Clear earlier browser records separately on each host using the privacy page.
-
-## Maintenance and contributions
-
-We are unlikely to maintain the hosted preview long term. It generates no revenue, and the time we spend meeting Austrian privacy and compliance requirements outweighs the benefit of running it. If you can help us navigate those requirements, please contact feedback@fujirescue.app. Avoid sensitive details and see the [privacy notice](https://fujirescue.app/privacy/) before writing.
-
-The [repository](https://github.com/timfewi/fujirescue-app-bf) is public. Everyone is welcome to contribute. Participation is entirely voluntary. Please use synthetic examples in public issues and pull requests.
-
-## Local development Lab
-
-The remaining sections describe the separate loopback Lab. Keep it private and use synthetic data. Live checks contact external services. Public blockchain records may be permanent.
+The [repository](https://github.com/timfewi/fujirescue-app-bf) is public. Contributions are welcome and entirely voluntary. Please use synthetic examples in public issues and pull requests.
 
 Learn crypto basics, check balances, send test tokens and verify transactions on **Avalanche Fuji C-Chain (43113)**. The [Team1 guestbook](https://github.com/avalancheteam1/workshops/blob/main/workshops/guestbook/en/README.md) is an optional practice exercise for posting a message or deploying a first contract. The Lab is separate from the [competition record](docs/README.md).
 
@@ -41,7 +31,7 @@ Learn crypto basics, check balances, send test tokens and verify transactions on
 
 **Design:** [Figma brief and Avalanche-inspired reference screen](docs/08-wallet-assistant/figma-design.md)
 
-[Public release boundaries](docs/cloudflare.md)
+[Local Worker checks](docs/cloudflare.md)
 
 ## Run locally
 
@@ -55,7 +45,7 @@ From the repository root, run one command. The first run needs internet access. 
 
 The launcher supports x86-64 and ARM64. It reads the Bun version from `package.json` and checks downloaded Bun releases against the pinned [release checksums](scripts/bun-1.5.0.sha256). Tools live under the ignored `.tools/` directory. On NixOS this directory links to a Nix environment with the pinned Bun, uv, Python and Ruff. Run `./lab setup` to refresh it. Other systems use uv to obtain Python when needed. Project dependencies stay in `node_modules/` and `.venv/`.
 
-Open [the Astro landing page](http://127.0.0.1:5174/), [the React chat](http://127.0.0.1:5174/chat/) or [the API docs](http://127.0.0.1:8010/docs). Press Ctrl+C to stop both servers. Keep the app on loopback. It has no authentication or per-user billing limits.
+Open [the chat](http://127.0.0.1:5174/) or [the API docs](http://127.0.0.1:8010/docs). Press Ctrl+C to stop both servers. Keep the app on loopback. It has no authentication or per-user billing limits.
 
 If you have Just, `just dev` runs the same launcher. Use `just start` or `./lab start` for a built preview. It prints the first free loopback address on ports 8010 through 8019. A running development server keeps its ports. The preview reuses a previous build when its inputs and output still match. Use `./lab build` for a fresh build. On Windows, replace `./lab` with `.\lab.cmd`.
 
@@ -132,7 +122,7 @@ The public Fuji RPC at `api.avax-test.network` receives lookup parameters and pu
 
 ## Local website and agent tests
 
-Astro builds the local Lab into `web/dist`. The chat bundle loads on `/chat/`. Use **Cookie settings** to manage optional persistence or clear records. Tab storage retains transaction reminders to prevent duplicate attempts. The [local agent guide](web/public/llms.txt) and `GET /api/openapi.json` describe local lookups only. Legacy provider integrations are exercised with mocks. Old provider keys and bindings cannot enable them.
+Astro builds the local Lab into `web/dist`. Both `/` and `/chat/` load the same chat. Use **Cookie settings** to manage optional persistence or clear records. Tab storage retains transaction reminders to prevent duplicate attempts. The [local agent guide](web/public/llms.txt) and `GET /api/openapi.json` describe local lookups only. Legacy provider integrations are exercised with mocks. Old provider keys and bindings cannot enable them.
 
 ## Development checks
 
@@ -141,7 +131,7 @@ Run `./lab setup` once after cloning. Bun installs Husky with the project depend
 - Before a commit, lint-staged runs Ruff on staged Python files, Oxlint and Oxfmt on staged TypeScript and TSX files, and Oxfmt on staged CSS files. Fixes are included in the commit. Unresolved errors stop it.
 - Before a push, Husky runs `./lab check`. The same checks run on GitHub on Linux, macOS and Windows. CI sets `HUSKY=0` so checkout and installation do not install hooks.
 - Run `./lab lint` to check Python and TypeScript or `./lab fmt` to format Python, TypeScript, TSX and CSS across the project. The formatter can change files outside your current task. Review the diff before committing.
-- The [Worker release job](docs/cloudflare.md#automatic-deployment) tests the production bundle in Chromium. Only a successful push to `main` can publish it.
+- The [Worker job](docs/cloudflare.md) tests the local Lab in Chromium. Pushes and pull requests only run checks.
 
 ## Run the tests
 

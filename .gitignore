@@ -27,8 +27,4 @@ test-results/
 python_modules/
 /cloudflare/api/
 /cloudflare/contracts/
-/wrangler.prebuilt.json
 .astro/
-/wrangler.local.json
-/cloudflare/demo-client.txt
-/cloudflare/geist-license.txt

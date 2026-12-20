@@ -34,7 +34,8 @@ app.include_router(refine_router)
 app.include_router(contracts_router)
 app.include_router(workshop_router)
 hosts = ["localhost", "127.0.0.1"]
-hosts.extend(["*.workers.dev", "fujirescue.app", "chat.fujirescue.app"] if WORKER else ["test"])
+if not WORKER:
+    hosts.append("test")
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 
 

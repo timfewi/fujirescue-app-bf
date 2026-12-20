@@ -16,8 +16,7 @@ class Default(WorkerEntrypoint):
         url = urlsplit(request.url)
         path = url.path
         if path == "/" and request.method in {"GET", "HEAD"}:
-            entry = "/chat/" if url.hostname == "chat.fujirescue.app" else "/"
-            return await self.env.ASSETS.fetch(url._replace(path=entry).geturl())
+            return await self.env.ASSETS.fetch(request)
         if not path.startswith("/api/"):
             return Response("Not found", status=404)
         if request.method == "POST":

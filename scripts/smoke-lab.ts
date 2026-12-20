@@ -15,16 +15,14 @@ async function request(path: string, data?: object) {
   return response;
 }
 
-const landing = await request("/");
-const chat = await request("/chat/");
-for (const page of [landing, chat]) {
+for (const path of ["/", "/chat/"]) {
+  const page = await request(path);
   const policy = page.headers.get("content-security-policy") ?? "";
   assert.match(policy, /frame-ancestors 'none'/);
   assert.match(policy, /script-src 'self'(?:;|$)/);
   assert.equal(page.headers.get("referrer-policy"), "no-referrer");
+  assert.match(await page.text(), /<div id="root">/);
 }
-assert.match(await landing.text(), /<h1/);
-assert.match(await chat.text(), /<div id="root">/);
 assert.ok((await (await request("/api/openapi.json")).json()).paths["/api/investigate"]);
 assert.deepEqual(await (await request("/api/health")).json(), { status: "ok" });
 const settings = await request("/api/config");

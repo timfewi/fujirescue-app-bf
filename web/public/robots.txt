@@ -1,3 +1,2 @@
 User-agent: *
-Allow: /
-Sitemap: https://fujirescue.app/sitemap.xml
+Disallow: /

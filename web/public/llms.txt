@@ -5,7 +5,7 @@
 - [Agent guide](http://127.0.0.1:8010/agents/)
 - [OpenAPI](http://127.0.0.1:8010/api/openapi.json)
 - [Privacy](http://127.0.0.1:8010/privacy/)
-- [Interactive app](http://127.0.0.1:8010/chat/)
+- [Interactive app](http://127.0.0.1:8010/)
 
 ## Server-side API
 

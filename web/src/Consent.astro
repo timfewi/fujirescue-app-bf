@@ -10,7 +10,7 @@ const labels = {
 <aside id="privacy-banner" aria-labelledby="cookie-title" hidden>
   <div class="cookie-copy">
     <strong id="cookie-title">Cookies &amp; privacy</strong>
-    <p>One cookie remembers your choice. Optional storage keeps chats, contacts, settings and wallet reconnection on this device. No ad tracking. {Astro.url.pathname.startsWith("/chat") && "Allowing storage reloads the chat."} <a href="/privacy/">Privacy notice</a></p>
+    <p>One cookie remembers your choice. Optional storage keeps chats, contacts, settings and wallet reconnection on this device. No ad tracking. {Astro.props.chat && "Allowing storage reloads the chat."} <a href="/privacy/">Privacy notice</a></p>
   </div>
   <div class="cookie-actions">
     <button data-settings>Customize</button>

@@ -8,7 +8,7 @@ Start with workshop organizers. Ask two organizers to run a five-person session.
 
 Proposed decision criteria are eight of ten participants finding the right evidence unaided, zero duplicate submissions and at least one organizer willing to pay for a second session. If participants mainly need free receipt checks, test an organizer plan for group support before building consumer checkout.
 
-Before recruiting anyone, complete the [release gates](cloudflare.md) and review the [public notice](../cloudflare/notices.html) against the actual operators, intended audience, data flows and provider contracts.
+Before recruiting anyone, complete the [release gates](cloudflare.md) and review the proposed public notices against the actual operators, intended audience, data flows and provider contracts.
 
 The repository uses [PolyForm Noncommercial](../LICENSE.md). Confirm ownership, contributor permissions and the commercial rights to code, artwork, dependencies, models and third-party APIs before selling access. Document any necessary commercial license separately. Review the scope of wallet features, taxes, consumer terms and refund obligations with counsel before taking payments.
 
