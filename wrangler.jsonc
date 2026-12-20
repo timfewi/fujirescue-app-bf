@@ -8,13 +8,21 @@
     { "pattern": "chat.fujirescue.app", "custom_domain": true },
   ],
   "preview_urls": false,
+  "build": {
+    "command": "bun scripts/build-demo.ts",
+    "watch_dir": ["web/src", "cloudflare/demo.js", "cloudflare/matcher.js"],
+  },
   "rules": [
     {
       "type": "Text",
-      "globs": ["**/clear-data.js", "**/demo.js", "**/matcher.js"],
+      "globs": ["**/clear-data.js"],
       "fallthrough": true,
     },
-    { "type": "Data", "globs": ["**/fuji-sunrise.webp"], "fallthrough": true },
+    {
+      "type": "Data",
+      "globs": ["**/fuji-guide.webp", "**/geist-latin-wght-normal.woff2"],
+      "fallthrough": true,
+    },
   ],
   "durable_objects": {
     "bindings": [{ "name": "WORKSHOPS", "class_name": "Workshops" }],

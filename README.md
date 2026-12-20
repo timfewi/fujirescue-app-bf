@@ -4,6 +4,12 @@
 
 The public preview is a non-commercial simulation. A small TF-IDF model matches fictional questions to six examples entirely in the browser. The demo has no app storage, hosted AI, API keys, wallet integration, live API or workshop sharing. Cloudflare processes visits. Contact email goes through Cloudflare Email Routing to Fastmail. Clear earlier browser records separately on each host using the privacy page.
 
+## Maintenance and contributions
+
+We are unlikely to maintain the hosted preview long term. It generates no revenue, and the time we spend meeting Austrian privacy and compliance requirements outweighs the benefit of running it. If you can help us navigate those requirements, please contact feedback@fujirescue.app. Avoid sensitive details and see the [privacy notice](https://fujirescue.app/privacy/) before writing.
+
+The [repository](https://github.com/timfewi/fujirescue-app-bf) is public. Everyone is welcome to contribute. Participation is entirely voluntary. Please use synthetic examples in public issues and pull requests.
+
 ## Local development Lab
 
 The remaining sections describe the separate loopback Lab. Keep it private and use synthetic data. Live checks contact external services. Public blockchain records may be permanent.
@@ -156,5 +162,7 @@ The guestbook tutorial and reference contract were written by Ahmed Ali. The Lab
 ## License
 
 Fuji Rescue Lab's original code is available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Commercial use requires separate permission from the rights holders unless the license expressly permits your use. The license also permits use by the organizations listed under [Noncommercial Organizations](LICENSE.md#noncommercial-organizations).
+
+We may change the license for future releases to allow commercial use. We have made no decision or commitment. The current terms continue to apply.
 
 The Avalanche Team1 guestbook contract and its compiled artifact remain under the [MIT License](contracts/LICENSE). Other third-party materials retain their own licenses.

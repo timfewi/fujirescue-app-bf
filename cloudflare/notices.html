@@ -5,13 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy and legal notice · Fuji Rescue</title>
   <style>
-    body { margin: 0 auto; padding: 6vh 6vw; max-width: 42rem; background: #fcfaf5; color: #17292d; font: 1rem/1.6 system-ui, sans-serif }
-    header { font-weight: 650; color: #a53117 }
-    h1 { font: 500 clamp(2.4rem, 7vw, 4rem)/1.08 Georgia, serif; margin: .4em 0 }
-    h2 { font-size: 1.2rem; margin-top: 1.6rem }
-    a { color: #8d2b14; text-underline-offset: .2em; overflow-wrap: anywhere }
-    button { background: #17292d; color: white; border: 0; border-radius: .6rem; padding: .7rem 1rem; font: inherit; cursor: pointer }
-    footer { border-top: 1px solid #d6d3cb; margin-top: 2rem; padding-top: 1rem }
+    @font-face { font-family: Geist; font-weight: 100 900; font-display: swap; src: url(/geist.woff2) format("woff2") }
+    :root { color-scheme: dark; background: #090909; color: #eee }
+    body { margin: 0 auto; padding: 5vh 6vw; max-width: 46rem; font: 1rem/1.65 Geist, sans-serif }
+    header,footer { font-size: .9rem; color: #aaa }
+    h1 { font-size: clamp(2rem, 6vw, 2.8rem); line-height: 1.15; font-weight: 560; letter-spacing: -.04em; margin: .8em 0 .4em }
+    h2 { font-size: 1.3rem; font-weight: 550; letter-spacing: -.02em; margin-top: 1.7rem }
+    p { color: #c4c4c4 }
+    a { color: inherit; text-underline-offset: .2em; overflow-wrap: anywhere }
+    a:hover { color: #ff7779 }
+    button { background: #161616; color: white; border: 1px solid #444; border-radius: .75rem; padding: .7rem 1rem; font: inherit; cursor: pointer }
+    footer { border-top: 1px solid #303030; margin-top: 2rem; padding-top: 1rem }
   </style>
 </head>
 <body>
@@ -25,10 +29,10 @@
     <p>This experiment cannot recover funds, reverse transactions or guarantee safety. It offers no financial services, investment advice or security audits. Close older app tabs and do not approve any outstanding wallet prompts.</p>
     <h2 id="privacy">What happens in your browser</h2>
     <p>The demo uses a local text similarity model to choose among six fictional examples. It can choose the wrong one. You can also pick an example directly. Your question stays in the page and the demo clears the field after a search. It does not keep a search history, train on your input, make decisions about you or ask for an API key.</p>
-    <p>The demo sets no app cookies and writes no preferences or transaction data to browser storage. There are no advertising or analytics scripts. Hosted AI, live blockchain lookups, wallets, public posts, workshops and the submission API are disabled. Use only made-up examples. Children should explore the examples with an adult and avoid entering personal information.</p>
+    <p>The animation and light or dark display choices last only on the current page. The demo sets no app cookies and writes no preferences or transaction data to browser storage. There are no advertising or analytics scripts. Hosted AI, live blockchain lookups, wallets, public posts, workshops and the submission API are disabled. Use only made-up examples. Children should explore the examples with an adult and avoid entering personal information.</p>
     <h2>Visits and email</h2>
     <p>Cloudflare receives your IP address, requested URL, time and browser headers to deliver and protect these pages. Avoid personal information in URLs. The demo has no visitor database. We do not log individual visits in the demo code. Cloudflare may process network and security records separately. We have not established their exact retention periods.</p>
-    <p>Email is optional. Cloudflare Email Routing forwards sender details, message content and any attachments to Fastmail. Email remains in the mailbox until deleted. We use correspondence to answer enquiries, handle privacy requests and address reported issues. Please avoid attachments. We have not verified the mailbox access list or deletion schedule.</p>
+    <p>Email is optional. Cloudflare Email Routing forwards sender details, message content and any attachments to Fastmail. Email remains in the mailbox until deleted. We use correspondence to answer enquiries, handle privacy requests, discuss offers of legal guidance and address reported issues. Please avoid attachments. We have not verified the mailbox access list or deletion schedule.</p>
     <p><a href="https://www.fastmail.com/help/articles/1500000280221/how-fastmail-provides-a-secure-service/">Fastmail reports</a> that deleted email can remain in backups for 7 to 15 days. It does not guarantee when every backup or search index copy will be purged. It reports retaining system logs for 375 days. These periods are separate from the time an email stays in the mailbox.</p>
     <p>Our intended legal bases are legitimate interests in reliable and secure delivery and answering enquiries (GDPR Article 6(1)(f)), and the legal obligation to fulfil applicable data protection duties (Article 6(1)(c)). Providers may process data outside the EEA, including in the United States. <a href="https://www.fastmail.com/help/security/security-basics/choosing-your-data-residency/">Fastmail offers EU and US storage regions</a>. Our mailbox region is unconfirmed. Account-specific retention, backups, transfer safeguards and the operators’ division of responsibilities remain under review. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a> and <a href="https://www.fastmail.com/policies/privacy/">Fastmail’s privacy policy</a>.</p>
     <h2>Your rights</h2>
@@ -41,6 +45,6 @@
     <p role="status" data-clear-status></p>
     <script src="/clear-data.js" defer></script>
   </main>
-  <footer><a href="/">Back to the simulator</a></footer>
+  <footer><a href="/">Back to the simulator</a> · <a href="/geist-license.txt">Geist font license</a></footer>
 </body>
 </html>

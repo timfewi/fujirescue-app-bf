@@ -1,3 +1,4 @@
+import "./build-demo";
 import { copyFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { verifyPublicAssets } from "./public-assets";
 
@@ -22,13 +23,13 @@ if (
   config.assets ||
   config.ai ||
   config.workers_dev ||
-  config.preview_urls ||
-  config.build
+  config.preview_urls
 ) {
   throw new Error(
     "Only the browser demo can be public. Review the release gates before reopening.",
   );
 }
+delete config.build;
 await Bun.write("wrangler.prebuilt.json", JSON.stringify(config, null, 2));
 const lab = Bun.JSONC.parse(await Bun.file("wrangler.lab.jsonc").text());
 await Bun.write("wrangler.local.json", JSON.stringify(lab, null, 2));

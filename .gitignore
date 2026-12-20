@@ -30,3 +30,5 @@ python_modules/
 /wrangler.prebuilt.json
 .astro/
 /wrangler.local.json
+/cloudflare/demo-client.txt
+/cloudflare/geist-license.txt

@@ -23,6 +23,8 @@ for (const origin of origins) {
   for (const path of ["/", "/chat/"]) {
     const html = await check(origin + path);
     assert.match(html, /Receipt simulator/);
+    assert.ok(html.includes('href="https://github.com/timfewi/fujirescue-app-bf"'));
+    assert.match(html, /PolyForm Noncommercial/);
     assert.doesNotMatch(html, /<form|openrouter|use_workers_ai|id="root"/i);
   }
   const notice = await check(origin + "/privacy/");
@@ -79,8 +81,8 @@ try {
           "/",
           "/chat/",
           "/demo.js",
-          "/matcher.js",
-          "/fuji-sunrise.webp",
+          "/geist.woff2",
+          "/fuji-guide.webp",
           "/privacy/",
           "/clear-data.js",
         ].includes(target.pathname)
@@ -105,6 +107,20 @@ try {
     assert.deepEqual(await storage(), [[], [], []]);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375);
     await page.context().setOffline(true);
+    await page.getByRole("button", { name: "Switch to light mode" }).click();
+    assert.ok(await page.locator("html.light").count());
+    await page.getByRole("button", { name: "Pause block animation" }).click();
+    assert.ok(await page.getByRole("button", { name: "Play block animation" }).isVisible());
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.locator("#pause").waitFor({ state: "hidden" });
+    assert.ok(
+      await page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+        const ctx = canvas.getContext("2d")!;
+        return ctx
+          .getImageData(0, 0, canvas.width, canvas.height)
+          .data.some((value) => value !== 0);
+      }),
+    );
     await page.locator("#question").fill("Why did my transaction fail?");
     await page.locator("#find").click();
     assert.ok(await page.locator('[data-result="reverted"]').isVisible());
@@ -118,6 +134,8 @@ try {
         await choice.getAttribute("data-example"),
       );
     }
+    await page.locator("#reset").click();
+    assert.ok(await page.locator(".intro").isVisible());
     await page.context().setOffline(false);
     await page.reload();
     assert.deepEqual(await storage(), [[], [], []]);
